@@ -469,6 +469,11 @@ thead th.dover{box-shadow:inset 3px 0 0 var(--acc,#e8532a)}
 .logincard input{padding:10px 12px;border:1px solid var(--line,#ddd);border-radius:10px;font:inherit;background:var(--bg);color:var(--ink)}
 .lerr{color:#c0392b;font-size:13px;min-height:18px}.lnote{font-size:12.5px;color:var(--ink2);margin:6px 0 0}
 .cuser{font-size:12px;color:#fff;opacity:.95;white-space:nowrap}.cuser i{font-style:normal}.cuser i.ok{color:#d7ffd9}.cuser i.bad{color:#ffe0a8;font-weight:600}
+
+.pentbl tr.yr td{font-weight:600;background:color-mix(in srgb,var(--acc) 13%,transparent);cursor:pointer;white-space:nowrap}
+.pentbl td.mo{padding-left:26px;white-space:nowrap}
+.pentbl tr.tot td{font-weight:700;border-top:2px solid var(--line,#ddd)}
+.pentbl td.n,.pentbl th.n{white-space:nowrap}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -1370,13 +1375,13 @@ const MUT_FMT = { 'TANGGAL': 'dt', 'WAKTU': 'dt', 'JUMLAH': 'm', 'SISA SALDO': '
 
 /* ---------- state ---------- */
 let S = null, R = null, ORIGIN = 'file';
-const UI = { hr: { from: null, to: null, gr: 'd', g: 'CLUSTER', m: 'oc', mm: 'omset', lv: 'acc' }, cmp: { lay: 'side', mode: 'w', a: '', b: '', m: 'p', dim: 'CLUSTER', idf: 'naik', np: 8, dsort: 'd' }, fs: null, psize: {}, agOpen: new Set(), ck: null, ts: { k: 's', d: -1, n: 10 }, pv: { src: 'ar', cfg: {}, preset: 'ss1', fq: '' }, cf: {}, hide: {}, ord: {}, tab: 'ringkasan', ex: {}, q: '', page: {}, sort: {}, heat: 'saldo', drop: { kat: ["G'Di atas 60 Hari"], ket: null }, open: new Set(), dbAll: false, tq: { trx: '', db: '' }, tsrc: { trx: [], db: [] } };
+const UI = { hr: { from: null, to: null, gr: 'd', g: 'CLUSTER', m: 'oc', mm: 'omset', lv: 'acc' }, cmp: { lay: 'side', mode: 'w', a: '', b: '', m: 'p', dim: 'CLUSTER', idf: 'naik', np: 8, dsort: 'd' }, fs: null, psize: {}, agOpen: new Set(), ck: null, ts: { k: 's', d: -1, n: 10 }, pv: { src: 'ar', cfg: {}, preset: 'ss1', fq: '' }, cf: {}, hide: {}, ord: {}, pcClosed: new Set(), tab: 'ringkasan', ex: {}, q: '', page: {}, sort: {}, heat: 'saldo', drop: { kat: ["G'Di atas 60 Hari"], ket: null }, open: new Set(), dbAll: false, tq: { trx: '', db: '' }, tsrc: { trx: [], db: [] } };
 const DEFAULT_EX = { LEVEL: ['MDP - DEPOSIT PLUS', 'H2H - X. H2H', 'KL - XIII. KOMISI TO LABA'] };
 const FF = [['SUMBER', 'Sumber', A.SUMBER], ['CLUSTER', 'Cluster', A.CLUSTER], ['LEVEL', 'Level', A.LEVEL], ['KATEGORI', 'Umur AR', A.KATEGORI], ['JADWAL TAGIHAN', 'Jadwal', A['JADWAL TAGIHAN']], ['TIM BATCH', 'Tim batch', A['TIM BATCH']], ['STATUS MITRA', 'Status', A['STATUS MITRA']], ['NAMA UPLINE SALES', 'Sales', A['NAMA UPLINE SALES']], ['ID UPLINE SALES', 'ID sales', A['ID UPLINE SALES'], A['NAMA UPLINE SALES']], ['ID CICILAN', 'Mitra (ID)', A['ID CICILAN'], A.NAMA], ['KETERANGAN', 'Keterangan', A.KETERANGAN]];
 const ID_FIELDS = new Set(['ID UPLINE SALES', 'ID CICILAN']);
 const fk = (k, v) => ID_FIELDS.has(k) ? vkey(v).toUpperCase() : vkey(v);   // ID: huruf besar/kecil dianggap sama
-const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['mut', 'Data mutasi'], ['db', 'Database']];
-const AR_TABS = new Set(['ringkasan', 'hist', 'cmp', 'cluster', 'sales', 'droping', 'ar', 'harian', 'lpcb', 'mut']);   // tab yang memakai bar filter
+const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['pencapaian', 'Pencapaian'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['mut', 'Data mutasi'], ['db', 'Database']];
+const AR_TABS = new Set(['pencapaian', 'ringkasan', 'hist', 'cmp', 'cluster', 'sales', 'droping', 'ar', 'harian', 'lpcb', 'mut']);   // tab yang memakai bar filter
 const CBX = E.CB, MUX = E.MU;
 /* kolom filter per kumpulan data: kunci FF -> [kolom nilai, kolom label] */
 const DSMAP = { ar: {}, cb: {}, mut: {} };
@@ -1386,7 +1391,7 @@ for (const [ds, X] of [['cb', CBX], ['mut', MUX]]) {
   DSMAP[ds]['ID UPLINE SALES'] = [X['ID UPLINE SALES'], X['NAMA UPLINE SALES']];
   DSMAP[ds]['ID CICILAN'] = [X['ID MITRA'], X['NAMA MITRA']];
 }
-const dsOf = tab => tab === 'harian' || tab === 'lpcb' ? 'cb' : tab === 'mut' ? 'mut' : 'ar';
+const dsOf = tab => tab === 'harian' || tab === 'lpcb' || tab === 'pencapaian' ? 'cb' : tab === 'mut' ? 'mut' : 'ar';
 
 function loadPrefs() {
   let p = null;
@@ -1779,6 +1784,45 @@ ${compBar(rows)}
 <div style="margin-top:14px"><section class="card"><h2>Jadwal tagihan</h2><p class="cap">Diambil dari kode SN / SL / RB / SH di nama cicilan. Status: ${nf0.format(stE.length)} eksternal (${fShort(-E.sumBy(stE, A.SALDO))}) · ${nf0.format(stI.length)} internal (${fShort(-E.sumBy(stI, A.SALDO))}).</p>
       ${bars(byJ.map(x => ({ label: x.k, segs: [{ v: x.s, color: '--a3', tip: `${x.k}\n${nf0.format(x.n)} akun\nSaldo ${fRp(-x.s)}` }], val: fShort(x.s), sub: `${nf0.format(x.n)} akun · ${pct(x.s, piut)}%` })), jMax)}</section></div>
 `;
+};
+
+
+/* ---------- Pencapaian: gabungan DATA TRX + DATA MUTASI + LP-CB per bulan transaksi ---------- */
+VIEWS.pencapaian = () => {
+  const q = parseQ(UI.q);
+  const tmap = { SUMBER: T.SUMBER, CLUSTER: T.CLUSTER, 'NAMA UPLINE SALES': T['NAMA UPLINE SALES'], 'ID UPLINE SALES': T['ID UPLINE SALES'], 'STATUS MITRA': T['STATUS MITRA'], 'ID CICILAN': T['ID MITRA'] };
+  const act = FF.filter(([k]) => UI.ex[k] && UI.ex[k].size && tmap[k] !== undefined);
+  const skipped = FF.filter(([k]) => UI.ex[k] && UI.ex[k].size && tmap[k] === undefined).map(x => x[1]);
+  const trx = R.trx.filter(r => act.every(([k]) => !UI.ex[k].has(fk(k, r[tmap[k]]))) && (!q.length || hit([0, 3, 8, 10, 15, 16, 19].map(i => txt(r[i])).join(' ').toUpperCase(), q)));
+  const M = new Map(), get = k => { let x = M.get(k); if (!x) M.set(k, x = { n: 0, dp: 0, hpp: 0, om: 0, pr: 0, fin: 0, cb: 0 }); return x; };
+  for (const r of trx) { const k = ym(r[T['TGL DAFTAR']]); if (!k) continue; const x = get(k); x.n++; x.dp += N(r[T.DP]); x.hpp += N(r[T['H.BELI']]); x.om += N(r[T['H.JUAL']]); x.pr += N(r[T.LABA]); }
+  for (const r of filteredDS('cb')) { const k = ym(r[CBX['TGL TRX']]); if (!k) continue; const x = get(k); x.fin += N(r[CBX.FINAL]); x.cb += N(r[CBX.CB]); }
+  const keys = [...M.keys()].sort();
+  if (!keys.length) return '<div class="card empty">Tidak ada transaksi yang cocok dengan filter.</div>';
+  const y0 = +keys[0].slice(0, 4), y1 = +keys[keys.length - 1].slice(0, 4), m0 = +keys[0].slice(5);
+  const zero = () => ({ n: 0, dp: 0, hpp: 0, om: 0, pr: 0, fin: 0, cb: 0 });
+  const add = (a, b) => { for (const k in a) a[k] += b[k]; };
+  const years = [], grand = zero();
+  for (let y = y0; y <= y1; y++) {
+    const ms = [], tot = zero();
+    for (let m = (y === y0 ? m0 : 1); m <= 12; m++) { const x = Object.assign(zero(), M.get(`${y}-${p2(m)}`) || {}); ms.push({ m, x }); add(tot, x); }
+    years.push({ y, ms, tot }); add(grand, tot);
+  }
+  const pay = x => x.dp + x.fin, n0 = v => v ? nf0.format(Math.round(v)) : '–', pc = (a, b) => b > 0 && a ? (a / b * 100).toFixed(2).replace('.', ',') + '%' : '';
+  const cells = x => `<td class="n">${n0(x.n)}</td><td class="n">${n0(x.dp)}</td><td class="n">${n0(x.hpp)}</td><td class="n">${n0(x.om)}</td><td class="n">${n0(x.pr)}</td><td class="n">${n0(pay(x))}</td><td class="n">${n0(x.cb)}</td><td class="n">${n0(x.n ? x.pr / x.n : 0)}</td><td class="n">${pc(x.pr, x.hpp)}</td><td class="n">${pc(x.cb, pay(x))}</td>`;
+  const body = years.map(({ y, ms, tot }) => {
+    const closed = UI.pcClosed.has(String(y));
+    return `<tr class="yr" data-act="pctog" data-v="${y}" title="Klik untuk membuka / menutup"><td>${closed ? '▸' : '▾'} ${y}</td>${cells(tot)}</tr>` + (closed ? '' : ms.map(({ m, x }) => `<tr><td class="mo">${MON[m - 1]} ${y}</td>${cells(x)}</tr>`).join(''));
+  }).join('');
+  const cov = RCUR.cov ? `${fLong(RCUR.cov[0])} – ${fLong(RCUR.cov[1])}` : 'belum ada';
+  const hd = ['TOTAL TRX', 'TOTAL DP', 'TOTAL HPP', 'TOTAL OMSET', 'TOTAL PROFIT', 'TOTAL PEMBAYARAN', 'TOTAL CASH BASIS', 'RATA2 LABA AKRUAL', '% PROFIT ÷ HPP', '% CB ÷ PEMBAYARAN'];
+  return `<h2 class="headline">Pencapaian per bulan transaksi — ${nf0.format(grand.n)} transaksi, omset ${fShort(grand.om)}, profit ${fShort(grand.pr)}, cash basis ${fShort(grand.cb)}</h2>
+  <p class="sub">Gabungan <b>DATA TRX</b> (jumlah, DP, HPP, omset, profit), <b>DATA MUTASI</b> (pembayaran) dan <b>LP-CB</b> (cash basis), dikelompokkan menurut bulan transaksi. Pembayaran = DP + cicilan yang sudah masuk; cash basis = laba yang sudah terealisasi dari pembayaran itu. Klik baris tahun untuk membuka / menutup bulannya.</p>
+  <p class="note">Pembayaran dan cash basis dihitung dari DATA MUTASI yang tersedia (<b>${cov}</b>). Transaksi lebih lama baru terhitung pembayarannya sejak tanggal itu, jadi angkanya makin lengkap kalau mutasi dari awal transaksi sudah diimpor.${skipped.length ? ` Filter ${skipped.join(', ')} hanya berlaku untuk pembayaran dan cash basis, tidak untuk jumlah transaksi, DP, HPP, omset dan profit.` : ''}</p>
+  <section class="card fsbox${fsCls('pen')}"><div class="cardhead"><h2>Pencapaian TRX · mutasi · CB</h2><span class="tbr">${fsBtn('pen')}</span></div>
+  <div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>TAHUN / BULAN</th>${hd.map(h => `<th class="n">${h}</th>`).join('')}</tr></thead><tbody>${body}
+  <tr class="tot"><td>Grand Total</td>${cells(grand)}</tr></tbody></table></div>
+  <p class="cap" style="margin-top:10px">RATA2 LABA AKRUAL = profit ÷ jumlah transaksi. % PROFIT ÷ HPP = markup. % CB ÷ PEMBAYARAN = porsi pembayaran yang sudah jadi laba cash basis.</p></section>`;
 };
 
 VIEWS.cluster = () => {
@@ -3718,6 +3762,7 @@ function bind() {
       case 'tsdir': UI.ts.d = -UI.ts.d; savePrefs(); render(); break;
       case 'tsn': UI.ts.n = +v; savePrefs(); render(); break;
       case 'fcluster': { const all = R.opts.CLUSTER.map(o => o[0]); UI.ex.CLUSTER = new Set(all.filter(x => x !== v)); savePrefs(); render(); break; }
+      case 'pctog': if (UI.pcClosed.has(v)) UI.pcClosed.delete(v); else UI.pcClosed.add(v); render(); break;
       case 'gosales': UI.tab = 'sales'; UI.open = new Set([v]); savePrefs(); render(); scrollTo({ top: 0 }); break;
       case 'heat': UI.heat = v; render(); break;
       case 'tog': if (UI.open.has(v)) UI.open.delete(v); else UI.open.add(v); render(); break;
