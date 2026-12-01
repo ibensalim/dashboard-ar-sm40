@@ -513,6 +513,13 @@ html{scroll-padding-top:70px}
   .side.open .tabs{display:flex}
 }
 @media print{.side{display:none}}
+
+svg.bc{width:100%;height:auto;display:block;overflow:visible}
+svg.bc .gl{stroke:var(--line);stroke-width:1}
+svg.bc .tk{fill:var(--ink2);font-size:12px}
+svg.bc .tk.yr{font-weight:600;fill:var(--ink)}
+svg.bc .hit{fill:transparent}
+svg.bc .hit:hover{fill:var(--hi);opacity:.55}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -1909,6 +1916,31 @@ ${rekapHTML()}
 };
 
 
+function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
+/* grafik batang per bulan (SVG murni). labels: [{t,y,full}], series: [{name,c,vals,money}] */
+function barChart(labels, series, o) {
+  o = o || {};
+  const W = o.w || 1000, H = o.h || 250, L = o.w ? 74 : 84, R = 8, Tp = 10, B = 40, iw = W - L - R, ih = H - Tp - B, n = labels.length, k = series.length;
+  const mx = niceMax(Math.max(1, ...series.flatMap(x => x.vals))), gw = iw / n, bw = Math.max(2, Math.min(22, gw * .78 / k - 2));
+  const fy = v => series[0].money === false ? nf0.format(v) : fShort(v);
+  let g = '';
+  for (let i = 0; i <= 4; i++) { const y = Tp + ih - ih * i / 4; g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y}" y2="${y}"/><text class="tk" x="${L - 8}" y="${y + 4}" text-anchor="end">${i ? fy(mx * i / 4) : '0'}</text>`; }
+  const step = n > 26 ? 3 : n > 14 ? 2 : 1;
+  labels.forEach((l, i) => {
+    const cx = L + gw * (i + .5), tw = k * bw + (k - 1) * 2;
+    series.forEach((s, j) => {
+      const h = s.vals[i] / mx * ih; if (h <= 0) return;
+      const x = cx - tw / 2 + j * (bw + 2), y = Tp + ih - h, r = Math.min(3, bw / 2, h);
+      g += `<path d="M${x},${Tp + ih}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${Tp + ih}Z" fill="var(${s.c})"/>`;
+    });
+    if (i % step === 0) g += `<text class="tk" x="${cx}" y="${H - 20}" text-anchor="middle">${l.t}</text>` + (l.t === 'Jan' || i === 0 ? `<text class="tk yr" x="${cx}" y="${H - 5}" text-anchor="middle">${l.y}</text>` : '');
+    const tip = `${l.full}\n` + series.map(s => `${s.name}: ${s.money === false ? nf0.format(s.vals[i]) : fRp(s.vals[i])}`).join('\n');
+    g += `<rect class="hit" x="${L + gw * i}" y="${Tp}" width="${gw}" height="${ih}" data-tip="${esc(tip)}"/>`;
+  });
+  const leg = k > 1 ? `<div class="legend">${series.map(s => `<span><i style="background:var(${s.c})"></i>${esc(s.name)}</span>`).join('')}</div>` : '';
+  return leg + `<svg class="bc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label || 'Grafik per bulan')}">${g}</svg>`;
+}
+
 /* ---------- Pencapaian: gabungan DATA TRX + DATA MUTASI + LP-CB per bulan transaksi ---------- */
 VIEWS.pencapaian = () => {
   const q = parseQ(UI.q);
@@ -1927,7 +1959,7 @@ VIEWS.pencapaian = () => {
   const years = [], grand = zero();
   for (let y = y0; y <= y1; y++) {
     const ms = [], tot = zero();
-    for (let m = (y === y0 ? m0 : 1); m <= 12; m++) { const x = Object.assign(zero(), M.get(`${y}-${p2(m)}`) || {}); ms.push({ m, x }); add(tot, x); }
+    for (let m = (y === y0 ? m0 : 1); m <= (y === y1 ? +keys[keys.length - 1].slice(5) : 12); m++) { const x = Object.assign(zero(), M.get(`${y}-${p2(m)}`) || {}); ms.push({ m, x }); add(tot, x); }
     years.push({ y, ms, tot }); add(grand, tot);
   }
   const pay = x => x.dp + x.fin, n0 = v => v ? nf0.format(Math.round(v)) : '–', pc = (a, b) => b > 0 && a ? (a / b * 100).toFixed(2).replace('.', ',') + '%' : '';
@@ -1938,8 +1970,24 @@ VIEWS.pencapaian = () => {
   }).join('');
   const cov = RCUR.cov ? `${fLong(RCUR.cov[0])} – ${fLong(RCUR.cov[1])}` : 'belum ada';
   const hd = ['TOTAL TRX', 'TOTAL DP', 'TOTAL HPP', 'TOTAL OMSET', 'TOTAL PROFIT', 'TOTAL PEMBAYARAN', 'TOTAL CASH BASIS', 'RATA2 LABA AKRUAL', '% PROFIT ÷ HPP', '% CB ÷ PEMBAYARAN'];
-  return `<h2 class="headline">Pencapaian per bulan transaksi — ${nf0.format(grand.n)} transaksi, omset ${fShort(grand.om)}, profit ${fShort(grand.pr)}, cash basis ${fShort(grand.cb)}</h2>
-  <p class="sub">Gabungan <b>DATA TRX</b> (jumlah, DP, HPP, omset, profit), <b>DATA MUTASI</b> (pembayaran) dan <b>LP-CB</b> (cash basis), dikelompokkan menurut bulan transaksi. Pembayaran = DP + cicilan yang sudah masuk; cash basis = laba yang sudah terealisasi dari pembayaran itu. Klik baris tahun untuk membuka / menutup bulannya.</p>
+  const flat = years.flatMap(({ y, ms }) => ms.map(({ m, x }) => ({ y, m, x }))).filter(o => `${o.y}-${p2(o.m)}` <= keys[keys.length - 1]);
+  const lb = flat.map(o => ({ t: MON[o.m - 1], y: o.y, full: `${MON[o.m - 1]} ${o.y}` }));
+  const kp = (l, v, d, cls) => `<div class="kpi"><div class="l">${l}</div><div class="v${cls ? ' ' + cls : ''}">${v}</div><div class="d">${d}</div></div>`;
+  const best = flat.reduce((a, o) => !a || o.x.om > a.x.om ? o : a, null), last = flat[flat.length - 1];
+  const kpis = `<div class="kpis">
+    ${kp('Total transaksi', nf0.format(grand.n), `${flat.length} bulan · rata-rata ${nf0.format(Math.round(grand.n / Math.max(1, flat.length)))} / bulan`)}
+    ${kp('Total omset', fShort(grand.om), `${fRp(grand.om)}<br>HPP ${fShort(grand.hpp)}`)}
+    ${kp('Total profit', fShort(grand.pr), `markup ${grand.hpp ? (grand.pr / grand.hpp * 100).toFixed(1).replace('.', ',') : '0'}% dari HPP<br>rata-rata ${fShort(grand.n ? grand.pr / grand.n : 0)} / transaksi`)}
+    ${kp('Total pembayaran', fShort(pay(grand)), `DP ${fShort(grand.dp)} + cicilan ${fShort(grand.fin)}`)}
+    ${kp('Cash basis', fShort(grand.cb), `${grand.fin + grand.dp ? (grand.cb / pay(grand) * 100).toFixed(1).replace('.', ',') : '0'}% dari pembayaran`)}
+    ${kp('Omset bulan terbaik', best ? fShort(best.x.om) : '–', best ? `${MON[best.m - 1]} ${best.y} · ${nf0.format(best.x.n)} transaksi` : '')}
+  </div>`;
+  const charts = `<section class="card" style="margin-bottom:14px"><h2>Omset dan profit per bulan transaksi</h2><p class="cap">Dari DATA TRX, dikelompokkan menurut tanggal transaksi. Arahkan kursor ke bulan untuk melihat angkanya.</p>${barChart(lb, [{ name: 'Omset', c: '--a2', vals: flat.map(o => o.x.om) }, { name: 'Profit', c: '--a6', vals: flat.map(o => o.x.pr) }], { label: 'Omset dan profit per bulan' })}</section>
+  <div class="grid2" style="margin-bottom:14px">
+    <section class="card"><h2>Jumlah transaksi per bulan</h2><p class="cap">Satu baris DATA TRX = satu transaksi.</p>${barChart(lb, [{ name: 'Transaksi', c: '--a3', money: false, vals: flat.map(o => o.x.n) }], { w: 520, h: 250, label: 'Jumlah transaksi per bulan' })}</section>
+    <section class="card"><h2>Pembayaran dan cash basis per bulan</h2><p class="cap">Pembayaran = DP + cicilan masuk. Cash basis = laba yang sudah terealisasi.</p>${barChart(lb, [{ name: 'Pembayaran', c: '--a1', vals: flat.map(o => pay(o.x)) }, { name: 'Cash basis', c: '--a5', vals: flat.map(o => o.x.cb) }], { w: 520, h: 250, label: 'Pembayaran dan cash basis per bulan' })}</section>
+  </div>`;
+  return `${kpis}${charts}
   <p class="note">Pembayaran dan cash basis dihitung dari DATA MUTASI yang tersedia (<b>${cov}</b>). Transaksi lebih lama baru terhitung pembayarannya sejak tanggal itu, jadi angkanya makin lengkap kalau mutasi dari awal transaksi sudah diimpor.${skipped.length ? ` Filter ${skipped.join(', ')} hanya berlaku untuk pembayaran dan cash basis, tidak untuk jumlah transaksi, DP, HPP, omset dan profit.` : ''}</p>
   <section class="card fsbox${fsCls('pen')}"><div class="cardhead"><h2>Pencapaian TRX · mutasi · CB</h2><span class="tbr">${fsBtn('pen')}</span></div>
   <div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>TAHUN / BULAN</th>${hd.map(h => `<th class="n">${h}</th>`).join('')}</tr></thead><tbody>${body}
