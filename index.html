@@ -520,6 +520,7 @@ svg.bc .tk{fill:var(--ink2);font-size:12px}
 svg.bc .tk.yr{font-weight:600;fill:var(--ink)}
 svg.bc .hit{fill:transparent}
 svg.bc .hit:hover{fill:var(--hi);opacity:.55}
+.card>h2+.comp{margin-top:14px}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -1916,6 +1917,75 @@ ${rekapHTML()}
 };
 
 
+/* ---------- komponen dashboard bersama ---------- */
+const kcard = (l, v, d, cls) => `<div class="kpi"><div class="l">${l}</div><div class="v${cls ? ' ' + cls : ''}">${v}</div><div class="d">${d || ''}</div></div>`;
+const kgrid = a => `<div class="kpis">${a.join('')}</div>`;
+const dcard = (t, cap, body) => `<section class="card"><h2>${t}</h2>${cap ? `<p class="cap">${cap}</p>` : ''}${body}</section>`;
+const g2 = (a, b) => `<div class="grid2" style="margin-bottom:14px">${a}${b}</div>`;
+const pctS = (a, b) => b ? (a / b * 100).toFixed(1).replace('.', ',') + '%' : '0%';
+/* batang mendatar teratas. entries: [[label, nilai, sub]] */
+function topBars(entries, o) {
+  o = o || {};
+  const top = entries.filter(e => e[1] > 0).sort((a, b) => b[1] - a[1]).slice(0, o.n || 10);
+  if (!top.length) return '<p class="muted">Belum ada data.</p>';
+  const mx = Math.max(1, ...top.map(e => e[1]));
+  return bars(top.map(e => ({ label: e[0], segs: [{ v: e[1], color: o.c || '--a3', tip: `${e[0]}\n${o.money === false ? nf0.format(e[1]) : fRp(e[1])}${e[2] ? '\n' + e[2] : ''}` }], val: o.money === false ? nf0.format(e[1]) : fShort(e[1]), sub: e[2] || '' })), mx);
+}
+function sumBy2(rows, kf, vf, nf) { const m = new Map(); for (const r of rows) { const k = kf(r) || '(kosong)', x = m.get(k) || [0, 0]; x[0] += vf(r); x[1]++; m.set(k, x); } return [...m.entries()].map(([k, x]) => [k, x[0], nf ? `${nf0.format(x[1])} ${nf}` : '']); }
+/* deret harian (maks. 62 hari terakhir dari rentang) -> {labels, vals[]} */
+function dailySeries(rg, rows, X, fields) {
+  const a = Math.max(rg[0], rg[1] - 61), by = new Map();
+  for (const r of rows) { const d = Math.floor(r[X.TANGGAL]); if (d < a || d > rg[1]) continue; let o = by.get(d); if (!o) by.set(d, o = fields.map(() => 0)); fields.forEach((f, i) => { o[i] += N(r[X[f]]); }); }
+  const labels = [], vals = fields.map(() => []);
+  for (let d = a; d <= rg[1]; d++) { const dt = sDate(d), o = by.get(d) || fields.map(() => 0); labels.push({ t: String(dt.getUTCDate()), y: `${MON[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`, ys: dt.getUTCDate() === 1, full: fLong(d) }); o.forEach((v, i) => vals[i].push(v)); }
+  return { labels, vals, cut: a > rg[0] };
+}
+function lpDash(rows, rg, tdp, tmu, tfi, tcb) {
+  const pay = new Set(); for (const r of rows) if (N(r[CBX.MUTASI]) > 0) pay.add(r[CBX.SUMBER] + '|' + r[CBX['ID MITRA']]);
+  const ds = dailySeries(rg, rows, CBX, ['MUTASI', 'CB']);
+  const kp = kgrid([kcard('Total CB', fShort(tcb), `${pctS(tcb, tfi)} dari FINAL`), kcard('Uang masuk', fShort(tmu), fRp(tmu)), kcard('DP hari itu', fShort(tdp), 'dikurangkan dari uang masuk'), kcard('FINAL', fShort(tfi), 'dasar hitung CB'), kcard('Akun membayar', nf0.format(pay.size), `${nf0.format(rows.length)} baris mitra-hari`), kcard('Periode', `${Math.round(rg[1] - rg[0]) + 1} hari`, `${fLong(rg[0])} – ${fLong(rg[1])}`)]);
+  const ch = dcard('Uang masuk dan CB per hari', ds.cut ? 'Menampilkan 62 hari terakhir dari periode.' : 'Arahkan kursor ke tanggal untuk melihat angkanya.', barChart(ds.labels, [{ name: 'Uang masuk', c: '--a2', vals: ds.vals[0] }, { name: 'CB', c: '--a6', vals: ds.vals[1] }], { label: 'Uang masuk dan CB per hari' }));
+  const cl = dcard('CB per cluster', 'Dari laba cash basis periode ini.', topBars(sumBy2(rows, r => txt(r[CBX.CLUSTER]), r => N(r[CBX.CB]), 'mitra-hari'), { c: '--a2' }));
+  const sl = dcard('CB per sales (10 teratas)', '', topBars(sumBy2(rows, r => txt(r[CBX['NAMA UPLINE SALES']]), r => N(r[CBX.CB]), 'mitra-hari'), { c: '--a5' }));
+  return `${kp}<div style="margin-bottom:14px">${ch}</div>${g2(cl, sl)}`;
+}
+function mutDash(rows, rg, tot, neg) {
+  const pos = rows.filter(r => N(r[MUX.JUMLAH]) > 0), acc = new Set(pos.map(r => r[MUX.SUMBER] + '|' + r[MUX['ID MITRA']]));
+  const ds = dailySeries(rg, rows, MUX, ['JUMLAH']);
+  const kp = kgrid([kcard('Jumlah mutasi', nf0.format(rows.length), neg ? `${nf0.format(neg)} baris koreksi (minus)` : 'tanpa koreksi'), kcard('Total uang masuk', fShort(tot), fRp(tot)), kcard('Rata-rata per mutasi', fShort(rows.length ? tot / rows.length : 0), ''), kcard('Akun membayar', nf0.format(acc.size), 'akun cicilan berbeda'), kcard('Periode', `${Math.round(rg[1] - rg[0]) + 1} hari`, `${fLong(rg[0])} – ${fLong(rg[1])}`)]);
+  const ch = dcard('Uang masuk per hari', ds.cut ? 'Menampilkan 62 hari terakhir dari periode.' : 'Dari DATA MUTASI akun cicilan.', barChart(ds.labels, [{ name: 'Uang masuk', c: '--a2', vals: ds.vals[0] }], { label: 'Uang masuk per hari' }));
+  const jn = dcard('Uang masuk per jenis', 'JENIS dibaca dari keterangan mutasi.', topBars(sumBy2(rows, r => txt(r[MUX.JENIS]), r => N(r[MUX.JUMLAH]), 'mutasi'), { c: '--a3' }));
+  const cl = dcard('Uang masuk per cluster', '', topBars(sumBy2(rows, r => txt(r[MUX.CLUSTER]), r => N(r[MUX.JUMLAH]), 'mutasi'), { c: '--a1' }));
+  return `${kp}<div style="margin-bottom:14px">${ch}</div>${g2(jn, cl)}`;
+}
+function arDash(rows) {
+  const t = totals(rows), pg = -t.g60;
+  const kp = kgrid([kcard('Jumlah akun AR', nf0.format(t.n), `${nf0.format(t.ext)} eksternal · ${nf0.format(t.n - t.ext)} internal`), kcard('Piutang (Σ saldo)', fShort(-t.saldo), fRp(-t.saldo)), kcard('Lewat 60 hari', fShort(pg), `${pctS(pg, -t.saldo)} dari piutang`, 'neg'), kcard('Total uang masuk', fShort(t.tum), 'DP + cicilan'), kcard('Seharusnya masuk', fShort(t.uml), `tercapai ${pctS(t.tum, t.uml)}`), kcard('Selisih', fShort(t.sel), t.sel < 0 ? 'kurang dari seharusnya' : 'lebih dari seharusnya', t.sel < 0 ? 'neg' : '')]);
+  const ag = dcard('Umur piutang', 'Σ saldo per kategori umur (mengikuti filter).', compBar(rows));
+  const cl = dcard('Piutang per cluster', '', topBars(sumBy2(rows, r => txt(r[A.CLUSTER]), r => -N(r[A.SALDO]), 'akun'), { c: '--a3' }));
+  const sl = dcard('Piutang per sales (10 teratas)', '', topBars(sumBy2(rows, r => txt(r[A['NAMA UPLINE SALES']]), r => -N(r[A.SALDO]), 'akun'), { c: '--a5' }));
+  return `${kp}<div style="margin-bottom:14px">${ag}</div>${g2(cl, sl)}`;
+}
+function salesDash(rows, groups) {
+  const t = totals(rows), pg = -t.g60;
+  const kp = kgrid([kcard('Jumlah sales', nf0.format(groups.length), `${nf0.format(t.n)} akun`), kcard('Piutang (Σ saldo)', fShort(-t.saldo), `rata-rata ${fShort(groups.length ? -t.saldo / groups.length : 0)} / sales`), kcard('Lewat 60 hari', fShort(pg), `${pctS(pg, -t.saldo)} dari piutang`, 'neg'), kcard('Total uang masuk', fShort(t.tum), ''), kcard('Selisih', fShort(t.sel), 'uang masuk − seharusnya', t.sel < 0 ? 'neg' : '')]);
+  const a = dcard('Piutang terbesar per sales', '10 sales dengan saldo terbesar. Klik nama di tabel bawah untuk rincian.', topBars(groups.map(x => [x.k, -x.t.saldo, `${nf0.format(x.t.n)} akun`]), { c: '--a3' }));
+  const b = dcard('Piutang lewat 60 hari per sales', '10 sales dengan saldo macet terbesar.', topBars(groups.map(x => [x.k, -x.t.g60, `${pctS(-x.t.g60, -x.t.saldo)} dari saldonya`]), { c: '--a6' }));
+  return `${kp}${g2(a, b)}${dcard('Umur piutang', '', compBar(rows))}<div style="height:14px"></div>`;
+}
+function dropDash(rows, drop, outst, hb, hj) {
+  const kp = kgrid([kcard('Droping', fShort(drop), `${pctS(drop, hb)} dari Σ H.BELI ${fShort(hb)}`, 'neg'), kcard('Outstanding', fShort(outst), `${pctS(outst, hj)} dari Σ H.JUAL ${fShort(hj)}`, 'neg'), kcard('Akun bermasalah', nf0.format(rows.length), 'sesuai pilihan umur & keterangan'), kcard('Rata-rata droping', fShort(rows.length ? drop / rows.length : 0), 'per akun')]);
+  const ket = dcard('Droping per keterangan', 'Harga beli − total uang masuk.', topBars(sumBy2(rows, r => txt(r[A.KETERANGAN]), r => N(DROP_COLS[10].get(r)), 'akun'), { c: '--a5' }));
+  const cl = dcard('Droping per cluster', '', topBars(sumBy2(rows, r => txt(r[A.CLUSTER]), r => N(DROP_COLS[10].get(r)), 'akun'), { c: '--a3' }));
+  return `${kp}${g2(ket, cl)}`;
+}
+function dbDash(rows) {
+  const lv = new Map(), src = new Map();
+  for (const [sc, i] of rows) { const l = String(S.data[sc].db.level[i] == null ? '' : S.data[sc].db.level[i]).trim().replace(/SOLISI/gi, 'SOLUSI') || '(kosong)'; lv.set(l, (lv.get(l) || 0) + 1); src.set(sc, (src.get(sc) || 0) + 1); }
+  const kp = kgrid([kcard('Total mitra', nf0.format(rows.length), 'baris DATABASE'), ...[...src.entries()].map(([k, n]) => kcard(esc(k), nf0.format(n), pctS(n, rows.length) + ' dari total')), kcard('Jumlah level', nf0.format(lv.size), '')]);
+  const ch = dcard('Mitra per level', '12 level terbanyak.', topBars([...lv.entries()], { c: '--a3', n: 12, money: false }));
+  return `${kp}<div style="margin-bottom:14px">${ch}</div>`;
+}
 function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
 /* grafik batang per bulan (SVG murni). labels: [{t,y,full}], series: [{name,c,vals,money}] */
 function barChart(labels, series, o) {
@@ -1933,7 +2003,7 @@ function barChart(labels, series, o) {
       const x = cx - tw / 2 + j * (bw + 2), y = Tp + ih - h, r = Math.min(3, bw / 2, h);
       g += `<path d="M${x},${Tp + ih}V${y + r}Q${x},${y} ${x + r},${y}H${x + bw - r}Q${x + bw},${y} ${x + bw},${y + r}V${Tp + ih}Z" fill="var(${s.c})"/>`;
     });
-    if (i % step === 0) g += `<text class="tk" x="${cx}" y="${H - 20}" text-anchor="middle">${l.t}</text>` + (l.t === 'Jan' || i === 0 ? `<text class="tk yr" x="${cx}" y="${H - 5}" text-anchor="middle">${l.y}</text>` : '');
+    if (i % step === 0) g += `<text class="tk" x="${cx}" y="${H - 20}" text-anchor="middle">${l.t}</text>` + (l.t === 'Jan' || i === 0 || l.ys ? `<text class="tk yr" x="${cx}" y="${H - 5}" text-anchor="middle">${l.y}</text>` : '');
     const tip = `${l.full}\n` + series.map(s => `${s.name}: ${s.money === false ? nf0.format(s.vals[i]) : fRp(s.vals[i])}`).join('\n');
     g += `<rect class="hit" x="${L + gw * i}" y="${Tp}" width="${gw}" height="${ih}" data-tip="${esc(tip)}"/>`;
   });
@@ -2044,7 +2114,7 @@ VIEWS.sales = () => {
   }
   const t = totals(rows);
   out.push(`<tr class="tot"><td colspan="3">Grand Total (${nf0.format(groups.length)} sales)</td><td class="n">${nf0.format(t.n)}</td><td class="n">${nf0.format(t.tum)}</td><td class="n">${nf0.format(Math.round(t.sel))}</td><td class="n">${nf0.format(t.saldo)}</td><td class="n">${pct(t.g60, t.saldo)}%</td></tr>`);
-  return `<h2 class="headline">Rekap AR per sales</h2><p class="sub">Seperti sheet "SS KE GRUP LAPORAN": per NAMA UPLINE SALES → kategori umur → akun. Per ${fLong(ref)}. Klik baris sales untuk membuka rinciannya; tip: filter <b>Umur AR</b> untuk menyembunyikan 0–7 hari.</p>
+  return `${salesDash(rows, groups)}<p class="sub">Seperti sheet "SS KE GRUP LAPORAN": per NAMA UPLINE SALES → kategori umur → akun. Per ${fLong(ref)}. Klik baris sales untuk membuka rinciannya; tip: filter <b>Umur AR</b> untuk menyembunyikan 0–7 hari.</p>
   <section class="card fsbox${fsCls('sales')}"><div class="toolbar">${UI.fs === 'sales' ? '<b class="fstitle">Rekap AR per sales</b>' : ''}<button class="btn sm" type="button" data-act="openall">Buka semua</button><button class="btn sm" type="button" data-act="closeall">Tutup semua</button><button class="btn sm" type="button" data-act="wa-sales">Salin yang terbuka untuk WhatsApp</button><span class="tbr">${fsBtn('sales')}</span></div>
   <div class="tblwrap"><table><thead><tr><th>Sales / ID cicilan</th><th>Nama</th><th>Nama upline</th><th class="n">Akun</th><th class="n">Total uang masuk</th><th class="n">Selisih</th><th class="n">Saldo</th><th class="n">&gt;60 hr / umur</th></tr></thead><tbody>${out.join('')}</tbody></table></div></section>`;
 };
@@ -2067,7 +2137,7 @@ VIEWS.droping = () => {
   const srcOk = s => !UI.ex.SUMBER.has(s);
   let hb = 0, hj = 0; for (const r of R.trx) if (srcOk(r[T.SUMBER])) { hb += N(r[T['H.BELI']]); hj += N(r[T['H.JUAL']]); }
   const foot = fr => { const sm = i => nf0.format(fr.reduce((a, r) => a + N(DROP_COLS[i].get(r)), 0)); return ['Total', `${nf0.format(fr.length)} akun`, '', '', '', sm(5), sm(6), sm(7), sm(8), sm(9), sm(10), sm(11)]; };
-  return `<h2 class="headline">Droping ${fShort(drop)} dan outstanding ${fShort(outst)} dari ${nf0.format(rows.length)} akun bermasalah</h2>
+  return `${dropDash(rows, drop, outst, hb, hj)}
   <p class="sub">Seperti sheet "SS KE GRUP LAPORAN (2)": DROPING = harga beli − total uang masuk, OUTSTANDING = harga jual − total uang masuk. Rasio terhadap seluruh DATA TRX: droping ${nf2.format(hb ? drop / hb * 100 : 0)}% dari Σ H.BELI ${fShort(hb)}, outstanding ${nf2.format(hj ? outst / hj * 100 : 0)}% dari Σ H.JUAL ${fShort(hj)}.</p>
   <section class="card"><div class="toolbar"><span class="muted" style="font-size:13px">Umur AR:</span><div class="chips">${E.KATEGORI.map(k => `<button class="chip" type="button" data-act="dkat" data-v="${esc(k)}" aria-pressed="${UI.drop.kat.includes(k)}">${esc(k.replace("'", ' · '))}</button>`).join('')}</div></div>
   <div class="toolbar"><span class="muted" style="font-size:13px">Keterangan:</span><div class="chips">${ketAll.map(([k, n]) => `<button class="chip" type="button" data-act="dket" data-v="${esc(k)}" aria-pressed="${sel.has(k)}">${esc(k)} <span class="muted">${n}</span></button>`).join('') || '<span class="muted">—</span>'}</div>${UI.drop.ket !== null ? '<button class="btn sm ghost" type="button" data-act="dketreset">Semua yang terisi</button>' : ''}</div>
@@ -2079,7 +2149,7 @@ const AR_TABLE_COLS = [{ l: 'SUMBER', get: r => r[A.SUMBER] }].concat(E.AR_COLS.
 VIEWS.ar = () => {
   const rows = filteredAR();
   const foot = fr => { const t = totals(fr); return AR_TABLE_COLS.map((c, i) => i === 0 ? 'Total' : ['SALDO', 'TOTAL UANG MASUK', 'UANG MASUK SEHARUSNYA', 'SELISIH'].includes(c.l) ? nf0.format(Math.round(E.sumBy(fr, A[c.l]))) : c.l === 'CICILAN TERLEWAT' ? nf2.format(t.ter) : ''); };
-  return `<h2 class="headline">Data AR (sheet DASHBOARD) — ${nf0.format(rows.length)} akun</h2><p class="sub">Semua kolom hasil rumus, dihitung ulang otomatis dari DATABASE + DATA TRX + data AR. Klik judul kolom untuk mengurutkan; klik sel KETERANGAN untuk mengisi catatan.</p>
+  return `${arDash(rows)}<p class="sub">Semua kolom hasil rumus, dihitung ulang otomatis dari DATABASE + DATA TRX + data AR. Klik judul kolom untuk mengurutkan; klik sel KETERANGAN untuk mengisi catatan.</p>
   <section class="card">${table('ar', AR_TABLE_COLS, rows, { foot, title: 'Data AR (DASHBOARD)' })}</section>`;
 };
 
@@ -2114,7 +2184,7 @@ VIEWS.db = () => {
   const get = c => ([s, i]) => { const d = S.data[s].db; return c === 0 ? d.id[i] : c === 1 ? d.name[i] : c === 2 ? d.level[i] : c === 3 ? d.upline[i] : R.db[s][c - 4][i]; };
   const idxs = UI.dbAll ? E.DB_COLS.map((_, i) => i) : DB_SHORT;
   const cols = [{ l: 'SUMBER', get: r => r[0] }].concat(idxs.map(c => ({ l: c === 23 ? 'ID UPLINE 54 (akhir)' : c === 24 ? 'NAMA UPLINE 55 (akhir)' : E.DB_COLS[c], get: get(c), w: c === 1 ? 1 : 0 })));
-  return `<h2 class="headline">Database mitra — ${nf0.format(rows.length)} baris</h2><p class="sub">Pelacakan upline (TRACKING 2–5) dihitung ulang setiap kali DATABASE di-import. Kolom akhir (ID UPLINE 54 / NAMA UPLINE 55) dipakai DATA TRX untuk menentukan sales & cluster.</p>
+  return `${dbDash(rows)}<p class="sub">Pelacakan upline (TRACKING 2–5) dihitung ulang setiap kali DATABASE di-import. Kolom akhir (ID UPLINE 54 / NAMA UPLINE 55) dipakai DATA TRX untuk menentukan sales & cluster.</p>
   <section class="card">${table('db' + (UI.dbAll ? 'A' : ''), cols, rows, { title: 'Database mitra', tools: `<input class="search" type="search" data-tq="db" placeholder="Cari ID atau nama mitra…" value="${esc(UI.tq.db)}">${srcChips('db')}<button class="chip" type="button" data-act="dball" aria-pressed="${UI.dbAll}">Tampilkan semua kolom tracking</button>` })}</section>`;
 };
 
@@ -3348,7 +3418,7 @@ VIEWS.lpcb = () => {
     if (lv === 'acc' && !UI.sort.lpA) UI.sort.lpA = { c: cols.findIndex(c => c.l === 'CB'), d: -1 };
     body = table(lpTid(), cols, ag, { foot, title: lv === 'xl' ? `LP-CB format Excel ${fLong(rg[0])} s/d ${fLong(rg[1])}` : `LP-CB per mitra ${fLong(rg[0])} s/d ${fLong(rg[1])}`, tools: lv === 'xl' && gGr() === 'd' && days.length > 31 ? '<span class="muted">Periode panjang = kolom sangat banyak; persempit periode bila terasa berat.</span>' : '' });
   }
-  return `<h2 class="headline">LP-CB ${rg[0] === rg[1] ? fLong(rg[0]) : `${fLong(rg[0])} – ${fLong(rg[1])}`}: CB ${fShort(tcb)} dari uang masuk ${fShort(tmu)}</h2>
+  return `${lpDash(rows, rg, tdp, tmu, tfi, tcb)}
   <p class="sub">CB = laba cash basis. Per akun per hari: <b>FINAL = uang masuk hari itu − DP hari itu</b> (minimal 0), lalu <b>CB = FINAL × LABA ÷ H.JUAL</b>. Total periode: DP ${fShort(tdp)}, final ${fShort(tfi)}, CB ${fShort(tcb)}. Mengikuti filter di bar atas.</p>
   <section class="card">${hrCtl()}
     <div class="toolbar"><span class="muted">Tampilan:</span><div class="chips">${LV.map(([k, l]) => `<button class="chip" type="button" data-act="lpv" data-v="${k}" aria-pressed="${lv === k}">${l}</button>`).join('')}</div>
@@ -3367,7 +3437,7 @@ VIEWS.mut = () => {
   const ji = MUT_TCOLS.findIndex(c => c.l === 'JUMLAH');
   const foot = fr => MUT_TCOLS.map((c, i) => i === 0 ? 'Total' : i === ji ? nf0.format(fr.reduce((a, r) => a + N(r[MUX.JUMLAH]), 0)) : i === 2 ? `${nf0.format(new Set(fr.map(r => r[MUX.SUMBER] + r[MUX['ID MITRA']])).size)} akun` : '');
   if (!UI.sort.mutT) UI.sort.mutT = { c: 0, d: -1 };
-  return `<h2 class="headline">Data mutasi — ${nf0.format(rows.length)} uang masuk, total ${fShort(tot)}</h2>
+  return `${mutDash(rows, rg, tot, neg)}
   <p class="sub">Isi sheet DATA MUTASI untuk akun cicilan (ID yang ada di DATA TRX / AR), lengkap dengan nama mitra, sales dan cluster. JENIS & DARI dibaca dari keterangan mutasi${neg ? `; ${nf0.format(neg)} baris koreksi (nilai minus)` : ''}. Mutasi akun non-cicilan tidak disimpan.</p>
   <section class="card">${hrCtl()}${table('mutT', MUT_TCOLS, rows, { foot, title: `Data mutasi ${fLong(rg[0])} s/d ${fLong(rg[1])}` })}</section>`;
 };
