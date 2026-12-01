@@ -521,6 +521,27 @@ svg.bc .tk.yr{font-weight:600;fill:var(--ink)}
 svg.bc .hit{fill:transparent}
 svg.bc .hit:hover{fill:var(--hi);opacity:.55}
 .card>h2+.comp{margin-top:14px}
+
+.tblwrap tr.sdsub>td{padding:6px 10px 14px 28px;background:var(--hi)}
+.tblwrap tr.sdsub .tblwrap{border:1px solid var(--line);border-radius:8px;background:var(--panel)}
+.tblwrap tr.jg td{background:var(--line2);font-weight:600;color:var(--ink2);font-size:12.5px}
+
+/* sidebar bisa disembunyikan */
+body.sideoff .side{display:none}
+.iconbtn{flex:none;width:40px;padding:0;display:inline-grid;place-items:center}
+.iconbtn svg{width:20px;height:20px}
+@media (max-width:900px){.iconbtn{display:none}}
+/* bar filter ringkas */
+.bar .filters{flex-wrap:wrap;gap:8px;padding:8px 0}
+.bar .filters .search{flex:1 1 240px;max-width:420px;min-height:34px}
+.fbtn.ftog{font-weight:600}
+.fbtn.ftog svg{width:15px;height:15px}
+.fbtn.ftog .car{font-size:11px;color:var(--ink2)}
+.fgrid{flex:1 1 100%;display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 2px}
+
+#psub{display:none}
+.top .wrap{gap:8px 14px;padding-block:12px}
+.ptitle{flex:1 1 120px}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -1649,6 +1670,7 @@ function shell() {
 </aside>
 <div class="content">
 <header class="top"><div class="wrap">
+  <button class="btn iconbtn" id="sideBtn" type="button" aria-label="Sembunyikan / tampilkan menu samping" title="Sembunyikan / tampilkan menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <div class="ptitle"><h1 id="ptitle">Ringkasan</h1><p id="psub">Dashboard AR SM40 · Rumah Scale-Up Indonesia</p></div>
   <div class="actions">
     <div class="themes" role="group" aria-label="Pilihan tema">${THEMES.map(([k, l]) => `<button class="sw sw-${k}" type="button" data-theme-set="${k}" title="Tema ${l}" aria-label="Tema ${l}" aria-pressed="${curTheme() === k}"><i></i></button>`).join('')}</div>
@@ -1666,6 +1688,8 @@ function shell() {
 <dialog id="dlg"></dialog><div id="toast" role="status"></div><div id="tip"></div><div class="pop" id="pop" hidden></div><div class="pop menu" id="menu" hidden></div>`;
   const TG = { ringkasan: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA' }, TI = { ringkasan: 'M3 12l9-8 9 8M5 10v10h14V10', harian: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', lpcb: 'M5 20V10M12 20V4M19 20v-7', pivot: 'M4 4h16v16H4zM4 10h16M10 4v16', pencapaian: 'M4 17l5-5 4 4 7-8M15 8h5v5', cmp: 'M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4', cluster: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sales: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6', droping: 'M12 4v12m0 0l-4-4m4 4l4-4M5 20h14', ar: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4', mut: 'M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3', db: 'M4 6c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3zM4 6v12c0 2 4 3 8 3s8-1 8-3V6M4 12c0 2 4 3 8 3s8-1 8-3' };
   $('#tabs').innerHTML = TABS.map(([k, l]) => (TG[k] ? `<div class="tgrp">${TG[k]}</div>` : '') + `<button class="tab" role="tab" type="button" data-tab="${k}" aria-selected="${UI.tab === k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${TI[k] || 'M5 12h14'}"/></svg><span>${l}</span></button>`).join('');
+  document.body.classList.toggle('sideoff', lsGet('ar-sm40-side') === '0');
+  { const sb = $('#sideBtn'); if (sb) sb.onclick = () => { const off = document.body.classList.toggle('sideoff'); lsSet('ar-sm40-side', off ? '0' : '1'); }; }
   const st = $('#sideTog'); if (st) st.onclick = () => { const o = $('#side').classList.toggle('open'); st.setAttribute('aria-expanded', o); };
 }
 function renderStatus() {
@@ -1674,17 +1698,21 @@ function renderStatus() {
   sel.innerHTML = `<option value="">Terkini · ${fLong(refDate())}</option>` + hs.map(h => `<option value="${h.key}" ${UI.asof === h.key ? 'selected' : ''}>${fLong(h.ref)} · ${h.virt ? 'dari mutasi' : nf0.format(h.n) + ' akun'}</option>`).join('');
   sel.value = UI.asof || '';
 }
+const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* abaikan */ } };
 function renderFilters() {
   const el = $('#filters');
   if (!AR_TABS.has(UI.tab)) { el.innerHTML = ''; el.hidden = true; return; }
   el.hidden = false;
   const O = optsOf(dsOf(UI.tab));
-  el.innerHTML = FF.map(([k, l]) => {
-    const all = (O[k] || []).length, ex = UI.ex[k] ? [...UI.ex[k]].filter(v => (O[k] || []).some(o => o[0] === v)).length : 0;
-    let lab = 'Semua';
-    if (ex) { const inc = (O[k] || []).filter(o => !UI.ex[k].has(o[0])); lab = inc.length === 1 ? inc[0][0] : inc.length === 0 ? 'Tidak ada' : `${inc.length} dari ${all}`; }
-    return `<button class="fbtn${ex ? ' on' : ''}" type="button" data-f="${k}" data-opens-pop>${l}: <b>${esc(lab.length > 22 ? lab.slice(0, 21) + '…' : lab)}</b></button>`;
-  }).join('') + `<input class="search" id="q" type="search" placeholder="Cari ID, nama, upline, sales… (beberapa: pisah koma)" value="${esc(UI.q)}" aria-label="Cari"><button class="btn sm ghost" id="fReset" type="button">Reset filter</button>`;
+  const fopen = lsGet('ar-sm40-fopen') === '1';
+  const lab = k => { const all = (O[k] || []).length, ex = UI.ex[k] ? [...UI.ex[k]].filter(v => (O[k] || []).some(o => o[0] === v)).length : 0; let t = 'Semua'; if (ex) { const inc = (O[k] || []).filter(o => !UI.ex[k].has(o[0])); t = inc.length === 1 ? inc[0][0] : inc.length === 0 ? 'Tidak ada' : `${inc.length} dari ${all}`; } return [ex, t]; };
+  const chip = ([k, l]) => { const [ex, t] = lab(k); return `<button class="fbtn${ex ? ' on' : ''}" type="button" data-f="${k}" data-opens-pop>${l}: <b>${esc(t.length > 22 ? t.slice(0, 21) + '…' : t)}</b></button>`; };
+  const actK = FF.filter(([k]) => lab(k)[0]), nAct = actK.length;
+  el.innerHTML = `<button class="fbtn ftog${nAct ? ' on' : ''}" type="button" data-act="ftog" aria-expanded="${fopen}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 5h16l-6 8v6l-4-2v-4z"/></svg>Filter${nAct ? ` · ${nAct} aktif` : ''} <span class="car">${fopen ? '▴' : '▾'}</span></button>`
+    + `<input class="search" id="q" type="search" placeholder="Cari ID, nama, upline, sales…" value="${esc(UI.q)}" aria-label="Cari">`
+    + (fopen ? '' : actK.map(chip).join(''))
+    + ((nAct || UI.q) ? '<button class="btn sm ghost" id="fReset" type="button">Reset filter</button>' : '')
+    + (fopen ? `<div class="fgrid">${FF.map(chip).join('')}</div>` : '');
 }
 function render() {
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === UI.tab));
@@ -1940,6 +1968,12 @@ function dailySeries(rg, rows, X, fields) {
   for (let d = a; d <= rg[1]; d++) { const dt = sDate(d), o = by.get(d) || fields.map(() => 0); labels.push({ t: String(dt.getUTCDate()), y: `${MON[dt.getUTCMonth()]} ${dt.getUTCFullYear()}`, ys: dt.getUTCDate() === 1, full: fLong(d) }); o.forEach((v, i) => vals[i].push(v)); }
   return { labels, vals, cut: a > rg[0] };
 }
+const lvN = v => String(v == null ? '' : v).trim().replace(/SOLISI/gi, 'SOLUSI') || '(kosong)';
+function lvTable(head, rowsIn, fl) { // rowsIn: [[level, ...angka]], fl: fungsi format per kolom
+  const tot = head.slice(1).map((_, i) => rowsIn.reduce((a, r) => a + r[i + 1], 0)), mx = Math.max(1, ...rowsIn.map(r => r[1]));
+  const cell = (v, i) => `<td class="n">${fl[i](v)}</td>`;
+  return `<div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr>${head.map((h, i) => `<th${i ? ' class="n"' : ''}>${h}</th>`).join('')}</tr></thead><tbody>${rowsIn.map(r => `<tr><td>${esc(r[0])}</td>${r.slice(1).map((v, i) => i === 0 ? `<td class="n" style="background:linear-gradient(90deg,color-mix(in srgb,var(--a2) 30%,transparent) ${(v / mx * 100).toFixed(1)}%,transparent ${(v / mx * 100).toFixed(1)}%)">${fl[0](v)}</td>` : cell(v, i)).join('')}</tr>`).join('')}<tr class="tot"><td>Total</td>${tot.map((v, i) => cell(v, i)).join('')}</tr></tbody></table></div>`;
+}
 function lpDash(rows, rg, tdp, tmu, tfi, tcb) {
   const pay = new Set(); for (const r of rows) if (N(r[CBX.MUTASI]) > 0) pay.add(r[CBX.SUMBER] + '|' + r[CBX['ID MITRA']]);
   const ds = dailySeries(rg, rows, CBX, ['MUTASI', 'CB']);
@@ -1956,7 +1990,10 @@ function mutDash(rows, rg, tot, neg) {
   const ch = dcard('Uang masuk per hari', ds.cut ? 'Menampilkan 62 hari terakhir dari periode.' : 'Dari DATA MUTASI akun cicilan.', barChart(ds.labels, [{ name: 'Uang masuk', c: '--a2', vals: ds.vals[0] }], { label: 'Uang masuk per hari' }));
   const jn = dcard('Uang masuk per jenis', 'JENIS dibaca dari keterangan mutasi.', topBars(sumBy2(rows, r => txt(r[MUX.JENIS]), r => N(r[MUX.JUMLAH]), 'mutasi'), { c: '--a3' }));
   const cl = dcard('Uang masuk per cluster', '', topBars(sumBy2(rows, r => txt(r[MUX.CLUSTER]), r => N(r[MUX.JUMLAH]), 'mutasi'), { c: '--a1' }));
-  return `${kp}<div style="margin-bottom:14px">${ch}</div>${g2(jn, cl)}`;
+  const lm = new Map(); for (const r of rows) { const l = lvN(r[MUX.LEVEL]); let x = lm.get(l); if (!x) lm.set(l, x = { n: 0, a: new Set(), v: 0 }); x.n++; x.a.add(r[MUX.SUMBER] + '|' + r[MUX['ID MITRA']]); x.v += N(r[MUX.JUMLAH]); }
+  const lr = [...lm.entries()].map(([l, x]) => [l, x.n, x.a.size, x.v]).sort((a, b) => b[1] - a[1]);
+  const lt = dcard('Mutasi per level', 'Level mitra dari DATABASE, untuk semua mutasi MR1 dan MR2 pada periode ini. Pakai filter Level di atas untuk mengecek satu level.', lvTable(['LEVEL', 'MUTASI', 'AKUN', 'UANG MASUK (Rp)'], lr, [v => nf0.format(v), v => nf0.format(v), v => nf0.format(Math.round(v))]));
+  return `${kp}<div style="margin-bottom:14px">${ch}</div><div style="margin-bottom:14px">${lt}</div>${g2(jn, cl)}`;
 }
 function arDash(rows) {
   const t = totals(rows), pg = -t.g60;
@@ -1966,12 +2003,64 @@ function arDash(rows) {
   const sl = dcard('Piutang per sales (10 teratas)', '', topBars(sumBy2(rows, r => txt(r[A['NAMA UPLINE SALES']]), r => -N(r[A.SALDO]), 'akun'), { c: '--a5' }));
   return `${kp}<div style="margin-bottom:14px">${ag}</div>${g2(cl, sl)}`;
 }
+/* ---------- Per sales: mitra (dari DATABASE) per level MS / MSL dan per jadwal tagihan ---------- */
+const SD = { lv: new Set(['MS', 'MSL']), jd: '', open: new Set() };
+const SD_JD = [['SN', 'Senin–Kamis'], ['SL', 'Selasa–Jumat'], ['RB', 'Rabu–Sabtu'], ['SH', 'Harian'], ['BELUM TERJADWAL', 'Belum terjadwal']];
+function sdList() {
+  if (R._sd && R._sdSrc === R.ar) return R._sd;
+  const arMap = new Map(); for (const r of R.ar) arMap.set(r[A.SUMBER] + '|' + txt(r[A['ID CICILAN']]).trim().toUpperCase(), -N(r[A.SALDO]));
+  const out = [];
+  for (const sc of S.order) {
+    const D = S.data[sc], der = R.db[sc]; if (!D || !D.db || !der) continue;
+    for (let i = 0; i < D.db.id.length; i++) {
+      const l = String(D.db.level[i] == null ? '' : D.db.level[i]).trim(), lv = /^MSL\b/i.test(l) ? 'MSL' : /^MS\b/i.test(l) ? 'MS' : null; if (!lv) continue;
+      const id = txt(D.db.id[i]), nm = txt(D.db.name[i]), at = E.nameAttrs(nm);
+      out.push({ src: sc, id, name: nm, lvl: l, lv, sales: txt(der[20][i]) || '(tanpa sales)', salesId: txt(der[19][i]), cl: at.cl, kj: at.kj, tim: at.tim, st: at.st, saldo: arMap.get(sc + '|' + id.toUpperCase()) || 0 });
+    }
+  }
+  R._sd = out; R._sdSrc = R.ar; return out;
+}
+function sdData() {
+  const q = parseQ(UI.q), key = { SUMBER: m => m.src, CLUSTER: m => m.cl, LEVEL: m => m.lvl, 'JADWAL TAGIHAN': m => m.kj === 'BELUM TERJADWAL' ? m.kj : E.JADWAL[m.kj], 'TIM BATCH': m => m.tim, 'STATUS MITRA': m => m.st, 'NAMA UPLINE SALES': m => m.sales, 'ID UPLINE SALES': m => m.salesId, 'ID CICILAN': m => m.id };
+  const act = FF.filter(([k]) => UI.ex[k] && UI.ex[k].size && key[k]);
+  const base = sdList().filter(m => SD.lv.has(m.lv) && act.every(([k]) => !UI.ex[k].has(fk(k, key[k](m)))) && (!q.length || hit([m.id, m.name, m.sales, m.salesId].join(' ').toUpperCase(), q)));
+  const cnt = {}; for (const m of base) cnt[m.kj] = (cnt[m.kj] || 0) + 1;
+  const list = SD.jd ? base.filter(m => m.kj === SD.jd) : base, g = new Map();
+  for (const m of list) { let x = g.get(m.sales); if (!x) g.set(m.sales, x = { k: m.sales, n: 0, MS: 0, MSL: 0, sal: 0, j: {}, l: [] }); x.n++; x[m.lv]++; x.sal += m.saldo; x.j[m.kj] = (x.j[m.kj] || 0) + 1; x.l.push(m); }
+  return { list, cnt, groups: [...g.values()].sort((a, b) => b.n - a.n || a.k.localeCompare(b.k, 'id')) };
+}
+function salesMitraCard() {
+  const { list, cnt, groups } = sdData(), nfx = v => v ? nf0.format(v) : '–';
+  const jdLab = k => (SD_JD.find(x => x[0] === k) || [k, k])[1];
+  const rowsH = groups.map(x => {
+    const open = SD.open.has(x.k);
+    let out = `<tr class="grp${open ? ' open' : ''}" data-act="sdtog" data-v="${esc(x.k)}"><td>${esc(x.k)}</td><td class="n">${nf0.format(x.n)}</td><td class="n">${nfx(x.MS)}</td><td class="n">${nfx(x.MSL)}</td>${SD_JD.map(([k]) => `<td class="n">${nfx(x.j[k] || 0)}</td>`).join('')}<td class="n">${nfx(Math.round(x.sal))}</td></tr>`;
+    if (!open) return out;
+    const by = new Map(); for (const m of x.l) { if (!by.has(m.kj)) by.set(m.kj, []); by.get(m.kj).push(m); }
+    const inner = SD_JD.filter(([k]) => by.has(k)).map(([k, lb]) => {
+      const ms = by.get(k).slice().sort((a, b) => a.lv.localeCompare(b.lv) || a.name.localeCompare(b.name, 'id'));
+      return `<tr class="jg"><td colspan="6">${esc(lb)} · ${nf0.format(ms.length)} mitra</td></tr>` + ms.map(m => `<tr><td class="num">${esc(m.id)}</td><td class="wrapcell">${esc(m.name)}</td><td>${m.lv}</td><td>${esc(m.cl)}</td><td>${esc(m.src)}</td><td class="n${m.saldo ? ' neg' : ''}">${m.saldo ? nf0.format(Math.round(m.saldo)) : '–'}</td></tr>`).join('');
+    }).join('');
+    return out + `<tr class="sdsub"><td colspan="${5 + SD_JD.length}"><div class="tblwrap" style="max-height:420px"><table><thead><tr><th>ID MITRA</th><th>NAMA MITRA</th><th>LEVEL</th><th>CLUSTER</th><th>SUMBER</th><th class="n">SALDO PIUTANG</th></tr></thead><tbody>${inner}</tbody></table></div></td></tr>`;
+  }).join('');
+  const tot = { n: list.length, MS: list.filter(m => m.lv === 'MS').length, MSL: list.filter(m => m.lv === 'MSL').length, sal: list.reduce((a, m) => a + m.saldo, 0) };
+  const chipLv = ['MS', 'MSL'].map(k => `<button class="chip" type="button" data-act="sdlv" data-v="${k}" aria-pressed="${SD.lv.has(k)}">${k === 'MS' ? 'MS · masih cicilan' : 'MSL · lunas'}</button>`).join('');
+  const nAll = Object.values(cnt).reduce((a, b) => a + b, 0);
+  const chipJd = `<button class="chip" type="button" data-act="sdjd" data-v="" aria-pressed="${!SD.jd}">Semua jadwal <span class="muted">${nf0.format(nAll)}</span></button>` + SD_JD.map(([k, l]) => `<button class="chip" type="button" data-act="sdjd" data-v="${esc(k)}" aria-pressed="${SD.jd === k}">${l} <span class="muted">${nf0.format(cnt[k] || 0)}</span></button>`).join('');
+  return `<section class="card" style="margin-bottom:14px"><h2>Mitra per sales dan jadwal tagihan</h2>
+    <p class="cap">Dari DATABASE: semua ID mitra level MS dan MSL di bawah tiap sales. Jadwal dibaca dari kode SN / SL / RB / SH di nama mitra. Klik nama sales untuk melihat ID dan nama mitranya, dikelompokkan per jadwal.</p>
+    <div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="l">Sales</div><div class="v">${nf0.format(groups.length)}</div></div><div class="kpi"><div class="l">Total mitra</div><div class="v">${nf0.format(tot.n)}</div></div><div class="kpi"><div class="l">Level MS</div><div class="v">${nf0.format(tot.MS)}</div><div class="d">masih cicilan</div></div><div class="kpi"><div class="l">Level MSL</div><div class="v">${nf0.format(tot.MSL)}</div><div class="d">lunas</div></div><div class="kpi"><div class="l">Saldo piutang</div><div class="v">${fShort(tot.sal)}</div><div class="d">dari data AR</div></div></div>
+    <div class="toolbar"><span class="muted" style="font-size:13px">Level:</span><div class="chips">${chipLv}</div></div>
+    <div class="toolbar"><span class="muted" style="font-size:13px">Jadwal:</span><div class="chips">${chipJd}</div></div>
+    <div class="toolbar"><button class="btn sm" type="button" data-act="sdopen">Buka semua</button><button class="btn sm" type="button" data-act="sdclose">Tutup semua</button></div>
+    <div class="tblwrap" style="max-height:640px"><table><thead><tr><th>Sales</th><th class="n">Total mitra</th><th class="n">MS</th><th class="n">MSL</th>${SD_JD.map(([k, l]) => `<th class="n" title="${esc(l)}">${esc(k === 'BELUM TERJADWAL' ? 'Belum' : k)}</th>`).join('')}<th class="n">Saldo piutang</th></tr></thead><tbody>${rowsH || `<tr><td colspan="${5 + SD_JD.length}" class="muted">Tidak ada mitra yang cocok dengan pilihan.</td></tr>`}</tbody></table></div></section>`;
+}
 function salesDash(rows, groups) {
   const t = totals(rows), pg = -t.g60;
   const kp = kgrid([kcard('Jumlah sales', nf0.format(groups.length), `${nf0.format(t.n)} akun`), kcard('Piutang (Σ saldo)', fShort(-t.saldo), `rata-rata ${fShort(groups.length ? -t.saldo / groups.length : 0)} / sales`), kcard('Lewat 60 hari', fShort(pg), `${pctS(pg, -t.saldo)} dari piutang`, 'neg'), kcard('Total uang masuk', fShort(t.tum), ''), kcard('Selisih', fShort(t.sel), 'uang masuk − seharusnya', t.sel < 0 ? 'neg' : '')]);
   const a = dcard('Piutang terbesar per sales', '10 sales dengan saldo terbesar. Klik nama di tabel bawah untuk rincian.', topBars(groups.map(x => [x.k, -x.t.saldo, `${nf0.format(x.t.n)} akun`]), { c: '--a3' }));
   const b = dcard('Piutang lewat 60 hari per sales', '10 sales dengan saldo macet terbesar.', topBars(groups.map(x => [x.k, -x.t.g60, `${pctS(-x.t.g60, -x.t.saldo)} dari saldonya`]), { c: '--a6' }));
-  return `${kp}${g2(a, b)}${dcard('Umur piutang', '', compBar(rows))}<div style="height:14px"></div>`;
+  return `${kp}${salesMitraCard()}${g2(a, b)}${dcard('Umur piutang', '', compBar(rows))}<div style="height:14px"></div>`;
 }
 function dropDash(rows, drop, outst, hb, hj) {
   const kp = kgrid([kcard('Droping', fShort(drop), `${pctS(drop, hb)} dari Σ H.BELI ${fShort(hb)}`, 'neg'), kcard('Outstanding', fShort(outst), `${pctS(outst, hj)} dari Σ H.JUAL ${fShort(hj)}`, 'neg'), kcard('Akun bermasalah', nf0.format(rows.length), 'sesuai pilihan umur & keterangan'), kcard('Rata-rata droping', fShort(rows.length ? drop / rows.length : 0), 'per akun')]);
@@ -1980,11 +2069,13 @@ function dropDash(rows, drop, outst, hb, hj) {
   return `${kp}${g2(ket, cl)}`;
 }
 function dbDash(rows) {
-  const lv = new Map(), src = new Map();
-  for (const [sc, i] of rows) { const l = String(S.data[sc].db.level[i] == null ? '' : S.data[sc].db.level[i]).trim().replace(/SOLISI/gi, 'SOLUSI') || '(kosong)'; lv.set(l, (lv.get(l) || 0) + 1); src.set(sc, (src.get(sc) || 0) + 1); }
-  const kp = kgrid([kcard('Total mitra', nf0.format(rows.length), 'baris DATABASE'), ...[...src.entries()].map(([k, n]) => kcard(esc(k), nf0.format(n), pctS(n, rows.length) + ' dari total')), kcard('Jumlah level', nf0.format(lv.size), '')]);
-  const ch = dcard('Mitra per level', '12 level terbanyak.', topBars([...lv.entries()], { c: '--a3', n: 12, money: false }));
-  return `${kp}<div style="margin-bottom:14px">${ch}</div>`;
+  const lm = new Map(), src = new Map(), exS = new Set(UI.tsrc.db), get = l => { let x = lm.get(l); if (!x) lm.set(l, x = { id: 0, ar: 0, sal: 0 }); return x; };
+  for (const [sc, i] of rows) { get(lvN(S.data[sc].db.level[i])).id++; src.set(sc, (src.get(sc) || 0) + 1); }
+  let tSal = 0; for (const r of R.ar) { if (exS.has(r[A.SUMBER])) continue; const x = get(lvN(r[A.LEVEL])); x.ar++; x.sal += -N(r[A.SALDO]); tSal += -N(r[A.SALDO]); }
+  const lr = [...lm.entries()].map(([l, x]) => [l, x.id, x.ar, x.sal]).sort((a, b) => b[1] - a[1] || b[3] - a[3]);
+  const kp = kgrid([kcard('Total mitra (ID)', nf0.format(rows.length), 'baris DATABASE'), ...[...src.entries()].map(([k, n]) => kcard(esc(k), nf0.format(n), pctS(n, rows.length) + ' dari total')), kcard('Jumlah level', nf0.format(lm.size), ''), kcard('Total saldo piutang', fShort(tSal), `${nf0.format(R.ar.filter(r => !exS.has(r[A.SUMBER])).length)} akun AR`)]);
+  const tb = dcard('Jumlah ID dan total saldo per level', 'Jumlah ID dari DATABASE. Saldo piutang dari data AR (akun yang masih punya cicilan) menurut level di DATABASE; level tanpa piutang bernilai 0.', lvTable(['LEVEL', 'JUMLAH ID', 'AKUN AR', 'TOTAL SALDO (Rp)'], lr, [v => nf0.format(v), v => v ? nf0.format(v) : '–', v => v ? nf0.format(Math.round(v)) : '–']));
+  return `${kp}<div style="margin-bottom:14px">${tb}</div>`;
 }
 function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; }
 /* grafik batang per bulan (SVG murni). labels: [{t,y,full}], series: [{name,c,vals,money}] */
@@ -2126,7 +2217,7 @@ function dropRows() {
   return { rows: base.filter(r => sel.has(vkey(r[A.KETERANGAN]))), ketAll, sel };
 }
 const DROP_COLS = [
-  { l: 'ID CICILAN', get: r => r[A['ID CICILAN']] }, { l: 'NAMA', get: r => r[A.NAMA], w: 1 }, { l: 'KETERANGAN', get: r => r[A.KETERANGAN] }, { l: 'SUMBER', get: r => r[A.SUMBER] },
+  { l: 'ID CICILAN', get: r => r[A['ID CICILAN']] }, { l: 'NAMA', get: r => r[A.NAMA], w: 1 }, { l: 'KETERANGAN', get: r => r[A.KETERANGAN] }, { l: 'CLUSTER', get: r => r[A.CLUSTER] },
   { l: 'UMUR AR', get: r => r[A['UMUR AR']], f: 'd1', n: 1 }, { l: 'TOTAL UANG MASUK', get: r => r[A['TOTAL UANG MASUK']], f: 'm', n: 1 },
   { l: 'DP', get: r => r[A.DP], f: 'm', n: 1 }, { l: 'HARGA BELI', get: r => r[A['HARGA BELI']], f: 'm', n: 1 }, { l: 'HARGA JUAL', get: r => r[A['HARGA JUAL']], f: 'm', n: 1 }, { l: 'LABA', get: r => r[A.LABA], f: 'm', n: 1 },
   { l: 'DROPING', get: r => N(r[A['HARGA BELI']]) - N(r[A['TOTAL UANG MASUK']]), f: 'm', n: 1 }, { l: 'OUTSTANDING', get: r => N(r[A['HARGA JUAL']]) - N(r[A['TOTAL UANG MASUK']]), f: 'm', n: 1 }];
@@ -2139,13 +2230,16 @@ VIEWS.droping = () => {
   const foot = fr => { const sm = i => nf0.format(fr.reduce((a, r) => a + N(DROP_COLS[i].get(r)), 0)); return ['Total', `${nf0.format(fr.length)} akun`, '', '', '', sm(5), sm(6), sm(7), sm(8), sm(9), sm(10), sm(11)]; };
   return `${dropDash(rows, drop, outst, hb, hj)}
   <p class="sub">Seperti sheet "SS KE GRUP LAPORAN (2)": DROPING = harga beli − total uang masuk, OUTSTANDING = harga jual − total uang masuk. Rasio terhadap seluruh DATA TRX: droping ${nf2.format(hb ? drop / hb * 100 : 0)}% dari Σ H.BELI ${fShort(hb)}, outstanding ${nf2.format(hj ? outst / hj * 100 : 0)}% dari Σ H.JUAL ${fShort(hj)}.</p>
-  <section class="card"><div class="toolbar"><span class="muted" style="font-size:13px">Umur AR:</span><div class="chips">${E.KATEGORI.map(k => `<button class="chip" type="button" data-act="dkat" data-v="${esc(k)}" aria-pressed="${UI.drop.kat.includes(k)}">${esc(k.replace("'", ' · '))}</button>`).join('')}</div></div>
-  <div class="toolbar"><span class="muted" style="font-size:13px">Keterangan:</span><div class="chips">${ketAll.map(([k, n]) => `<button class="chip" type="button" data-act="dket" data-v="${esc(k)}" aria-pressed="${sel.has(k)}">${esc(k)} <span class="muted">${n}</span></button>`).join('') || '<span class="muted">—</span>'}</div>${UI.drop.ket !== null ? '<button class="btn sm ghost" type="button" data-act="dketreset">Semua yang terisi</button>' : ''}</div>
+  <section class="card"><div class="toolbar">${(() => {
+    const kn = UI.drop.kat.length, ko = ketAll.filter(([k]) => sel.has(k)).length;
+    const bt = (k, l, n, t) => `<button class="fbtn${n < t ? ' on' : ''}" type="button" data-dpop="${k}" data-opens-pop>${l}: <b>${n >= t ? 'Semua' : n === 0 ? 'Tidak ada' : `${nf0.format(n)} dari ${nf0.format(t)}`}</b></button>`;
+    return bt('kat', 'Umur AR', kn, E.KATEGORI.length) + bt('ket', 'Keterangan', ko, ketAll.length) + (UI.drop.ket !== null ? '<button class="btn sm ghost" type="button" data-act="dketreset">Semua yang terisi</button>' : '');
+  })()}<span class="muted" style="font-size:12.5px">Klik tombol untuk memilih lewat ceklis.</span></div>
   ${table('drop', DROP_COLS, rows, { all: true, foot, title: 'Ditarik / droping' })}
   <p class="note">Keterangan diisi di tab Data AR (klik kolom KETERANGAN) atau ikut dari file DASHBOARD yang di-import.</p></section>`;
 };
 
-const AR_TABLE_COLS = [{ l: 'SUMBER', get: r => r[A.SUMBER] }].concat(E.AR_COLS.map(c => c === 'KETERANGAN' ? arCol(c, { edit: r => r[A.SUMBER] + '|' + r[A._ROW] }) : arCol(c, c === 'NAMA' || c === 'NAMA UPLINE' ? { w: 1 } : null)));
+const AR_TABLE_COLS = [{ l: 'CLUSTER', get: r => r[A.CLUSTER] }].concat(E.AR_COLS.filter(c => c !== 'CLUSTER').map(c => c === 'KETERANGAN' ? arCol(c, { edit: r => r[A.SUMBER] + '|' + r[A._ROW] }) : arCol(c, c === 'NAMA' || c === 'NAMA UPLINE' ? { w: 1 } : null)));
 VIEWS.ar = () => {
   const rows = filteredAR();
   const foot = fr => { const t = totals(fr); return AR_TABLE_COLS.map((c, i) => i === 0 ? 'Total' : ['SALDO', 'TOTAL UANG MASUK', 'UANG MASUK SEHARUSNYA', 'SELISIH'].includes(c.l) ? nf0.format(Math.round(E.sumBy(fr, A[c.l]))) : c.l === 'CICILAN TERLEWAT' ? nf2.format(t.ter) : ''); };
@@ -2289,6 +2383,13 @@ function clSync() {
 }
 function clApply() { CL.cfg.onChange(new Set(CL.items.filter(i => !i.on).map(i => i.v))); clSync(); }
 function closePop() { $('#pop').hidden = true; CL = null; }
+function openDropPop(btn, k) {
+  if (k === 'kat') return openChecklist(btn, { key: 'dp:kat', title: 'Umur AR', items: E.KATEGORI.map(x => [x, null, x.replace("'", ' · ')]), excluded: new Set(E.KATEGORI.filter(x => !UI.drop.kat.includes(x))),
+    onChange: ex => { UI.drop.kat = E.KATEGORI.filter(x => !ex.has(x)); UI.page = {}; savePrefs(); render(); } });
+  const { ketAll, sel } = dropRows();
+  openChecklist(btn, { key: 'dp:ket', title: 'Keterangan', items: ketAll.map(([x, n]) => [x, n, x]), excluded: new Set(ketAll.map(x => x[0]).filter(x => !sel.has(x))),
+    onChange: ex => { UI.drop.ket = ketAll.map(x => x[0]).filter(x => !ex.has(x)); UI.page = {}; savePrefs(); render(); } });
+}
 function openPop(btn, k) {
   const l = (FF.find(f => f[0] === k) || [])[1] || k;
   openChecklist(btn, { key: 'f:' + k, title: l, items: optsOf(dsOf(UI.tab))[k] || [], excluded: UI.ex[k], wide: ID_FIELDS.has(k) || k === 'NAMA UPLINE SALES', idf: ID_FIELDS.has(k),
@@ -3391,16 +3492,16 @@ function lpAgg(rows) {
   }
   return [...m.values()];
 }
-const LP_HEAD = [['SUMBER', 'SUMBER'], ['ID MITRA', 'ID MITRA'], ['NAMA MITRA', 'NAMA MITRA', 1], ['ID SALES', 'ID UPLINE SALES'], ['NAMA SALES', 'NAMA UPLINE SALES'], ['CLUSTER', 'CLUSTER'], ['TIM BATCH', 'TIM BATCH'], ['TGL TRX', 'TGL TRX', 0, 'dt'], ['PRODUK', 'PRODUK'], ['H.BELI', 'H.BELI', 0, 'm'], ['H.JUAL', 'H.JUAL', 0, 'm'], ['LABA', 'LABA', 0, 'm'], ['DP', 'DP', 0, 'm'], ['% OMSET', '% OMSET', 0, 'p']];
+const LP_HEAD = [['CLUSTER', 'CLUSTER'], ['ID MITRA', 'ID MITRA'], ['NAMA MITRA', 'NAMA MITRA', 1], ['ID SALES', 'ID UPLINE SALES'], ['NAMA SALES', 'NAMA UPLINE SALES'], ['TIM BATCH', 'TIM BATCH'], ['TGL TRX', 'TGL TRX', 0, 'dt'], ['PRODUK', 'PRODUK'], ['H.BELI', 'H.BELI', 0, 'm'], ['H.JUAL', 'H.JUAL', 0, 'm'], ['LABA', 'LABA', 0, 'm'], ['DP', 'DP', 0, 'm'], ['% OMSET', '% OMSET', 0, 'p']];
 function lpCols(lv, days) {
   const hd = LP_HEAD.map(([l, c, w, f]) => ({ l, get: a => a.r[CBX[c]], w, f, n: !!f && f !== 'dt' }));
   if (lv === 'acc') return hd.concat([{ l: 'DP PERIODE', get: a => a.dp, f: 'm', n: 1 }, { l: 'MUTASI', get: a => a.mut, f: 'm', n: 1 }, { l: 'FINAL', get: a => a.fin, f: 'm', n: 1 }, { l: 'CB', get: a => a.cb, f: 'm', n: 1 }, { l: 'HARI BAYAR', get: a => a.n, f: 'i', n: 1 }, { l: 'UMUR AR KINI', get: a => a.r[CBX.KATEGORI] }, { l: 'KETERANGAN', get: a => a.r[CBX.KETERANGAN] }]);
-  const out = hd.slice(); out.splice(14, 0, { l: 'PERSENTASE %', get: a => a.r[CBX['% MARKUP']], f: 'p', n: 1 });
+  const out = hd.slice(); out.splice(hd.length, 0, { l: 'PERSENTASE %', get: a => a.r[CBX['% MARKUP']], f: 'p', n: 1 });
   const bg = new Map(); for (const d of days) { const b = gBk(d); if (!bg.has(b)) bg.set(b, []); bg.get(b).push(d); }
   for (const [b, ds] of bg) for (const [p, c] of [['DP', 'DP HARI INI'], ['MUTASI', 'MUTASI'], ['FINAL', 'FINAL'], ['CB', 'CB']]) out.push({ l: `${p} ${gCol(b)}`, get: a => { let t = 0; for (const d of ds) { const r = a.d.get(d); if (r) t += N(r[CBX[c]]); } return t; }, f: 'm', n: 1, sumf: 1 });
   return out;
 }
-const LPD_COLS = ['TANGGAL', 'SUMBER', 'ID MITRA', 'NAMA MITRA', 'NAMA UPLINE SALES', 'ID UPLINE SALES', 'CLUSTER', 'TIM BATCH', 'JADWAL TAGIHAN', 'PRODUK', 'TGL TRX', 'H.JUAL', 'LABA', '% OMSET', 'DP HARI INI', 'MUTASI', 'FINAL', 'CB', 'JML MUTASI', 'KATEGORI', 'KETERANGAN'].map(c => ({ l: c === 'NAMA UPLINE SALES' ? 'NAMA SALES' : c === 'ID UPLINE SALES' ? 'ID SALES' : c === 'KATEGORI' ? 'UMUR AR KINI' : c, get: r => r[CBX[c]], f: CB_FMT[c], n: !!CB_FMT[c] && CB_FMT[c] !== 'dt', w: c === 'NAMA MITRA' ? 1 : 0 }));
+const LPD_COLS = ['TANGGAL', 'CLUSTER', 'ID MITRA', 'NAMA MITRA', 'NAMA UPLINE SALES', 'ID UPLINE SALES', 'TIM BATCH', 'JADWAL TAGIHAN', 'PRODUK', 'TGL TRX', 'H.JUAL', 'LABA', '% OMSET', 'DP HARI INI', 'MUTASI', 'FINAL', 'CB', 'JML MUTASI', 'KATEGORI', 'KETERANGAN'].map(c => ({ l: c === 'NAMA UPLINE SALES' ? 'NAMA SALES' : c === 'ID UPLINE SALES' ? 'ID SALES' : c === 'KATEGORI' ? 'UMUR AR KINI' : c, get: r => r[CBX[c]], f: CB_FMT[c], n: !!CB_FMT[c] && CB_FMT[c] !== 'dt', w: c === 'NAMA MITRA' ? 1 : 0 }));
 const lpTid = () => UI.hr.lv === 'day' ? 'lpD' : UI.hr.lv === 'xl' ? 'lpX' : 'lpA';
 VIEWS.lpcb = () => {
   if (!RCUR.cov) return noMutasi();
@@ -3429,7 +3530,7 @@ VIEWS.lpcb = () => {
 };
 
 /* ---------- Data mutasi ---------- */
-const MUT_TCOLS = [['WAKTU', 'TANGGAL'], ['SUMBER'], ['ID MITRA'], ['NAMA MITRA'], ['JUMLAH'], ['SISA SALDO'], ['JENIS'], ['DARI'], ['URAIAN'], ['NAMA UPLINE SALES', 'NAMA SALES'], ['ID UPLINE SALES', 'ID SALES'], ['CLUSTER'], ['TIM BATCH'], ['JADWAL TAGIHAN'], ['LEVEL'], ['NAMA UPLINE'], ['KATEGORI', 'UMUR AR KINI'], ['KETERANGAN']].map(([c, l]) => ({ l: l || c, get: r => r[MUX[c]], f: MUT_FMT[c], n: !!MUT_FMT[c] && MUT_FMT[c] !== 'dt', w: c === 'NAMA MITRA' ? 1 : 0 }));
+const MUT_TCOLS = [['WAKTU', 'TANGGAL'], ['CLUSTER'], ['ID MITRA'], ['NAMA MITRA'], ['JUMLAH'], ['SISA SALDO'], ['JENIS'], ['DARI'], ['URAIAN'], ['NAMA UPLINE SALES', 'NAMA SALES'], ['ID UPLINE SALES', 'ID SALES'], ['TIM BATCH'], ['JADWAL TAGIHAN'], ['LEVEL'], ['NAMA UPLINE'], ['KATEGORI', 'UMUR AR KINI'], ['KETERANGAN']].map(([c, l]) => ({ l: l || c, get: r => r[MUX[c]], f: MUT_FMT[c], n: !!MUT_FMT[c] && MUT_FMT[c] !== 'dt', w: c === 'NAMA MITRA' ? 1 : 0 }));
 VIEWS.mut = () => {
   if (!RCUR.cov) return noMutasi();
   const rg = hrRange(), rows = cbIn(rg, 'mut');
@@ -3883,7 +3984,9 @@ function bind() {
   $('#asof').addEventListener('change', e => viewAsOf(e.target.value));
   $('#bImport').onclick = openImport; $('#bExport').onclick = openExport; $('#bSet').onclick = openSettings;
   $('#filters').addEventListener('click', e => {
-    const b = e.target.closest('.fbtn');
+    const ft = e.target.closest('[data-act=ftog]');
+    if (ft) { lsSet('ar-sm40-fopen', lsGet('ar-sm40-fopen') === '1' ? '0' : '1'); closePop(); renderFilters(); return; }
+    const b = e.target.closest('.fbtn[data-f]');
     if (b) { e.stopPropagation(); if (CL && CL.cfg.key === 'f:' + b.dataset.f) closePop(); else openPop(b, b.dataset.f); return; }
     if (e.target.id === 'fReset') { for (const [k] of FF) UI.ex[k] = new Set(DEFAULT_EX[k] || []); UI.q = ''; UI.page = {}; savePrefs(); render(); }
   });
@@ -3945,6 +4048,8 @@ function bind() {
     if (fsb) { UI.fs = UI.fs === fsb.dataset.fs ? null : fsb.dataset.fs; closePop(); render(); return; }
     const cfb = e.target.closest('[data-cf]');
     if (cfb) { const [id, i] = cfb.dataset.cf.split(':'); const key = `cf:${id}:${i}`; if (CL && CL.cfg.key === key) closePop(); else openColFilter(cfb, id, +i); return; }
+    const dpb = e.target.closest('[data-dpop]');
+    if (dpb) { e.stopPropagation(); const kk = dpb.dataset.dpop; if (CL && CL.cfg.key === 'dp:' + kk) closePop(); else openDropPop(dpb, kk); return; }
     const cp = e.target.closest('[data-colpick]');
     if (cp) { const id = cp.dataset.colpick; if (CL && CL.cfg.key === 'cp:' + id) closePop(); else openColPick(cp, id); return; }
     const mv = e.target.closest('[data-mv]');
@@ -4006,6 +4111,11 @@ function bind() {
       case 'pctog': if (UI.pcClosed.has(v)) UI.pcClosed.delete(v); else UI.pcClosed.add(v); render(); break;
       case 'gosales': UI.tab = 'sales'; UI.open = new Set([v]); savePrefs(); render(); scrollTo({ top: 0 }); break;
       case 'heat': UI.heat = v; render(); break;
+      case 'sdlv': if (SD.lv.has(v)) SD.lv.delete(v); else SD.lv.add(v); render(); break;
+      case 'sdjd': SD.jd = v; render(); break;
+      case 'sdtog': if (SD.open.has(v)) SD.open.delete(v); else SD.open.add(v); render(); break;
+      case 'sdopen': SD.open = new Set(sdData().groups.map(x => x.k)); render(); break;
+      case 'sdclose': SD.open = new Set(); render(); break;
       case 'tog': if (UI.open.has(v)) UI.open.delete(v); else UI.open.add(v); render(); break;
       case 'openall': UI.open = new Set(salesGroups(filteredAR()).map(x => x.k)); render(); break;
       case 'closeall': UI.open = new Set(); render(); break;
