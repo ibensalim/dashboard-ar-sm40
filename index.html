@@ -1375,7 +1375,7 @@ const DEFAULT_EX = { LEVEL: ['MDP - DEPOSIT PLUS', 'H2H - X. H2H', 'KL - XIII. K
 const FF = [['SUMBER', 'Sumber', A.SUMBER], ['CLUSTER', 'Cluster', A.CLUSTER], ['LEVEL', 'Level', A.LEVEL], ['KATEGORI', 'Umur AR', A.KATEGORI], ['JADWAL TAGIHAN', 'Jadwal', A['JADWAL TAGIHAN']], ['TIM BATCH', 'Tim batch', A['TIM BATCH']], ['STATUS MITRA', 'Status', A['STATUS MITRA']], ['NAMA UPLINE SALES', 'Sales', A['NAMA UPLINE SALES']], ['ID UPLINE SALES', 'ID sales', A['ID UPLINE SALES'], A['NAMA UPLINE SALES']], ['ID CICILAN', 'Mitra (ID)', A['ID CICILAN'], A.NAMA], ['KETERANGAN', 'Keterangan', A.KETERANGAN]];
 const ID_FIELDS = new Set(['ID UPLINE SALES', 'ID CICILAN']);
 const fk = (k, v) => ID_FIELDS.has(k) ? vkey(v).toUpperCase() : vkey(v);   // ID: huruf besar/kecil dianggap sama
-const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['hist', 'Riwayat & tren'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['mut', 'Data mutasi'], ['trx', 'Data TRX'], ['db', 'Database']];
+const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['mut', 'Data mutasi'], ['db', 'Database']];
 const AR_TABS = new Set(['ringkasan', 'hist', 'cmp', 'cluster', 'sales', 'droping', 'ar', 'harian', 'lpcb', 'mut']);   // tab yang memakai bar filter
 const CBX = E.CB, MUX = E.MU;
 /* kolom filter per kumpulan data: kunci FF -> [kolom nilai, kolom label] */
@@ -3810,10 +3810,14 @@ let CSES = null, CROLE = null, CUSER = null, cloudTimer = null, cloudBusy = fals
 const SB_KEY = 'ar-sm40-sb';
 const csLoad = () => { try { return JSON.parse(localStorage.getItem(SB_KEY) || 'null'); } catch (e) { return null; } };
 async function cAuth(grant, body) {
-  const ac = new AbortController(), to = setTimeout(() => ac.abort(), 20000);
-  let r; try { r = await fetch(`${CLD.url}/auth/v1/token?grant_type=${grant}`, { method: 'POST', signal: ac.signal, headers: { apikey: CLD.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }); }
-  catch (e) { throw new Error(e.name === 'AbortError' ? 'Server tidak merespons (lebih dari 20 detik). Periksa koneksi internet lalu coba lagi.' : 'Tidak bisa terhubung ke server (' + (e.message || 'jaringan') + '). Periksa koneksi internet.'); }
-  finally { clearTimeout(to); }
+  let r, tmo;
+  try {
+    r = await Promise.race([
+      fetch(`${CLD.url}/auth/v1/token?grant_type=${grant}`, { method: 'POST', headers: { apikey: CLD.key, 'Content-Type': 'application/json' }, body: JSON.stringify(body) }),
+      new Promise((_, rej) => { tmo = setTimeout(() => rej(new Error('__timeout')), 25000); })
+    ]);
+  } catch (e) { throw new Error(e.message === '__timeout' ? 'Server tidak merespons (lebih dari 25 detik). Periksa koneksi internet lalu coba lagi.' : 'Tidak bisa terhubung ke server (' + (e.message || 'jaringan') + '). Periksa koneksi internet.'); }
+  finally { clearTimeout(tmo); }
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(/invalid/i.test(j.error_description || j.msg || '') ? 'Email atau password salah.' : (j.error_description || j.msg || j.message || 'Login gagal.'));
   j.expires_at = j.expires_at || Math.floor(Date.now() / 1000) + (j.expires_in || 3600);
