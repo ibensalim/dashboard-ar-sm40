@@ -1740,14 +1740,14 @@ function lunasMitra() {
 }
 
 /* rekap akad (DATA TRX MR1+MR2 digabung), status menurut level mitra di DATABASE: MSL lunas · MS masih berjalan */
-const REKAP_CATS = [['msl', 'Lunas (level MSL)'], ['ms_ar', 'Masih berjalan — berpiutang (level MS, ada di AR)'], ['ms_0', 'Masih berjalan — saldo nol (level MS, tidak di AR)'], ['oth', 'Level lain / tidak ditemukan di DATABASE']];
+const REKAP_CATS = [['msl', 'LUNAS'], ['ms', 'PIUTANG BERJALAN']];
 function rekapAkad() {
   const exS = UI.ex.SUMBER || new Set();
   const tmap = { CLUSTER: T.CLUSTER, 'NAMA UPLINE SALES': T['NAMA UPLINE SALES'], 'ID UPLINE SALES': T['ID UPLINE SALES'], 'STATUS MITRA': T['STATUS MITRA'], 'ID CICILAN': T['ID MITRA'] };
   const act = FF.filter(([k]) => UI.ex[k] && UI.ex[k].size && tmap[k] !== undefined);
   const nid = v => String(v == null ? '' : v).trim().toUpperCase();
   const srcs = S.order.filter(sc => S.data[sc] && S.data[sc].db && !exS.has(fk('SUMBER', sc)));
-  const mk = () => ({ akad: 0, mitra: new Set(), nilai: 0, laba: 0, dp: 0, sisa: 0 });
+  const mk = () => ({ akad: 0, mitra: new Set(), nilai: 0, laba: 0, dp: 0, sisa: 0, nar: 0 });
   const R0 = {}; for (const [c] of REKAP_CATS) { R0[c] = {}; for (const sc of srcs) R0[c][sc] = mk(); }
   const tot = {}; for (const sc of srcs) tot[sc] = mk();
   for (const sc of srcs) {
@@ -1757,8 +1757,8 @@ function rekapAkad() {
     for (const r of R.trx) {
       if (r[T.SUMBER] !== sc || !act.every(([k]) => !UI.ex[k].has(fk(k, r[tmap[k]])))) continue;
       const id = nid(r[T['ID MITRA']]), l = lv.get(id) || '';
-      const c = /^MSL\b/i.test(l) ? 'msl' : /^MS\b/i.test(l) ? (arm.has(id) ? 'ms_ar' : 'ms_0') : 'oth';
-      for (const x of [R0[c][sc], tot[sc]]) { x.akad++; x.nilai += N(r[T['H.JUAL']]); x.laba += N(r[T.LABA]); x.dp += N(r[T.DP]); if (!x.mitra.has(id)) { x.mitra.add(id); if (c === 'ms_ar') x.sisa += arm.get(id); } }
+      const c = /^MS\b/i.test(l) ? 'ms' : 'msl';   // level MS = piutang berjalan; selain itu (MSL dan level lain) = lunas
+      for (const x of [R0[c][sc], tot[sc]]) { x.akad++; x.nilai += N(r[T['H.JUAL']]); x.laba += N(r[T.LABA]); x.dp += N(r[T.DP]); if (!x.mitra.has(id)) { x.mitra.add(id); if (c === 'ms' && arm.has(id)) { x.sisa += arm.get(id); x.nar++; } } }
     }
   }
   return { srcs, cats: R0, tot };
@@ -1815,9 +1815,9 @@ VIEWS.ringkasan = () => {
   const st = groupBy(rows, A['STATUS MITRA']), stE = st.get('EKSTERNAL') || [], stI = st.get('INTERNAL') || [];
   return `
 <div class="kpis">
-  <div class="kpi"><div class="l">Piutang berjalan</div><div class="v">${fShort(piut)}</div><div class="d">Σ saldo mitra level MS: ${fRp(t.saldo)}<br>${(() => { const nm = lunasMitra().reduce((a, x) => a + x.ms, 0); return `${nf0.format(t.n)} dari ${nf0.format(nm)} mitra MS (ID DATA TRX) masih berpiutang${nm > t.n ? `, ${nf0.format(nm - t.n)} lainnya saldo ±0` : ''}`; })()}<br>posisi data terakhir${isFinite(lastAct) ? ` (${fLong(Math.floor(lastAct))})` : ''}</div></div>
+  <div class="kpi"><div class="l">Piutang berjalan</div><div class="v">${fShort(piut)}</div><div class="d">Σ saldo ${fRp(t.saldo)}<br>${(() => { const k = rekapAkad().cats.ms, na = rekapAkad().srcs.reduce((x, sc) => x + k[sc].nar, 0), nb = rekapAkad().srcs.reduce((x, sc) => x + k[sc].akad, 0); return `${nf0.format(na)} dari ${nf0.format(nb)} akad piutang berjalan masih punya saldo${nb > na ? `, ${nf0.format(nb - na)} lainnya saldo ±0` : ''}`; })()}<br>posisi data terakhir${isFinite(lastAct) ? ` (${fLong(Math.floor(lastAct))})` : ''}</div></div>
   <div class="kpi"><div class="l">Jumlah akun AR</div><div class="v">${nf0.format(t.n)}</div><div class="d">${nf0.format(t.ext)} eksternal (${pct100([t.ext, t.n - t.ext])[0]}%) · ${nf0.format(t.n - t.ext)} internal (${pct100([t.ext, t.n - t.ext])[1]}%)</div></div>
-  ${(() => { const lm = lunasMitra(), sum = k => lm.reduce((a, x) => a + x[k], 0), nl = sum('msl'), nm = sum('ms'), no = sum('oth'); const per = lm.map(x => `${esc(x.src)}: ${nf0.format(x.msl)} lunas · ${nf0.format(x.ms)} MS`).join('<br>'); return `<div class="kpi"><div class="l">Mitra lunas (level MSL)</div><div class="v">${nf0.format(nl)}</div><div class="d">Masih cicilan (level MS): ${nf0.format(nm)}, dari itu ${nf0.format(t.n)} punya saldo di AR${no ? ` · level lain ${nf0.format(no)}` : ''}<br>${per}<br>ID dari DATA TRX, level dari DATABASE</div></div>`; })()}
+  ${(() => { const rk = rekapAkad(), g = (c, k) => rk.srcs.reduce((x, sc) => x + rk.cats[c][sc][k], 0), per = rk.srcs.map(sc => `${esc(sc)}: ${nf0.format(rk.cats.msl[sc].akad)} lunas · ${nf0.format(rk.cats.ms[sc].akad)} berjalan`).join('<br>'); return `<div class="kpi"><div class="l">Akad lunas</div><div class="v">${nf0.format(g('msl', 'akad'))}</div><div class="d">${fShort(g('msl', 'nilai'))} nilai akad · piutang berjalan ${nf0.format(g('ms', 'akad'))} akad<br>${per}</div></div>`; })()}
   <div class="kpi"><div class="l">Total uang masuk</div><div class="v">${fShort(t.tum)}</div><div class="d">${fRp(t.tum)}<br>DP + cicilan, kumulatif sejak transaksi <b>${trxRange}</b> s/d data terakhir</div></div>
   <div class="kpi"><div class="l">Uang masuk seharusnya</div><div class="v">${fShort(t.uml)}</div><div class="d">${fRp(t.uml)}<br>target DP + cicilan yang jatuh tempo s/d <b>${fLong(ref)}</b> · tercapai ${capai}%</div></div>
   <div class="kpi"><div class="l">Selisih</div><div class="v${t.sel < 0 ? ' neg' : ''}">${fShort(t.sel)}</div><div class="d">${t.sel < 0 ? 'kurang' : 'lebih'} ${100 - capai > 0 ? 100 - capai : capai - 100}% dari seharusnya<br>= uang masuk − seharusnya, periode sama</div></div>
@@ -1825,13 +1825,13 @@ VIEWS.ringkasan = () => {
 ${compBar(rows)}
 ${(() => {
   const rk = rekapAkad(), sum = (o, k) => rk.srcs.reduce((a, sc) => a + (k === 'mitra' ? o[sc].mitra.size : o[sc][k]), 0);
-  const gt = k => sum(rk.tot, k) , R = (o, nm, cls) => { const a = sum(o, 'akad'); if (!a && cls !== 'tot') return ''; const nv = sum(o, 'nilai'), pt = gt('nilai') ? (nv / gt('nilai') * 100).toFixed(1).replace('.', ',') + '%' : ''; return `<tr class="${cls || ''}"><td>${nm}</td><td class="n">${nf0.format(sum(o, 'mitra'))}</td><td class="n">${nf0.format(a)}</td><td class="n">${nf0.format(Math.round(nv))}</td><td class="n">${nf0.format(Math.round(sum(o, 'dp')))}</td><td class="n">${nf0.format(Math.round(sum(o, 'laba')))}</td><td class="n">${nf0.format((Math.round(-sum(o, 'sisa')) + 0))}</td><td class="n">${pt}</td></tr>`; };
-  const per = (c, sc) => { const x = rk.cats[c][sc]; if (!x.akad) return ''; const nv = x.nilai; return `<tr class="sub"><td style="padding-left:26px">${esc(sc)}</td><td class="n">${nf0.format(x.mitra.size)}</td><td class="n">${nf0.format(x.akad)}</td><td class="n">${nf0.format(Math.round(nv))}</td><td class="n">${nf0.format(Math.round(x.dp))}</td><td class="n">${nf0.format(Math.round(x.laba))}</td><td class="n">${nf0.format((Math.round(-x.sisa) + 0))}</td><td class="n"></td></tr>`; };
-  let body = R(rk.tot, 'Total akad ' + rk.srcs.map(esc).join(' + '), 'tot');
+  const gt = k => sum(rk.tot, k) , R = (o, nm, cls) => { const a = sum(o, 'akad'); if (!a && cls !== 'tot') return ''; const nv = sum(o, 'nilai'), pt = gt('nilai') ? (nv / gt('nilai') * 100).toFixed(1).replace('.', ',') + '%' : ''; return `<tr class="${cls || ''}"><td>${nm}</td><td class="n">${nf0.format(a)}</td><td class="n">${nf0.format(Math.round(nv))}</td><td class="n">${nf0.format(Math.round(sum(o, 'dp')))}</td><td class="n">${nf0.format(Math.round(sum(o, 'laba')))}</td><td class="n">${nf0.format((Math.round(-sum(o, 'sisa')) + 0))}</td><td class="n">${pt}</td></tr>`; };
+  const per = (c, sc) => { const x = rk.cats[c][sc]; if (!x.akad) return ''; const nv = x.nilai; return `<tr class="sub"><td style="padding-left:26px">${esc(sc)}</td><td class="n">${nf0.format(x.akad)}</td><td class="n">${nf0.format(Math.round(nv))}</td><td class="n">${nf0.format(Math.round(x.dp))}</td><td class="n">${nf0.format(Math.round(x.laba))}</td><td class="n">${nf0.format((Math.round(-x.sisa) + 0))}</td><td class="n"></td></tr>`; };
+  let body = R(rk.tot, 'Total akad', 'tot');
   for (const [c, nm] of REKAP_CATS) { const o = {}; for (const sc of rk.srcs) o[sc] = rk.cats[c][sc]; body += R(o, nm) + (rk.srcs.length > 1 ? rk.srcs.map(sc => per(c, sc)).join('') : ''); }
-  return `<section class="card" style="margin-top:14px"><h2>Rekap akad — DATA TRX ${rk.srcs.map(esc).join(' + ')} digabung</h2><p class="cap">Tiap baris DATA TRX dihitung sebagai satu akad. ID mitra dicocokkan ke DATABASE: level <b>MSL</b> = lunas, level <b>MS</b> = masih berjalan. Nilai akad = harga jual. Sisa piutang = saldo akun di daftar AR.</p>
-  <div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>Status</th><th class="n">Mitra</th><th class="n">Akad</th><th class="n">Nilai akad (Rp)</th><th class="n">DP (Rp)</th><th class="n">Laba (Rp)</th><th class="n">Sisa piutang (Rp)</th><th class="n">% nilai akad</th></tr></thead><tbody>${body}</tbody></table></div>
-  <p class="cap" style="margin-top:8px">Level melekat pada mitra, bukan per akad: mitra berlevel MS yang punya beberapa akad dihitung masih berjalan untuk semua akadnya.</p></section>`; })()}
+  return `<section class="card" style="margin-top:14px"><h2>Rekap akad data regional</h2><p class="cap">Gabungan DATA TRX ${rk.srcs.map(esc).join(' + ')}. Satu baris DATA TRX = satu akad. Status dari level mitra di DATABASE; yang tidak berstatus piutang berjalan dihitung LUNAS. Nilai akad = harga jual. Sisa piutang = saldo akun di daftar AR.</p>
+  <div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>Status</th><th class="n">Akad</th><th class="n">Nilai akad (Rp)</th><th class="n">DP (Rp)</th><th class="n">Laba (Rp)</th><th class="n">Sisa piutang (Rp)</th><th class="n">% nilai akad</th></tr></thead><tbody>${body}</tbody></table></div>
+  <p class="cap" style="margin-top:8px">Status melekat pada mitra, bukan per akad: mitra yang berstatus piutang berjalan dan punya beberapa akad dihitung berjalan untuk semua akadnya.</p></section>`; })()}
 <div class="grid2">
   <section class="card"><h2>Piutang per cluster, dipecah menurut umur</h2><p class="cap">Pilih kategori umur yang mau dihitung (klik untuk ceklis / unceklis). ${kAll ? 'Sekarang: semua umur.' : ksel.size ? `Sekarang: ${nf0.format(kRows.length)} akun dari ${ksel.size} kategori.` : 'Belum ada kategori dipilih.'} Klik nama cluster untuk memfilter seluruh dashboard.</p>${kChips}${cItems.length ? bars(cItems, cMax, { click: 'fcluster' }) : '<div class="empty">Pilih minimal satu kategori umur.</div>'}</section>
   <section class="card"><h2>Umur piutang — saldo per kategori</h2><p class="cap">Σ SALDO dari semua ID cicilan di tiap kategori (umur = tanggal acuan − tanggal aktivitas terakhir). Klik kategori untuk melihat daftar ID cicilannya.</p>${aging}
