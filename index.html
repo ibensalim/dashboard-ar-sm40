@@ -476,6 +476,43 @@ thead th.dover{box-shadow:inset 3px 0 0 var(--acc,#e8532a)}
 .pentbl td.n,.pentbl th.n{white-space:nowrap}
 
 .pentbl tr.rkrow td{cursor:pointer;font-weight:600}
+
+/* ===== sidebar ===== */
+.layout{display:flex;min-height:100vh;align-items:flex-start}
+.content{flex:1 1 0;min-width:0}
+.side{flex:none;width:236px;position:sticky;top:0;height:100vh;overflow-y:auto;background:#161514;color:#E9E4DE;display:flex;flex-direction:column;border-right:1px solid #000;scrollbar-width:thin}
+.side .brand{flex:none;display:flex;gap:12px;align-items:center;padding:18px 16px 16px;border-bottom:1px solid #2B2825}
+.side .brand .logo{width:40px;height:auto;flex:none}
+.side .brand .org{font-size:11px;font-weight:700;letter-spacing:.12em;color:#F9B233}
+.side .brand h1{margin:2px 0 0;font-size:17px;line-height:1.1;font-weight:700;letter-spacing:.01em;color:#fff}
+.side .brand .sub{font-size:11.5px;color:#A39B93;margin-top:3px}
+.side .tabs{display:flex;flex-direction:column;gap:2px;overflow:visible;padding:10px 0 24px}
+.side .tgrp{padding:14px 18px 6px;font-size:10.5px;font-weight:700;letter-spacing:.14em;color:#7C746C}
+.side .tab{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:11px 18px;border:0;border-left:3px solid transparent;border-bottom:0;background:transparent;color:#D8D1CA;font-size:13.5px;font-weight:600;letter-spacing:.01em}
+.side .tab svg{width:18px;height:18px;flex:none;opacity:.85}
+.side .tab:hover{background:#211F1D;color:#fff}
+.side .tab[aria-selected=true]{background:#2A2622;color:#fff;border-left-color:#EE7623}
+.side .tab[aria-selected=true] svg{color:#F9B233;opacity:1}
+.side .tab:focus-visible{outline:2px solid #F9B233;outline-offset:-2px}
+.sidetog{display:none}
+.top .wrap{max-width:none}
+.bar .wrap,main .wrap{max-width:none}
+.ptitle{flex:1 1 260px}
+.ptitle h1{margin:0;font-size:22px;line-height:1.15;font-weight:700;letter-spacing:-.01em}
+.ptitle p{margin:3px 0 0;font-size:12.5px;color:var(--ink2)}
+:root[data-theme=warm] .ptitle h1{color:#fff}
+:root[data-theme=warm] .ptitle p{color:#FFF3E0}
+html{scroll-padding-top:70px}
+@media (max-width:900px){
+  .layout{display:block}
+  .side{position:static;width:auto;height:auto;overflow:visible}
+  .side .brand{border-bottom:0}
+  .sidetog{display:block;position:absolute;right:12px;top:18px;background:#2A2622;border:1px solid #3A3531;color:#fff;border-radius:8px;padding:8px 12px;cursor:pointer}
+  .side{position:relative}
+  .side .tabs{display:none;padding-bottom:10px}
+  .side.open .tabs{display:flex}
+}
+@media print{.side{display:none}}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -1596,8 +1633,15 @@ function groupBy(rows, c) {
 /* ---------- shell ---------- */
 function shell() {
   $('#app').innerHTML = `
+<div class="layout">
+<aside class="side" id="side">
+  <div class="brand"><img class="logo" src="${LOGO_ICON}" alt="Logo Rumah Scale-Up Indonesia" width="44" height="50"><div class="bt"><div class="org">RUMAH SCALE-UP</div><h1>DASHBOARD AR</h1><div class="sub">SM40 · Penagihan</div></div></div>
+  <button class="sidetog" id="sideTog" type="button" aria-label="Buka/tutup menu" aria-expanded="false">☰ Menu</button>
+  <nav class="tabs" role="tablist" id="tabs"></nav>
+</aside>
+<div class="content">
 <header class="top"><div class="wrap">
-  <div class="brand"><img class="logo" src="${LOGO_ICON}" alt="Logo Rumah Scale-Up Indonesia" width="44" height="50"><div class="bt"><div class="org">Rumah Scale-Up Indonesia</div><h1>DASHBOARD AR SM40</h1></div></div>
+  <div class="ptitle"><h1 id="ptitle">Ringkasan</h1><p id="psub">Dashboard AR SM40 · Rumah Scale-Up Indonesia</p></div>
   <div class="actions">
     <div class="themes" role="group" aria-label="Pilihan tema">${THEMES.map(([k, l]) => `<button class="sw sw-${k}" type="button" data-theme-set="${k}" title="Tema ${l}" aria-label="Tema ${l}" aria-pressed="${curTheme() === k}"><i></i></button>`).join('')}</div>
     <label class="asof" title="Pilih tanggal data yang mau ditampilkan"><span>Data per</span><select id="asof" aria-label="Data per tanggal"></select></label>
@@ -1608,10 +1652,13 @@ function shell() {
     ${CLD ? `<span class="cuser" title="${esc(CUSER || '')}"><b>${esc((CUSER || '').split('@')[0])}</b> · ${CROLE === 'admin' ? 'Admin' : 'Kepala cabang'}<i id="cstat"></i></span><button class="btn" id="bOut" type="button">Keluar</button>` : ''}
   </div>
 </div></header>
-<div class="bar"><div class="wrap"><nav class="tabs" role="tablist" id="tabs"></nav><div class="filters" id="filters"></div></div></div>
+<div class="bar"><div class="wrap"><div class="filters" id="filters"></div></div></div>
 <main><div class="wrap" id="view"></div></main>
+</div></div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div><div id="tip"></div><div class="pop" id="pop" hidden></div><div class="pop menu" id="menu" hidden></div>`;
-  $('#tabs').innerHTML = TABS.map(([k, l]) => `<button class="tab" role="tab" type="button" data-tab="${k}" aria-selected="${UI.tab === k}">${l}</button>`).join('');
+  const TG = { ringkasan: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA' }, TI = { ringkasan: 'M3 12l9-8 9 8M5 10v10h14V10', harian: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', lpcb: 'M5 20V10M12 20V4M19 20v-7', pivot: 'M4 4h16v16H4zM4 10h16M10 4v16', pencapaian: 'M4 17l5-5 4 4 7-8M15 8h5v5', cmp: 'M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4', cluster: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sales: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6', droping: 'M12 4v12m0 0l-4-4m4 4l4-4M5 20h14', ar: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4', mut: 'M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3', db: 'M4 6c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3zM4 6v12c0 2 4 3 8 3s8-1 8-3V6M4 12c0 2 4 3 8 3s8-1 8-3' };
+  $('#tabs').innerHTML = TABS.map(([k, l]) => (TG[k] ? `<div class="tgrp">${TG[k]}</div>` : '') + `<button class="tab" role="tab" type="button" data-tab="${k}" aria-selected="${UI.tab === k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${TI[k] || 'M5 12h14'}"/></svg><span>${l}</span></button>`).join('');
+  const st = $('#sideTog'); if (st) st.onclick = () => { const o = $('#side').classList.toggle('open'); st.setAttribute('aria-expanded', o); };
 }
 function renderStatus() {
   const sel = $('#asof'); if (!sel) return;
@@ -1633,6 +1680,7 @@ function renderFilters() {
 }
 function render() {
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === UI.tab));
+  { const pt = $('#ptitle'); if (pt) pt.textContent = (TABS.find(t => t[0] === UI.tab) || [, ''])[1]; const sd = $('#side'); if (sd) sd.classList.remove('open'); }
   renderFilters();
   const v = $('#view');
   document.body.classList.toggle('noscroll', (UI.tab === 'pivot' && !!UI.pv.full) || !!UI.fs);
