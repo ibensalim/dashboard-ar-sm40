@@ -2003,9 +2003,10 @@ function arDash(rows) {
   const sl = dcard('Piutang per sales (10 teratas)', '', topBars(sumBy2(rows, r => txt(r[A['NAMA UPLINE SALES']]), r => -N(r[A.SALDO]), 'akun'), { c: '--a5' }));
   return `${kp}<div style="margin-bottom:14px">${ag}</div>${g2(cl, sl)}`;
 }
-/* ---------- Per sales: mitra (dari DATABASE) per level MS / MSL dan per jadwal tagihan ---------- */
-const SD = { lv: new Set(['MS', 'MSL']), jd: '', open: new Set() };
+/* ---------- Per sales: mitra (dari DATABASE) semua level, per jadwal tagihan ---------- */
+const SD = { lv: null, jd: null, open: new Set() };   // lv/jd: null = bawaan; selain itu Set pilihan yang dicentang
 const SD_JD = [['SN', 'Senin–Kamis'], ['SL', 'Selasa–Jumat'], ['RB', 'Rabu–Sabtu'], ['SH', 'Harian'], ['BELUM TERJADWAL', 'Belum terjadwal']];
+const sdShort = l => String(l).split(' - ')[0];
 function sdList() {
   if (R._sd && R._sdSrc === R.ar) return R._sd;
   const arMap = new Map(); for (const r of R.ar) arMap.set(r[A.SUMBER] + '|' + txt(r[A['ID CICILAN']]).trim().toUpperCase(), -N(r[A.SALDO]));
@@ -2013,47 +2014,48 @@ function sdList() {
   for (const sc of S.order) {
     const D = S.data[sc], der = R.db[sc]; if (!D || !D.db || !der) continue;
     for (let i = 0; i < D.db.id.length; i++) {
-      const l = String(D.db.level[i] == null ? '' : D.db.level[i]).trim(), lv = /^MSL\b/i.test(l) ? 'MSL' : /^MS\b/i.test(l) ? 'MS' : null; if (!lv) continue;
-      const id = txt(D.db.id[i]), nm = txt(D.db.name[i]), at = E.nameAttrs(nm);
-      out.push({ src: sc, id, name: nm, lvl: l, lv, sales: txt(der[20][i]) || '(tanpa sales)', salesId: txt(der[19][i]), cl: at.cl, kj: at.kj, tim: at.tim, st: at.st, saldo: arMap.get(sc + '|' + id.toUpperCase()) || 0 });
+      const l = lvN(D.db.level[i]), id = txt(D.db.id[i]), nm = txt(D.db.name[i]), at = E.nameAttrs(nm);
+      out.push({ src: sc, id, name: nm, lvl: l, sales: txt(der[20][i]) || '(tanpa sales)', salesId: txt(der[19][i]), cl: at.cl, kj: at.kj, tim: at.tim, st: at.st, saldo: arMap.get(sc + '|' + id.toUpperCase()) || 0 });
     }
   }
   R._sd = out; R._sdSrc = R.ar; return out;
 }
+function sdLevels() { const m = new Map(); for (const x of sdList()) m.set(x.lvl, (m.get(x.lvl) || 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1]); }
+const sdLvSel = () => SD.lv || new Set(sdLevels().map(x => x[0]).filter(l => /^MSL?\b/i.test(l)));
 function sdData() {
-  const q = parseQ(UI.q), key = { SUMBER: m => m.src, CLUSTER: m => m.cl, LEVEL: m => m.lvl, 'JADWAL TAGIHAN': m => m.kj === 'BELUM TERJADWAL' ? m.kj : E.JADWAL[m.kj], 'TIM BATCH': m => m.tim, 'STATUS MITRA': m => m.st, 'NAMA UPLINE SALES': m => m.sales, 'ID UPLINE SALES': m => m.salesId, 'ID CICILAN': m => m.id };
+  const q = parseQ(UI.q), lvs = sdLvSel(), key = { SUMBER: m => m.src, CLUSTER: m => m.cl, 'JADWAL TAGIHAN': m => m.kj === 'BELUM TERJADWAL' ? m.kj : E.JADWAL[m.kj], 'TIM BATCH': m => m.tim, 'STATUS MITRA': m => m.st, 'NAMA UPLINE SALES': m => m.sales, 'ID UPLINE SALES': m => m.salesId, 'ID CICILAN': m => m.id };
   const act = FF.filter(([k]) => UI.ex[k] && UI.ex[k].size && key[k]);
-  const base = sdList().filter(m => SD.lv.has(m.lv) && act.every(([k]) => !UI.ex[k].has(fk(k, key[k](m)))) && (!q.length || hit([m.id, m.name, m.sales, m.salesId].join(' ').toUpperCase(), q)));
+  const base = sdList().filter(m => lvs.has(m.lvl) && act.every(([k]) => !UI.ex[k].has(fk(k, key[k](m)))) && (!q.length || hit([m.id, m.name, m.sales, m.salesId].join(' ').toUpperCase(), q)));
   const cnt = {}; for (const m of base) cnt[m.kj] = (cnt[m.kj] || 0) + 1;
-  const list = SD.jd ? base.filter(m => m.kj === SD.jd) : base, g = new Map();
-  for (const m of list) { let x = g.get(m.sales); if (!x) g.set(m.sales, x = { k: m.sales, n: 0, MS: 0, MSL: 0, sal: 0, j: {}, l: [] }); x.n++; x[m.lv]++; x.sal += m.saldo; x.j[m.kj] = (x.j[m.kj] || 0) + 1; x.l.push(m); }
-  return { list, cnt, groups: [...g.values()].sort((a, b) => b.n - a.n || a.k.localeCompare(b.k, 'id')) };
+  const jsel = SD.jd || new Set(SD_JD.map(x => x[0])), list = SD.jd ? base.filter(m => jsel.has(m.kj)) : base, g = new Map();
+  for (const m of list) { let x = g.get(m.sales); if (!x) g.set(m.sales, x = { k: m.sales, n: 0, MS: 0, MSL: 0, LAIN: 0, sal: 0, j: {}, l: [] }); x.n++; x[/^MSL\b/i.test(m.lvl) ? 'MSL' : /^MS\b/i.test(m.lvl) ? 'MS' : 'LAIN']++; x.sal += m.saldo; x.j[m.kj] = (x.j[m.kj] || 0) + 1; x.l.push(m); }
+  return { list, cnt, jsel, lvs, groups: [...g.values()].sort((a, b) => b.n - a.n || a.k.localeCompare(b.k, 'id')) };
 }
 function salesMitraCard() {
-  const { list, cnt, groups } = sdData(), nfx = v => v ? nf0.format(v) : '–';
-  const jdLab = k => (SD_JD.find(x => x[0] === k) || [k, k])[1];
+  const { list, cnt, jsel, lvs, groups } = sdData(), nfx = v => v ? nf0.format(v) : '–', allLv = sdLevels();
   const rowsH = groups.map(x => {
     const open = SD.open.has(x.k);
-    let out = `<tr class="grp${open ? ' open' : ''}" data-act="sdtog" data-v="${esc(x.k)}"><td>${esc(x.k)}</td><td class="n">${nf0.format(x.n)}</td><td class="n">${nfx(x.MS)}</td><td class="n">${nfx(x.MSL)}</td>${SD_JD.map(([k]) => `<td class="n">${nfx(x.j[k] || 0)}</td>`).join('')}<td class="n">${nfx(Math.round(x.sal))}</td></tr>`;
+    const out = `<tr class="grp${open ? ' open' : ''}" data-act="sdtog" data-v="${esc(x.k)}"><td>${esc(x.k)}</td><td class="n">${nf0.format(x.n)}</td><td class="n">${nfx(x.MS)}</td><td class="n">${nfx(x.MSL)}</td><td class="n">${nfx(x.LAIN)}</td>${SD_JD.map(([k]) => `<td class="n">${nfx(x.j[k] || 0)}</td>`).join('')}<td class="n">${nfx(Math.round(x.sal))}</td></tr>`;
     if (!open) return out;
     const by = new Map(); for (const m of x.l) { if (!by.has(m.kj)) by.set(m.kj, []); by.get(m.kj).push(m); }
     const inner = SD_JD.filter(([k]) => by.has(k)).map(([k, lb]) => {
-      const ms = by.get(k).slice().sort((a, b) => a.lv.localeCompare(b.lv) || a.name.localeCompare(b.name, 'id'));
-      return `<tr class="jg"><td colspan="6">${esc(lb)} · ${nf0.format(ms.length)} mitra</td></tr>` + ms.map(m => `<tr><td class="num">${esc(m.id)}</td><td class="wrapcell">${esc(m.name)}</td><td>${m.lv}</td><td>${esc(m.cl)}</td><td>${esc(m.src)}</td><td class="n${m.saldo ? ' neg' : ''}">${m.saldo ? nf0.format(Math.round(m.saldo)) : '–'}</td></tr>`).join('');
+      const ms = by.get(k).slice().sort((a, b) => a.lvl.localeCompare(b.lvl) || a.name.localeCompare(b.name, 'id'));
+      return `<tr class="jg"><td colspan="6">${esc(lb)} · ${nf0.format(ms.length)} mitra</td></tr>` + ms.map(m => `<tr><td class="num">${esc(m.id)}</td><td class="wrapcell">${esc(m.name)}</td><td title="${esc(m.lvl)}">${esc(sdShort(m.lvl))}</td><td>${esc(m.cl)}</td><td>${esc(m.src)}</td><td class="n${m.saldo ? ' neg' : ''}">${m.saldo ? nf0.format(Math.round(m.saldo)) : '–'}</td></tr>`).join('');
     }).join('');
-    return out + `<tr class="sdsub"><td colspan="${5 + SD_JD.length}"><div class="tblwrap" style="max-height:420px"><table><thead><tr><th>ID MITRA</th><th>NAMA MITRA</th><th>LEVEL</th><th>CLUSTER</th><th>SUMBER</th><th class="n">SALDO PIUTANG</th></tr></thead><tbody>${inner}</tbody></table></div></td></tr>`;
+    return out + `<tr class="sdsub"><td colspan="${6 + SD_JD.length}"><div class="tblwrap" style="max-height:420px"><table><thead><tr><th>ID MITRA</th><th>NAMA MITRA</th><th>LEVEL</th><th>CLUSTER</th><th>SUMBER</th><th class="n">SALDO PIUTANG</th></tr></thead><tbody>${inner}</tbody></table></div></td></tr>`;
   }).join('');
-  const tot = { n: list.length, MS: list.filter(m => m.lv === 'MS').length, MSL: list.filter(m => m.lv === 'MSL').length, sal: list.reduce((a, m) => a + m.saldo, 0) };
-  const chipLv = ['MS', 'MSL'].map(k => `<button class="chip" type="button" data-act="sdlv" data-v="${k}" aria-pressed="${SD.lv.has(k)}">${k === 'MS' ? 'MS · masih cicilan' : 'MSL · lunas'}</button>`).join('');
-  const nAll = Object.values(cnt).reduce((a, b) => a + b, 0);
-  const chipJd = `<button class="chip" type="button" data-act="sdjd" data-v="" aria-pressed="${!SD.jd}">Semua jadwal <span class="muted">${nf0.format(nAll)}</span></button>` + SD_JD.map(([k, l]) => `<button class="chip" type="button" data-act="sdjd" data-v="${esc(k)}" aria-pressed="${SD.jd === k}">${l} <span class="muted">${nf0.format(cnt[k] || 0)}</span></button>`).join('');
+  const tot = { n: list.length, MS: 0, MSL: 0, LAIN: 0, sal: 0 }; for (const x of groups) { tot.MS += x.MS; tot.MSL += x.MSL; tot.LAIN += x.LAIN; tot.sal += x.sal; }
+  const bt = (k, l, n, t) => `<button class="fbtn${n < t ? ' on' : ''}" type="button" data-dpop="${k}" data-opens-pop>${l}: <b>${n >= t ? 'Semua' : n === 0 ? 'Tidak ada' : `${nf0.format(n)} dari ${nf0.format(t)}`}</b></button>`;
   return `<section class="card" style="margin-bottom:14px"><h2>Mitra per sales dan jadwal tagihan</h2>
-    <p class="cap">Dari DATABASE: semua ID mitra level MS dan MSL di bawah tiap sales. Jadwal dibaca dari kode SN / SL / RB / SH di nama mitra. Klik nama sales untuk melihat ID dan nama mitranya, dikelompokkan per jadwal.</p>
-    <div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="l">Sales</div><div class="v">${nf0.format(groups.length)}</div></div><div class="kpi"><div class="l">Total mitra</div><div class="v">${nf0.format(tot.n)}</div></div><div class="kpi"><div class="l">Level MS</div><div class="v">${nf0.format(tot.MS)}</div><div class="d">masih cicilan</div></div><div class="kpi"><div class="l">Level MSL</div><div class="v">${nf0.format(tot.MSL)}</div><div class="d">lunas</div></div><div class="kpi"><div class="l">Saldo piutang</div><div class="v">${fShort(tot.sal)}</div><div class="d">dari data AR</div></div></div>
-    <div class="toolbar"><span class="muted" style="font-size:13px">Level:</span><div class="chips">${chipLv}</div></div>
-    <div class="toolbar"><span class="muted" style="font-size:13px">Jadwal:</span><div class="chips">${chipJd}</div></div>
-    <div class="toolbar"><button class="btn sm" type="button" data-act="sdopen">Buka semua</button><button class="btn sm" type="button" data-act="sdclose">Tutup semua</button></div>
-    <div class="tblwrap" style="max-height:640px"><table><thead><tr><th>Sales</th><th class="n">Total mitra</th><th class="n">MS</th><th class="n">MSL</th>${SD_JD.map(([k, l]) => `<th class="n" title="${esc(l)}">${esc(k === 'BELUM TERJADWAL' ? 'Belum' : k)}</th>`).join('')}<th class="n">Saldo piutang</th></tr></thead><tbody>${rowsH || `<tr><td colspan="${5 + SD_JD.length}" class="muted">Tidak ada mitra yang cocok dengan pilihan.</td></tr>`}</tbody></table></div></section>`;
+    <p class="cap">Dari DATABASE: semua level mitra di bawah tiap sales. Pilih level dan jadwal lewat ceklis (boleh lebih dari satu). Jadwal dibaca dari kode SN / SL / RB / SH di nama mitra. Klik nama sales untuk melihat ID dan nama mitranya per jadwal.</p>
+    <div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="l">Sales</div><div class="v">${nf0.format(groups.length)}</div></div><div class="kpi"><div class="l">Total mitra</div><div class="v">${nf0.format(tot.n)}</div></div><div class="kpi"><div class="l">Level MS</div><div class="v">${nf0.format(tot.MS)}</div><div class="d">masih cicilan</div></div><div class="kpi"><div class="l">Level MSL</div><div class="v">${nf0.format(tot.MSL)}</div><div class="d">lunas</div></div><div class="kpi"><div class="l">Level lainnya</div><div class="v">${nf0.format(tot.LAIN)}</div><div class="d">selain MS dan MSL</div></div><div class="kpi"><div class="l">Saldo piutang</div><div class="v">${fShort(tot.sal)}</div><div class="d">dari data AR</div></div></div>
+    <div class="toolbar">${bt('sdlv', 'Level', allLv.filter(x => lvs.has(x[0])).length, allLv.length)}${bt('sdjd', 'Jadwal', SD_JD.filter(x => jsel.has(x[0])).length, SD_JD.length)}<button class="btn sm" type="button" data-act="sdopen">Buka semua</button><button class="btn sm" type="button" data-act="sdclose">Tutup semua</button></div>
+    <div class="tblwrap" style="max-height:640px"><table><thead><tr><th>Sales</th><th class="n">Total mitra</th><th class="n">MS</th><th class="n">MSL</th><th class="n">Lain</th>${SD_JD.map(([k, l]) => `<th class="n" title="${esc(l)}">${esc(k === 'BELUM TERJADWAL' ? 'Belum' : k)}</th>`).join('')}<th class="n">Saldo piutang</th></tr></thead><tbody>${rowsH || `<tr><td colspan="${6 + SD_JD.length}" class="muted">Tidak ada mitra yang cocok dengan pilihan.</td></tr>`}</tbody></table></div></section>`;
+}
+function openSdPop(btn, k) {
+  if (k === 'sdlv') { const all = sdLevels(), sel = sdLvSel(); return openChecklist(btn, { key: 'sd:lv', title: 'Level', items: all.map(([l, n]) => [l, n, l]), excluded: new Set(all.map(x => x[0]).filter(l => !sel.has(l))), onChange: ex => { SD.lv = new Set(all.map(x => x[0]).filter(l => !ex.has(l))); SD.open = new Set(); render(); } }); }
+  const { cnt, jsel } = sdData();
+  openChecklist(btn, { key: 'sd:jd', title: 'Jadwal tagihan', items: SD_JD.map(([j, l]) => [j, cnt[j] || 0, l]), excluded: new Set(SD_JD.map(x => x[0]).filter(j => !jsel.has(j))), onChange: ex => { SD.jd = new Set(SD_JD.map(x => x[0]).filter(j => !ex.has(j))); render(); } });
 }
 function salesDash(rows, groups) {
   const t = totals(rows), pg = -t.g60;
@@ -2384,6 +2386,7 @@ function clSync() {
 function clApply() { CL.cfg.onChange(new Set(CL.items.filter(i => !i.on).map(i => i.v))); clSync(); }
 function closePop() { $('#pop').hidden = true; CL = null; }
 function openDropPop(btn, k) {
+  if (k === 'sdlv' || k === 'sdjd') return openSdPop(btn, k);
   if (k === 'kat') return openChecklist(btn, { key: 'dp:kat', title: 'Umur AR', items: E.KATEGORI.map(x => [x, null, x.replace("'", ' · ')]), excluded: new Set(E.KATEGORI.filter(x => !UI.drop.kat.includes(x))),
     onChange: ex => { UI.drop.kat = E.KATEGORI.filter(x => !ex.has(x)); UI.page = {}; savePrefs(); render(); } });
   const { ketAll, sel } = dropRows();
@@ -4111,8 +4114,6 @@ function bind() {
       case 'pctog': if (UI.pcClosed.has(v)) UI.pcClosed.delete(v); else UI.pcClosed.add(v); render(); break;
       case 'gosales': UI.tab = 'sales'; UI.open = new Set([v]); savePrefs(); render(); scrollTo({ top: 0 }); break;
       case 'heat': UI.heat = v; render(); break;
-      case 'sdlv': if (SD.lv.has(v)) SD.lv.delete(v); else SD.lv.add(v); render(); break;
-      case 'sdjd': SD.jd = v; render(); break;
       case 'sdtog': if (SD.open.has(v)) SD.open.delete(v); else SD.open.add(v); render(); break;
       case 'sdopen': SD.open = new Set(sdData().groups.map(x => x.k)); render(); break;
       case 'sdclose': SD.open = new Set(); render(); break;
