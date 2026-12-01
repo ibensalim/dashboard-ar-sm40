@@ -474,6 +474,8 @@ thead th.dover{box-shadow:inset 3px 0 0 var(--acc,#e8532a)}
 .pentbl td.mo{padding-left:26px;white-space:nowrap}
 .pentbl tr.tot td{font-weight:700;border-top:2px solid var(--line,#ddd)}
 .pentbl td.n,.pentbl th.n{white-space:nowrap}
+
+.pentbl tr.rkrow td{cursor:pointer;font-weight:600}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -1375,11 +1377,11 @@ const MUT_FMT = { 'TANGGAL': 'dt', 'WAKTU': 'dt', 'JUMLAH': 'm', 'SISA SALDO': '
 
 /* ---------- state ---------- */
 let S = null, R = null, ORIGIN = 'file';
-const UI = { hr: { from: null, to: null, gr: 'd', g: 'CLUSTER', m: 'oc', mm: 'omset', lv: 'acc' }, cmp: { lay: 'side', mode: 'w', a: '', b: '', m: 'p', dim: 'CLUSTER', idf: 'naik', np: 8, dsort: 'd' }, fs: null, psize: {}, agOpen: new Set(), ck: null, ts: { k: 's', d: -1, n: 10 }, pv: { src: 'ar', cfg: {}, preset: 'ss1', fq: '' }, cf: {}, hide: {}, ord: {}, pcClosed: new Set(), tab: 'ringkasan', ex: {}, q: '', page: {}, sort: {}, heat: 'saldo', drop: { kat: ["G'Di atas 60 Hari"], ket: null }, open: new Set(), dbAll: false, tq: { trx: '', db: '' }, tsrc: { trx: [], db: [] } };
+const UI = { hr: { from: null, to: null, gr: 'd', g: 'CLUSTER', m: 'oc', mm: 'omset', lv: 'acc' }, cmp: { lay: 'side', mode: 'w', a: '', b: '', m: 'p', dim: 'CLUSTER', idf: 'naik', np: 8, dsort: 'd' }, fs: null, psize: {}, agOpen: new Set(), ck: null, ts: { k: 's', d: -1, n: 10 }, pv: { src: 'ar', cfg: {}, preset: 'ss1', fq: '' }, cf: {}, hide: {}, ord: {}, pcClosed: new Set(), rkHide: false, rkClosed: new Set(), tab: 'ringkasan', ex: {}, q: '', page: {}, sort: {}, heat: 'saldo', drop: { kat: ["G'Di atas 60 Hari"], ket: null }, open: new Set(), dbAll: false, tq: { trx: '', db: '' }, tsrc: { trx: [], db: [] } };
 const DEFAULT_EX = { LEVEL: ['MDP - DEPOSIT PLUS', 'H2H - X. H2H', 'KL - XIII. KOMISI TO LABA'] };
 const FF = [['SUMBER', 'Sumber', A.SUMBER], ['CLUSTER', 'Cluster', A.CLUSTER], ['LEVEL', 'Level', A.LEVEL], ['KATEGORI', 'Umur AR', A.KATEGORI], ['JADWAL TAGIHAN', 'Jadwal', A['JADWAL TAGIHAN']], ['TIM BATCH', 'Tim batch', A['TIM BATCH']], ['STATUS MITRA', 'Status', A['STATUS MITRA']], ['NAMA UPLINE SALES', 'Sales', A['NAMA UPLINE SALES']], ['ID UPLINE SALES', 'ID sales', A['ID UPLINE SALES'], A['NAMA UPLINE SALES']], ['ID CICILAN', 'Mitra (ID)', A['ID CICILAN'], A.NAMA], ['KETERANGAN', 'Keterangan', A.KETERANGAN]];
 const ID_FIELDS = new Set(['ID UPLINE SALES', 'ID CICILAN']);
-const fk = (k, v) => ID_FIELDS.has(k) ? vkey(v).toUpperCase() : vkey(v);   // ID: huruf besar/kecil dianggap sama
+const fk = (k, v) => ID_FIELDS.has(k) ? vkey(v).toUpperCase() : k === 'LEVEL' ? String(vkey(v)).replace(/SOLISI/gi, 'SOLUSI') : vkey(v);   // LEVEL: ejaan SOLISI (MR1) disamakan dengan SOLUSI   // ID: huruf besar/kecil dianggap sama
 const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['pencapaian', 'Pencapaian'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['mut', 'Data mutasi'], ['db', 'Database']];
 const AR_TABS = new Set(['pencapaian', 'ringkasan', 'hist', 'cmp', 'cluster', 'sales', 'droping', 'ar', 'harian', 'lpcb', 'mut']);   // tab yang memakai bar filter
 const CBX = E.CB, MUX = E.MU;
@@ -1545,8 +1547,21 @@ function filteredDS(ds, rows) {
   const map = DSMAP[ds], q = parseQ(UI.q), act = FF.filter(([k]) => UI.ex[k] && UI.ex[k].size && map[k]);
   return (rows || dsRows(ds)).filter(r => act.every(([k]) => !UI.ex[k].has(fk(k, r[map[k][0]]))) && (!q.length || hit(hayDS(ds, r), q)));
 }
+/* pilihan filter Level: level semua mitra di DATA TRX (dicocokkan ke DATABASE) + level akun AR */
+function optsWithTrx() {
+  if (R._optsX && R._optsXsrc === R.opts) return R._optsX;
+  const base = R.opts, cnt = new Map(), nid = v => String(v == null ? '' : v).trim().toUpperCase();
+  for (const sc of S.order) {
+    const D = S.data[sc]; if (!D || !D.db) continue;
+    const lv = new Map(); for (let i = 0; i < D.db.id.length; i++) lv.set(nid(D.db.id[i]), String(D.db.level[i] == null ? '' : D.db.level[i]).trim());
+    for (const r of R.trx) { if (r[T.SUMBER] !== sc) continue; const l = lv.get(nid(r[T['ID MITRA']])); if (!l) continue; const k = fk('LEVEL', l), x = cnt.get(k); if (x) x[1]++; else cnt.set(k, [k, 1, l.replace(/SOLISI/gi, 'SOLUSI')]); }
+  }
+  for (const o of (base.LEVEL || [])) if (!cnt.has(o[0])) cnt.set(o[0], [o[0], o[1], o[2] || o[0]]);
+  const out = Object.assign({}, base); out.LEVEL = [...cnt.values()].sort((a, b) => String(a[2]).localeCompare(String(b[2]), 'id'));
+  R._optsX = out; R._optsXsrc = base; return out;
+}
 function optsOf(ds) {
-  if (ds === 'ar') return R.opts;
+  if (ds === 'ar') return optsWithTrx();
   RCUR.optsBy = RCUR.optsBy || {};
   if (RCUR.optsBy[ds]) return RCUR.optsBy[ds];
   const out = {}, rows = dsRows(ds);
@@ -1746,6 +1761,7 @@ function rekapAkad() {
   const tmap = { CLUSTER: T.CLUSTER, 'NAMA UPLINE SALES': T['NAMA UPLINE SALES'], 'ID UPLINE SALES': T['ID UPLINE SALES'], 'STATUS MITRA': T['STATUS MITRA'], 'ID CICILAN': T['ID MITRA'] };
   const act = FF.filter(([k]) => UI.ex[k] && UI.ex[k].size && tmap[k] !== undefined);
   const nid = v => String(v == null ? '' : v).trim().toUpperCase();
+  const exL = UI.ex.LEVEL;
   const srcs = S.order.filter(sc => S.data[sc] && S.data[sc].db && !exS.has(fk('SUMBER', sc)));
   const mk = () => ({ akad: 0, mitra: new Set(), nilai: 0, laba: 0, dp: 0, sisa: 0, nar: 0 });
   const R0 = {}; for (const [c] of REKAP_CATS) { R0[c] = {}; for (const sc of srcs) R0[c][sc] = mk(); }
@@ -1757,15 +1773,25 @@ function rekapAkad() {
     for (const r of R.trx) {
       if (r[T.SUMBER] !== sc || !act.every(([k]) => !UI.ex[k].has(fk(k, r[tmap[k]])))) continue;
       const id = nid(r[T['ID MITRA']]), l = lv.get(id) || '';
-      const c = /^MS\b/i.test(l) ? 'ms' : 'msl';   // level MS = piutang berjalan; selain itu (MSL dan level lain) = lunas
-      for (const x of [R0[c][sc], tot[sc]]) { x.akad++; x.nilai += N(r[T['H.JUAL']]); x.laba += N(r[T.LABA]); x.dp += N(r[T.DP]); if (!x.mitra.has(id)) { x.mitra.add(id); if (c === 'ms' && arm.has(id)) { x.sisa += arm.get(id); x.nar++; } } }
+      if (exL && exL.size && exL.has(fk('LEVEL', l))) continue;
+      const c = (arm.has(id) || /^MS\b/i.test(l)) ? 'ms' : 'msl';   // masih ada saldo di AR atau level MS = piutang berjalan; selain itu lunas
+      for (const x of [R0[c][sc], tot[sc]]) { x.akad++; x.nilai += N(r[T['H.JUAL']]); x.laba += N(r[T.LABA]); x.dp += N(r[T.DP]); if (!x.mitra.has(id)) { x.mitra.add(id); if (arm.has(id)) { x.sisa += arm.get(id); x.nar++; } } }
     }
   }
   return { srcs, cats: R0, tot };
 }
+function rekapHTML() {
+  const rk = rekapAkad(), sum = (o, k) => rk.srcs.reduce((a, sc) => a + (k === 'mitra' ? o[sc].mitra.size : o[sc][k]), 0);
+  const gt = k => sum(rk.tot, k) , R = (o, nm, cls, key) => { const a = sum(o, 'akad'); if (!a && cls !== 'tot') return ''; const nv = sum(o, 'nilai'), pt = gt('nilai') ? (nv / gt('nilai') * 100).toFixed(1).replace('.', ',') + '%' : '', hid = UI.rkHide || UI.rkClosed.has(key); return `<tr class="${cls || ''}${key ? ' rkrow' : ''}"${key ? ` data-act="rktog" data-v="${key}" title="Klik untuk menampilkan / menyembunyikan MR1 dan MR2"` : ''}><td>${key ? (hid ? '▸ ' : '▾ ') : ''}${nm}</td><td class="n">${nf0.format(a)}</td><td class="n">${nf0.format(Math.round(nv))}</td><td class="n">${nf0.format(Math.round(sum(o, 'dp')))}</td><td class="n">${nf0.format(Math.round(sum(o, 'laba')))}</td><td class="n">${nf0.format((Math.round(-sum(o, 'sisa')) + 0))}</td><td class="n">${pt}</td></tr>`; };
+  const per = (c, sc) => { const x = rk.cats[c][sc]; if (!x.akad) return ''; const nv = x.nilai; return `<tr class="sub"><td style="padding-left:26px">${esc(sc)}</td><td class="n">${nf0.format(x.akad)}</td><td class="n">${nf0.format(Math.round(nv))}</td><td class="n">${nf0.format(Math.round(x.dp))}</td><td class="n">${nf0.format(Math.round(x.laba))}</td><td class="n">${nf0.format((Math.round(-x.sisa) + 0))}</td><td class="n"></td></tr>`; };
+  let body = R(rk.tot, 'Total akad', 'tot');
+  for (const [c, nm] of REKAP_CATS) { const o = {}; for (const sc of rk.srcs) o[sc] = rk.cats[c][sc]; body += R(o, nm, '', c) + (rk.srcs.length > 1 && !UI.rkHide && !UI.rkClosed.has(c) ? rk.srcs.map(sc => per(c, sc)).join('') : ''); }
+  return `<section class="card" style="margin-top:14px"><div class="cardhead"><h2 style="font-size:26px;line-height:1.2;margin:0">Rekap akad data regional</h2><span class="tbr"><button class="btn sm" type="button" data-act="rktog" data-v="all">${UI.rkHide ? 'Tampilkan rincian MR1 / MR2' : 'Sembunyikan rincian MR1 / MR2'}</button></span></div><p class="cap">Gabungan DATA TRX ${rk.srcs.map(esc).join(' + ')}. Satu baris DATA TRX = satu akad. Status dari level mitra di DATABASE; yang tidak berstatus piutang berjalan dihitung LUNAS. Nilai akad = harga jual. Sisa piutang = saldo akun di daftar AR.</p>
+  <div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>Status</th><th class="n">Akad</th><th class="n">Nilai akad (Rp)</th><th class="n">DP (Rp)</th><th class="n">Laba (Rp)</th><th class="n">Sisa piutang (Rp)</th><th class="n">% nilai akad</th></tr></thead><tbody>${body}</tbody></table></div>
+  <p class="cap" style="margin-top:8px">Status melekat pada mitra, bukan per akad: mitra yang berstatus piutang berjalan dan punya beberapa akad dihitung berjalan untuk semua akadnya.</p></section>`; }
 VIEWS.ringkasan = () => {
   const rows = filteredAR(), t = totals(rows), ref = viewRef();
-  if (!rows.length) return `<div class="card empty">Tidak ada akun AR yang cocok dengan filter.</div>`;
+  if (!rows.length) return `<div class="card empty">Tidak ada akun AR (piutang berjalan) yang cocok dengan filter. Rekap akad di bawah tetap mengikuti filter.</div>` + rekapHTML();
   const piut = -t.saldo;
   let m0 = Infinity, m1 = -Infinity, lastAct = -Infinity, tung = 0, terNeg = 0;
   for (const r of rows) { const v = r[A['TGL TRX']]; if (isNum(v)) { if (v < m0) m0 = v; if (v > m1) m1 = v; } if (N(r[A.SELISIH]) < 0) { tung++; terNeg += N(r[A['CICILAN TERLEWAT']]); } }
@@ -1823,15 +1849,7 @@ VIEWS.ringkasan = () => {
   <div class="kpi"><div class="l">Selisih</div><div class="v${t.sel < 0 ? ' neg' : ''}">${fShort(t.sel)}</div><div class="d">${t.sel < 0 ? 'kurang' : 'lebih'} ${100 - capai > 0 ? 100 - capai : capai - 100}% dari seharusnya<br>= uang masuk − seharusnya, periode sama</div></div>
 </div>
 ${compBar(rows)}
-${(() => {
-  const rk = rekapAkad(), sum = (o, k) => rk.srcs.reduce((a, sc) => a + (k === 'mitra' ? o[sc].mitra.size : o[sc][k]), 0);
-  const gt = k => sum(rk.tot, k) , R = (o, nm, cls) => { const a = sum(o, 'akad'); if (!a && cls !== 'tot') return ''; const nv = sum(o, 'nilai'), pt = gt('nilai') ? (nv / gt('nilai') * 100).toFixed(1).replace('.', ',') + '%' : ''; return `<tr class="${cls || ''}"><td>${nm}</td><td class="n">${nf0.format(a)}</td><td class="n">${nf0.format(Math.round(nv))}</td><td class="n">${nf0.format(Math.round(sum(o, 'dp')))}</td><td class="n">${nf0.format(Math.round(sum(o, 'laba')))}</td><td class="n">${nf0.format((Math.round(-sum(o, 'sisa')) + 0))}</td><td class="n">${pt}</td></tr>`; };
-  const per = (c, sc) => { const x = rk.cats[c][sc]; if (!x.akad) return ''; const nv = x.nilai; return `<tr class="sub"><td style="padding-left:26px">${esc(sc)}</td><td class="n">${nf0.format(x.akad)}</td><td class="n">${nf0.format(Math.round(nv))}</td><td class="n">${nf0.format(Math.round(x.dp))}</td><td class="n">${nf0.format(Math.round(x.laba))}</td><td class="n">${nf0.format((Math.round(-x.sisa) + 0))}</td><td class="n"></td></tr>`; };
-  let body = R(rk.tot, 'Total akad', 'tot');
-  for (const [c, nm] of REKAP_CATS) { const o = {}; for (const sc of rk.srcs) o[sc] = rk.cats[c][sc]; body += R(o, nm) + (rk.srcs.length > 1 ? rk.srcs.map(sc => per(c, sc)).join('') : ''); }
-  return `<section class="card" style="margin-top:14px"><h2>Rekap akad data regional</h2><p class="cap">Gabungan DATA TRX ${rk.srcs.map(esc).join(' + ')}. Satu baris DATA TRX = satu akad. Status dari level mitra di DATABASE; yang tidak berstatus piutang berjalan dihitung LUNAS. Nilai akad = harga jual. Sisa piutang = saldo akun di daftar AR.</p>
-  <div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>Status</th><th class="n">Akad</th><th class="n">Nilai akad (Rp)</th><th class="n">DP (Rp)</th><th class="n">Laba (Rp)</th><th class="n">Sisa piutang (Rp)</th><th class="n">% nilai akad</th></tr></thead><tbody>${body}</tbody></table></div>
-  <p class="cap" style="margin-top:8px">Status melekat pada mitra, bukan per akad: mitra yang berstatus piutang berjalan dan punya beberapa akad dihitung berjalan untuk semua akadnya.</p></section>`; })()}
+${rekapHTML()}
 <div class="grid2">
   <section class="card"><h2>Piutang per cluster, dipecah menurut umur</h2><p class="cap">Pilih kategori umur yang mau dihitung (klik untuk ceklis / unceklis). ${kAll ? 'Sekarang: semua umur.' : ksel.size ? `Sekarang: ${nf0.format(kRows.length)} akun dari ${ksel.size} kategori.` : 'Belum ada kategori dipilih.'} Klik nama cluster untuk memfilter seluruh dashboard.</p>${kChips}${cItems.length ? bars(cItems, cMax, { click: 'fcluster' }) : '<div class="empty">Pilih minimal satu kategori umur.</div>'}</section>
   <section class="card"><h2>Umur piutang — saldo per kategori</h2><p class="cap">Σ SALDO dari semua ID cicilan di tiap kategori (umur = tanggal acuan − tanggal aktivitas terakhir). Klik kategori untuk melihat daftar ID cicilannya.</p>${aging}
@@ -3818,6 +3836,7 @@ function bind() {
       case 'tsdir': UI.ts.d = -UI.ts.d; savePrefs(); render(); break;
       case 'tsn': UI.ts.n = +v; savePrefs(); render(); break;
       case 'fcluster': { const all = R.opts.CLUSTER.map(o => o[0]); UI.ex.CLUSTER = new Set(all.filter(x => x !== v)); savePrefs(); render(); break; }
+      case 'rktog': if (v === 'all') { UI.rkHide = !UI.rkHide; UI.rkClosed.clear(); } else if (UI.rkHide) { UI.rkHide = false; UI.rkClosed = new Set(['msl', 'ms'].filter(x => x !== v)); } else if (UI.rkClosed.has(v)) UI.rkClosed.delete(v); else UI.rkClosed.add(v); render(); break;
       case 'pctog': if (UI.pcClosed.has(v)) UI.pcClosed.delete(v); else UI.pcClosed.add(v); render(); break;
       case 'gosales': UI.tab = 'sales'; UI.open = new Set([v]); savePrefs(); render(); scrollTo({ top: 0 }); break;
       case 'heat': UI.heat = v; render(); break;
