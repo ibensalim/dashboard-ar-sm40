@@ -542,6 +542,13 @@ body.sideoff .side{display:none}
 #psub{display:none}
 .top .wrap{gap:8px 14px;padding-block:12px}
 .ptitle{flex:1 1 120px}
+
+th.sortable{cursor:pointer;user-select:none;white-space:nowrap}
+th.sortable:hover{color:var(--ink)}
+th.sortable .sa{opacity:.35;font-style:normal;font-size:11px}
+td.sdk{white-space:nowrap;display:table-cell}
+td.sdk .kn{margin-right:8px;font-variant-numeric:tabular-nums}
+td.sdk .btn{margin-left:4px}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -2004,8 +2011,19 @@ function arDash(rows) {
   return `${kp}<div style="margin-bottom:14px">${ag}</div>${g2(cl, sl)}`;
 }
 /* ---------- Per sales: mitra (dari DATABASE) semua level, per jadwal tagihan ---------- */
-const SD = { lv: null, jd: null, open: new Set() };   // lv/jd: null = bawaan; selain itu Set pilihan yang dicentang
+const SD = { lv: null, jd: null, open: new Set(), sm: { k: 'n', d: -1 }, si: { k: '', d: 1 } };   // lv/jd: null = bawaan; selain itu Set pilihan yang dicentang
 const SD_JD = [['SN', 'Senin–Kamis'], ['SL', 'Selasa–Jumat'], ['RB', 'Rabu–Sabtu'], ['SH', 'Harian'], ['BELUM TERJADWAL', 'Belum terjadwal']];
+/* kontak WhatsApp sales: disimpan di data (S.kontak) supaya ikut tersimpan di cloud */
+const kKey = n => String(n || '').trim().toUpperCase();
+const kGet = n => { const v = S && S.kontak && S.kontak[kKey(n)]; return v || ''; };
+const waNum = v => { let d = String(v || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '62' + d.slice(1); else if (d.startsWith('8')) d = '62' + d; return d; };
+function sdMsg(x) {
+  const by = new Map(); for (const m of x.l) { if (!by.has(m.kj)) by.set(m.kj, []); by.get(m.kj).push(m); }
+  const n = new Date(), tgl = `${String(n.getDate()).padStart(2, '0')}/${String(n.getMonth() + 1).padStart(2, '0')}/${n.getFullYear()}`;
+  let t = `Halo ${x.k},\nBerikut daftar mitra Anda (${nf0.format(x.n)} mitra, per ${tgl}):\n`;
+  for (const [k, lb] of SD_JD) { const ms = by.get(k); if (!ms) continue; t += `\n*${lb}* (${nf0.format(ms.length)})\n`; for (const m of ms.slice().sort((a, b) => a.name.localeCompare(b.name, 'id'))) t += `• ${m.id} ${m.name} [${sdShort(m.lvl)}]${m.saldo ? ' — saldo ' + fRp(m.saldo) : ''}\n`; }
+  return t.trim();
+}
 const sdShort = l => String(l).split(' - ')[0];
 function sdList() {
   if (R._sd && R._sdSrc === R.ar) return R._sd;
@@ -2022,6 +2040,9 @@ function sdList() {
 }
 function sdLevels() { const m = new Map(); for (const x of sdList()) m.set(x.lvl, (m.get(x.lvl) || 0) + 1); return [...m.entries()].sort((a, b) => b[1] - a[1]); }
 const sdLvSel = () => SD.lv || new Set(sdLevels().map(x => x[0]).filter(l => /^MSL?\b/i.test(l)));
+const sdMainVal = (x, k) => k === 'k' ? x.k : k === 'sal' ? x.sal : (k === 'MS' || k === 'MSL' || k === 'LAIN' || k === 'n') ? x[k] : (x.j[k] || 0);
+const sdInVal = (m, k) => k === 'id' ? m.id : k === 'name' ? m.name : k === 'lvl' ? m.lvl : k === 'cl' ? m.cl : k === 'src' ? m.src : m.saldo;
+const sdCmp = (a, b, d) => (typeof a === 'string' ? a.localeCompare(b, 'id', { numeric: true }) : a - b) * d;
 function sdData() {
   const q = parseQ(UI.q), lvs = sdLvSel(), key = { SUMBER: m => m.src, CLUSTER: m => m.cl, 'JADWAL TAGIHAN': m => m.kj === 'BELUM TERJADWAL' ? m.kj : E.JADWAL[m.kj], 'TIM BATCH': m => m.tim, 'STATUS MITRA': m => m.st, 'NAMA UPLINE SALES': m => m.sales, 'ID UPLINE SALES': m => m.salesId, 'ID CICILAN': m => m.id };
   const act = FF.filter(([k]) => UI.ex[k] && UI.ex[k].size && key[k]);
@@ -2029,28 +2050,30 @@ function sdData() {
   const cnt = {}; for (const m of base) cnt[m.kj] = (cnt[m.kj] || 0) + 1;
   const jsel = SD.jd || new Set(SD_JD.map(x => x[0])), list = SD.jd ? base.filter(m => jsel.has(m.kj)) : base, g = new Map();
   for (const m of list) { let x = g.get(m.sales); if (!x) g.set(m.sales, x = { k: m.sales, n: 0, MS: 0, MSL: 0, LAIN: 0, sal: 0, j: {}, l: [] }); x.n++; x[/^MSL\b/i.test(m.lvl) ? 'MSL' : /^MS\b/i.test(m.lvl) ? 'MS' : 'LAIN']++; x.sal += m.saldo; x.j[m.kj] = (x.j[m.kj] || 0) + 1; x.l.push(m); }
-  return { list, cnt, jsel, lvs, groups: [...g.values()].sort((a, b) => b.n - a.n || a.k.localeCompare(b.k, 'id')) };
+  return { list, cnt, jsel, lvs, groups: [...g.values()].sort((a, b) => sdCmp(sdMainVal(a, SD.sm.k), sdMainVal(b, SD.sm.k), SD.sm.d) || b.n - a.n || a.k.localeCompare(b.k, 'id')) };
 }
 function salesMitraCard() {
   const { list, cnt, jsel, lvs, groups } = sdData(), nfx = v => v ? nf0.format(v) : '–', allLv = sdLevels();
   const rowsH = groups.map(x => {
     const open = SD.open.has(x.k);
-    const out = `<tr class="grp${open ? ' open' : ''}" data-act="sdtog" data-v="${esc(x.k)}"><td>${esc(x.k)}</td><td class="n">${nf0.format(x.n)}</td><td class="n">${nfx(x.MS)}</td><td class="n">${nfx(x.MSL)}</td><td class="n">${nfx(x.LAIN)}</td>${SD_JD.map(([k]) => `<td class="n">${nfx(x.j[k] || 0)}</td>`).join('')}<td class="n">${nfx(Math.round(x.sal))}</td></tr>`;
+    const out = `<tr class="grp${open ? ' open' : ''}" data-act="sdtog" data-v="${esc(x.k)}"><td>${esc(x.k)}</td><td class="n">${nf0.format(x.n)}</td><td class="n">${nfx(x.MS)}</td><td class="n">${nfx(x.MSL)}</td><td class="n">${nfx(x.LAIN)}</td>${SD_JD.map(([k]) => `<td class="n">${nfx(x.j[k] || 0)}</td>`).join('')}<td class="n">${nfx(Math.round(x.sal))}</td><td class="sdk" data-stop>${kGet(x.k) ? `<span class="kn">${esc(kGet(x.k))}</span>` : '<span class="muted">belum ada nomor</span>'}<button class="btn sm pri" type="button" data-act="sdwa" data-v="${esc(x.k)}" title="Kirim daftar mitra ke WhatsApp sales">WhatsApp</button><button class="btn sm" type="button" data-act="sdcopy" data-v="${esc(x.k)}" title="Salin daftar mitra">Salin</button><button class="btn sm ghost" type="button" data-act="sdnum" data-v="${esc(x.k)}" title="Isi / ubah nomor WhatsApp sales">${kGet(x.k) ? 'Ubah' : 'Isi'} nomor</button></td></tr>`;
     if (!open) return out;
     const by = new Map(); for (const m of x.l) { if (!by.has(m.kj)) by.set(m.kj, []); by.get(m.kj).push(m); }
     const inner = SD_JD.filter(([k]) => by.has(k)).map(([k, lb]) => {
-      const ms = by.get(k).slice().sort((a, b) => a.lvl.localeCompare(b.lvl) || a.name.localeCompare(b.name, 'id'));
+      const ms = by.get(k).slice().sort((a, b) => SD.si.k ? sdCmp(sdInVal(a, SD.si.k), sdInVal(b, SD.si.k), SD.si.d) || a.name.localeCompare(b.name, 'id') : a.lvl.localeCompare(b.lvl) || a.name.localeCompare(b.name, 'id'));
       return `<tr class="jg"><td colspan="6">${esc(lb)} · ${nf0.format(ms.length)} mitra</td></tr>` + ms.map(m => `<tr><td class="num">${esc(m.id)}</td><td class="wrapcell">${esc(m.name)}</td><td title="${esc(m.lvl)}">${esc(sdShort(m.lvl))}</td><td>${esc(m.cl)}</td><td>${esc(m.src)}</td><td class="n${m.saldo ? ' neg' : ''}">${m.saldo ? nf0.format(Math.round(m.saldo)) : '–'}</td></tr>`).join('');
     }).join('');
-    return out + `<tr class="sdsub"><td colspan="${6 + SD_JD.length}"><div class="tblwrap" style="max-height:420px"><table><thead><tr><th>ID MITRA</th><th>NAMA MITRA</th><th>LEVEL</th><th>CLUSTER</th><th>SUMBER</th><th class="n">SALDO PIUTANG</th></tr></thead><tbody>${inner}</tbody></table></div></td></tr>`;
+    const ih = (k, l, n) => `<th class="sortable${n ? ' n' : ''}" data-act="sdsi" data-v="${k}" aria-sort="${SD.si.k === k ? (SD.si.d > 0 ? 'ascending' : 'descending') : 'none'}">${l}${SD.si.k === k ? (SD.si.d > 0 ? ' ▲' : ' ▼') : ' <i class="sa">⇅</i>'}</th>`;
+    return out + `<tr class="sdsub"><td colspan="${7 + SD_JD.length}"><div class="tblwrap" style="max-height:420px"><table><thead><tr>${ih('id', 'ID MITRA')}${ih('name', 'NAMA MITRA')}${ih('lvl', 'LEVEL')}${ih('cl', 'CLUSTER')}${ih('src', 'SUMBER')}${ih('saldo', 'SALDO PIUTANG', 1)}</tr></thead><tbody>${inner}</tbody></table></div></td></tr>`;
   }).join('');
   const tot = { n: list.length, MS: 0, MSL: 0, LAIN: 0, sal: 0 }; for (const x of groups) { tot.MS += x.MS; tot.MSL += x.MSL; tot.LAIN += x.LAIN; tot.sal += x.sal; }
   const bt = (k, l, n, t) => `<button class="fbtn${n < t ? ' on' : ''}" type="button" data-dpop="${k}" data-opens-pop>${l}: <b>${n >= t ? 'Semua' : n === 0 ? 'Tidak ada' : `${nf0.format(n)} dari ${nf0.format(t)}`}</b></button>`;
+  const mh = (k, l, n, tt) => `<th class="sortable${n ? ' n' : ''}" data-act="sdsm" data-v="${esc(k)}"${tt ? ` title="${esc(tt)}"` : ''} aria-sort="${SD.sm.k === k ? (SD.sm.d > 0 ? 'ascending' : 'descending') : 'none'}">${esc(l)}${SD.sm.k === k ? (SD.sm.d > 0 ? ' ▲' : ' ▼') : ' <i class="sa">⇅</i>'}</th>`;
   return `<section class="card" style="margin-bottom:14px"><h2>Mitra per sales dan jadwal tagihan</h2>
-    <p class="cap">Dari DATABASE: semua level mitra di bawah tiap sales. Pilih level dan jadwal lewat ceklis (boleh lebih dari satu). Jadwal dibaca dari kode SN / SL / RB / SH di nama mitra. Klik nama sales untuk melihat ID dan nama mitranya per jadwal.</p>
+    <p class="cap">Dari DATABASE: semua level mitra di bawah tiap sales. Pilih level dan jadwal lewat ceklis (boleh lebih dari satu). Jadwal dibaca dari kode SN / SL / RB / SH di nama mitra. Klik nama sales untuk melihat ID dan nama mitranya per jadwal. Klik judul kolom untuk mengurutkan. Tombol WhatsApp mengirim daftar mitra ke nomor sales (isi nomornya sekali oleh admin).</p>
     <div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="l">Sales</div><div class="v">${nf0.format(groups.length)}</div></div><div class="kpi"><div class="l">Total mitra</div><div class="v">${nf0.format(tot.n)}</div></div><div class="kpi"><div class="l">Level MS</div><div class="v">${nf0.format(tot.MS)}</div><div class="d">masih cicilan</div></div><div class="kpi"><div class="l">Level MSL</div><div class="v">${nf0.format(tot.MSL)}</div><div class="d">lunas</div></div><div class="kpi"><div class="l">Level lainnya</div><div class="v">${nf0.format(tot.LAIN)}</div><div class="d">selain MS dan MSL</div></div><div class="kpi"><div class="l">Saldo piutang</div><div class="v">${fShort(tot.sal)}</div><div class="d">dari data AR</div></div></div>
     <div class="toolbar">${bt('sdlv', 'Level', allLv.filter(x => lvs.has(x[0])).length, allLv.length)}${bt('sdjd', 'Jadwal', SD_JD.filter(x => jsel.has(x[0])).length, SD_JD.length)}<button class="btn sm" type="button" data-act="sdopen">Buka semua</button><button class="btn sm" type="button" data-act="sdclose">Tutup semua</button></div>
-    <div class="tblwrap" style="max-height:640px"><table><thead><tr><th>Sales</th><th class="n">Total mitra</th><th class="n">MS</th><th class="n">MSL</th><th class="n">Lain</th>${SD_JD.map(([k, l]) => `<th class="n" title="${esc(l)}">${esc(k === 'BELUM TERJADWAL' ? 'Belum' : k)}</th>`).join('')}<th class="n">Saldo piutang</th></tr></thead><tbody>${rowsH || `<tr><td colspan="${6 + SD_JD.length}" class="muted">Tidak ada mitra yang cocok dengan pilihan.</td></tr>`}</tbody></table></div></section>`;
+    <div class="tblwrap" style="max-height:640px"><table><thead><tr>${mh('k', 'Sales')}${mh('n', 'Total mitra', 1)}${mh('MS', 'MS', 1)}${mh('MSL', 'MSL', 1)}${mh('LAIN', 'Lain', 1)}${SD_JD.map(([k, l]) => mh(k, k === 'BELUM TERJADWAL' ? 'Belum' : k, 1, l)).join('')}${mh('sal', 'Saldo piutang', 1)}<th>Kontak · bagikan</th></tr></thead><tbody>${rowsH || `<tr><td colspan="${7 + SD_JD.length}" class="muted">Tidak ada mitra yang cocok dengan pilihan.</td></tr>`}</tbody></table></div></section>`;
 }
 function openSdPop(btn, k) {
   if (k === 'sdlv') { const all = sdLevels(), sel = sdLvSel(); return openChecklist(btn, { key: 'sd:lv', title: 'Level', items: all.map(([l, n]) => [l, n, l]), excluded: new Set(all.map(x => x[0]).filter(l => !sel.has(l))), onChange: ex => { SD.lv = new Set(all.map(x => x[0]).filter(l => !ex.has(l))); SD.open = new Set(); render(); } }); }
@@ -4115,6 +4138,25 @@ function bind() {
       case 'gosales': UI.tab = 'sales'; UI.open = new Set([v]); savePrefs(); render(); scrollTo({ top: 0 }); break;
       case 'heat': UI.heat = v; render(); break;
       case 'sdtog': if (SD.open.has(v)) SD.open.delete(v); else SD.open.add(v); render(); break;
+      case 'sdsm': SD.sm = { k: v, d: SD.sm.k === v ? -SD.sm.d : (v === 'k' ? 1 : -1) }; render(); break;
+      case 'sdsi': SD.si = { k: v, d: SD.si.k === v ? -SD.si.d : (v === 'saldo' ? -1 : 1) }; render(); break;
+      case 'sdnum': {
+        if (CLD && CROLE !== 'admin') { toast('Hanya admin yang bisa mengisi nomor sales.'); break; }
+        const cur = kGet(v), nv = window.prompt(`Nomor WhatsApp ${v}\n(contoh: 0812xxxxxxx atau 62812xxxxxxx; kosongkan untuk menghapus)`, cur);
+        if (nv === null) break;
+        S.kontak = S.kontak || {}; const t = nv.trim();
+        if (t && waNum(t).length < 9) { toast('Nomor tidak valid.'); break; }
+        if (t) S.kontak[kKey(v)] = t; else delete S.kontak[kKey(v)];
+        persist(); toast(t ? 'Nomor disimpan.' : 'Nomor dihapus.'); render(); break;
+      }
+      case 'sdcopy': { const x = sdData().groups.find(g => g.k === v); if (x) copyText(sdMsg(x), 'Daftar mitra tersalin — tinggal tempel di WhatsApp.'); break; }
+      case 'sdwa': {
+        const x = sdData().groups.find(g => g.k === v); if (!x) break;
+        let t = sdMsg(x); const num = waNum(kGet(v));
+        if (t.length > 1800) { t = t.slice(0, t.lastIndexOf('\n', 1750)) + `\n… (daftar lengkap ada di dashboard, ${nf0.format(x.n)} mitra)`; toast('Daftar panjang, dipotong di WhatsApp. Pakai "Salin" untuk daftar lengkap.', 5000); }
+        window.open(`https://api.whatsapp.com/send?${num ? 'phone=' + num + '&' : ''}text=${encodeURIComponent(t)}`, '_blank', 'noopener');
+        break;
+      }
       case 'sdopen': SD.open = new Set(sdData().groups.map(x => x.k)); render(); break;
       case 'sdclose': SD.open = new Set(); render(); break;
       case 'tog': if (UI.open.has(v)) UI.open.delete(v); else UI.open.add(v); render(); break;
