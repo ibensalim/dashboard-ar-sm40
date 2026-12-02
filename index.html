@@ -1469,7 +1469,7 @@ const DEFAULT_EX = { LEVEL: ['MDP - DEPOSIT PLUS', 'H2H - X. H2H', 'KL - XIII. K
 const FF = [['SUMBER', 'Sumber', A.SUMBER], ['CLUSTER', 'Cluster', A.CLUSTER], ['LEVEL', 'Level', A.LEVEL], ['KATEGORI', 'Umur AR', A.KATEGORI], ['JADWAL TAGIHAN', 'Jadwal', A['JADWAL TAGIHAN']], ['TIM BATCH', 'Tim batch', A['TIM BATCH']], ['STATUS MITRA', 'Status', A['STATUS MITRA']], ['NAMA UPLINE SALES', 'Sales', A['NAMA UPLINE SALES']], ['ID UPLINE SALES', 'ID sales', A['ID UPLINE SALES'], A['NAMA UPLINE SALES']], ['ID CICILAN', 'Mitra (ID)', A['ID CICILAN'], A.NAMA], ['KETERANGAN', 'Keterangan', A.KETERANGAN]];
 const ID_FIELDS = new Set(['ID UPLINE SALES', 'ID CICILAN']);
 const fk = (k, v) => ID_FIELDS.has(k) ? vkey(v).toUpperCase() : k === 'LEVEL' ? String(vkey(v)).replace(/SOLISI/gi, 'SOLUSI') : vkey(v);   // LEVEL: ejaan SOLISI (MR1) disamakan dengan SOLUSI   // ID: huruf besar/kecil dianggap sama
-const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['pencapaian', 'Pencapaian'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['mut', 'Data mutasi'], ['db', 'Database']];
+const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['pencapaian', 'Pencapaian'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['mut', 'Data mutasi'], ['db', 'Database'], ['otomax', 'OtomaX']];
 const AR_TABS = new Set(['pencapaian', 'ringkasan', 'hist', 'cmp', 'cluster', 'sales', 'droping', 'ar', 'harian', 'lpcb', 'mut']);   // tab yang memakai bar filter
 const CBX = E.CB, MUX = E.MU;
 /* kolom filter per kumpulan data: kunci FF -> [kolom nilai, kolom label] */
@@ -1707,7 +1707,7 @@ function shell() {
 <main><div class="wrap" id="view"></div></main>
 </div></div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div><div id="tip"></div><div class="pop" id="pop" hidden></div><div class="pop menu" id="menu" hidden></div>`;
-  const TG = { ringkasan: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA' }, TI = { ringkasan: 'M3 12l9-8 9 8M5 10v10h14V10', harian: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', lpcb: 'M5 20V10M12 20V4M19 20v-7', pivot: 'M4 4h16v16H4zM4 10h16M10 4v16', pencapaian: 'M4 17l5-5 4 4 7-8M15 8h5v5', cmp: 'M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4', cluster: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sales: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6', droping: 'M12 4v12m0 0l-4-4m4 4l4-4M5 20h14', ar: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4', mut: 'M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3', db: 'M4 6c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3zM4 6v12c0 2 4 3 8 3s8-1 8-3V6M4 12c0 2 4 3 8 3s8-1 8-3' };
+  const TG = { ringkasan: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA', otomax: 'OTOMAX' }, TI = { ringkasan: 'M3 12l9-8 9 8M5 10v10h14V10', harian: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', lpcb: 'M5 20V10M12 20V4M19 20v-7', pivot: 'M4 4h16v16H4zM4 10h16M10 4v16', pencapaian: 'M4 17l5-5 4 4 7-8M15 8h5v5', cmp: 'M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4', cluster: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sales: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6', droping: 'M12 4v12m0 0l-4-4m4 4l4-4M5 20h14', ar: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4', mut: 'M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3', db: 'M4 6c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3zM4 6v12c0 2 4 3 8 3s8-1 8-3V6M4 12c0 2 4 3 8 3s8-1 8-3', otomax: 'M3 12h4l3-8 4 16 3-8h4' };
   $('#tabs').innerHTML = TABS.map(([k, l]) => (TG[k] ? `<div class="tgrp">${TG[k]}</div>` : '') + `<button class="tab" role="tab" type="button" data-tab="${k}" aria-selected="${UI.tab === k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${TI[k] || 'M5 12h14'}"/></svg><span>${l}</span></button>`).join('');
   document.body.classList.toggle('sideoff', lsGet('ar-sm40-side') === '0');
   { const sb = $('#sideBtn'); if (sb) sb.onclick = () => { const off = document.body.classList.toggle('sideoff'); lsSet('ar-sm40-side', off ? '0' : '1'); }; }
@@ -4153,6 +4153,8 @@ function bind() {
       case 'tsn': UI.ts.n = +v; savePrefs(); render(); break;
       case 'fcluster': { const all = R.opts.CLUSTER.map(o => o[0]); UI.ex.CLUSTER = new Set(all.filter(x => x !== v)); savePrefs(); render(); break; }
       case 'rktog': if (v === 'all') { UI.rkHide = !UI.rkHide; UI.rkClosed.clear(); } else if (UI.rkHide) { UI.rkHide = false; UI.rkClosed = new Set(['msl', 'ms'].filter(x => x !== v)); } else if (UI.rkClosed.has(v)) UI.rkClosed.delete(v); else UI.rkClosed.add(v); render(); break;
+      case 'oxdays': OX.days = +v; render(); break;
+      case 'oxreload': OX.d = null; OX.err = ''; render(); break;
       case 'pctog': if (UI.pcClosed.has(v)) UI.pcClosed.delete(v); else UI.pcClosed.add(v); render(); break;
       case 'gosales': UI.tab = 'sales'; UI.open = new Set([v]); savePrefs(); render(); scrollTo({ top: 0 }); break;
       case 'heat': UI.heat = v; render(); break;
@@ -4446,6 +4448,82 @@ async function boot() {
   }
   shell(); bind(); renderStatus(); render();
 }
+
+/* ---------- Tab OtomaX: ringkasan dari database OtomaX (disinkronkan server ke cloud tiap jam) ---------- */
+const OX = { d: null, busy: false, err: '', days: 30 };
+const oxObj = t => !t ? [] : t.rows.map(r => { const o = {}; t.cols.forEach((k, i) => { o[k] = r[i]; }); return o; });
+async function oxLoad() {
+  if (OX.busy) return;
+  if (!CLD) { OX.err = 'Data OtomaX hanya tersedia di versi online (setelah login).'; return; }
+  OX.busy = true; OX.err = '';
+  try {
+    const u8 = await cDownload('otomax.json.gz');
+    if (!u8) OX.err = 'Data OtomaX belum ada di cloud, atau akun ini belum diberi izin baca. Pastikan sinkron di server sudah berjalan.';
+    else {
+      const j = JSON.parse(await gunzipText(u8)), d = { meta: j.meta || {} };
+      for (const k of ['level', 'reseller', 'saldoHarian', 'trxHarian', 'trxLevel', 'mutasiHarian', 'depositHarian']) d[k] = oxObj(j[k]);
+      d.trxHarian.sort((a, b) => a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : 0);
+      OX.d = d;
+    }
+  } catch (e) { OX.err = e.message || 'Gagal memuat data OtomaX.'; }
+  OX.busy = false; if (UI.tab === 'otomax') render();
+}
+const oxD = s => { const p = String(s).split('-').map(Number); return { y: p[0], m: p[1], d: p[2] }; };
+const oxLab = s => { const x = oxD(s); return { t: String(x.d), y: `${MON[x.m - 1]} ${x.y}`, ys: x.d === 1, full: `${x.d} ${MON[x.m - 1]} ${x.y}` }; };
+const oxAdd = (s, n) => { const x = oxD(s), dt = new Date(Date.UTC(x.y, x.m - 1, x.d + n)); return `${dt.getUTCFullYear()}-${p2(dt.getUTCMonth() + 1)}-${p2(dt.getUTCDate())}`; };
+const oxDays = (end, n) => Array.from({ length: n }, (_, i) => oxAdd(end, i - n + 1));
+const OXC = [
+  { l: 'KODE', get: r => r.k }, { l: 'NAMA', get: r => r.n, w: 1 }, { l: 'LEVEL', get: r => lvN(r.lv) }, { l: 'KODE UPLINE', get: r => r.up },
+  { l: 'SALDO', get: r => N(r.s), f: 'm', n: 1 }, { l: 'TGL DAFTAR', get: r => r.td }, { l: 'AKTIVITAS TERAKHIR', get: r => r.ta },
+  { l: 'AKTIF', get: r => r.a ? 'Ya' : 'Tidak' }, { l: 'SUSPEND', get: r => r.sp ? 'Ya' : '' }];
+VIEWS.otomax = () => {
+  if (!OX.d) {
+    if (!OX.busy && !OX.err) oxLoad();
+    return `<div class="card empty">${OX.err ? `${esc(OX.err)}<div style="margin-top:10px"><button class="btn sm" type="button" data-act="oxreload">Coba lagi</button></div>` : 'Memuat data OtomaX…'}</div>`;
+  }
+  const d = OX.d, n = OX.days, made = String(d.meta.dibuat || ''), sum = a => a.reduce((x, y) => x + y, 0);
+  const tm = new Map(d.trxHarian.map(r => [r.tgl, r]));
+  if (!d.trxHarian.length) return '<div class="card empty">Data transaksi OtomaX kosong.</div>';
+  const last = d.trxHarian[d.trxHarian.length - 1].tgl, today = made.slice(0, 10), lastFull = last >= today ? oxAdd(last, -1) : last;
+  const ds = oxDays(last, n), lb = ds.map(oxLab), g = (k, day) => { const r = tm.get(day); return r ? N(r[k]) : 0; };
+  const df = ds.filter(x => x <= lastFull), nd = Math.max(1, df.length);
+  const omF = sum(df.map(x => g('omzet', x))), labF = sum(df.map(x => g('laba', x))), tF = sum(df.map(x => g('s20', x)));
+  const L = d.level, tj = sum(L.map(x => N(x.jml))), ta = sum(L.map(x => N(x.aktif))), tneg = sum(L.map(x => N(x.neg))), snegA = -sum(L.map(x => N(x.saldo_neg)));
+  const ms = L.find(x => lvN(x.lv) === 'MS'), from = ds[0];
+  const dep = d.depositHarian.filter(x => String(x.st).trim() === 'S' && x.tgl >= from), depSum = sum(dep.map(x => N(x.total))), depCnt = sum(dep.map(x => N(x.jml)));
+  const head = `<div class="card" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span class="muted">Data OtomaX per <b>${esc(made)}</b> · disinkronkan otomatis dari server${last >= today ? ' · hari ini belum lengkap' : ''}</span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${[7, 30, 60, 90].map(x => `<button class="btn sm${x === n ? ' pri' : ''}" type="button" data-act="oxdays" data-v="${x}">${x} hari</button>`).join('')}<button class="btn sm" type="button" data-act="oxreload">Muat ulang</button></span></div>`;
+  const kp = kgrid([
+    kcard('Transaksi sukses', nf0.format(g('s20', lastFull)), `${oxLab(lastFull).full} · omzet ${fShort(g('omzet', lastFull))}`),
+    kcard(`Omzet ${n} hari`, fShort(omF), `rata-rata ${fShort(omF / nd)} / hari`),
+    kcard('Selisih jual − beli', fShort(labF), `${pctS(labF, omF)} dari omzet`),
+    kcard('Rata-rata transaksi', nf0.format(Math.round(tF / nd)), 'sukses per hari'),
+    kcard('Mitra terdaftar', nf0.format(tj), `${nf0.format(ta)} aktif`),
+    kcard('Saldo minus (piutang)', fShort(snegA), `${nf0.format(tneg)} mitra bersaldo minus`, 'neg'),
+    kcard('Saldo level MS', ms ? fShort(-N(ms.saldo)) : '–', ms ? `${nf0.format(N(ms.jml))} mitra` : '', 'neg'),
+    kcard(`Deposit ${n} hari`, fShort(depSum), `${nf0.format(depCnt)} tiket status S`)]);
+  const c1 = dcard('Omzet dan selisih harga per hari', 'Transaksi berstatus sukses (20). Selisih = harga jual − harga beli. Arahkan kursor ke tanggal untuk melihat angkanya.', barChart(lb, [{ name: 'Omzet', c: '--a2', vals: ds.map(x => g('omzet', x)) }, { name: 'Selisih', c: '--a6', vals: ds.map(x => g('laba', x)) }], { label: 'Omzet dan selisih per hari' }));
+  const mm = new Map(); for (const r of d.trxHarian) { const k = r.tgl.slice(0, 7), x = mm.get(k) || { om: 0, lb: 0 }; x.om += N(r.omzet); x.lb += N(r.laba); mm.set(k, x); }
+  const mk = [...mm.keys()].sort().slice(-24), mlb = mk.map(k => ({ t: MON[+k.slice(5) - 1], y: k.slice(0, 4), full: `${MON[+k.slice(5) - 1]} ${k.slice(0, 4)}` }));
+  const c2 = dcard('Transaksi sukses per hari', '', barChart(lb, [{ name: 'Transaksi', c: '--a3', money: false, vals: ds.map(x => g('s20', x)) }], { w: 520, h: 250, label: 'Transaksi sukses per hari' }));
+  const c3 = dcard('Omzet per bulan', 'Bulan pertama dan bulan terakhir bisa belum penuh.', barChart(mlb, [{ name: 'Omzet', c: '--a2', vals: mk.map(k => mm.get(k).om) }, { name: 'Selisih', c: '--a6', vals: mk.map(k => mm.get(k).lb) }], { w: 520, h: 250, label: 'Omzet per bulan' }));
+  const sm = new Map(); for (const r of d.saldoHarian) { const x = sm.get(r.tgl) || { s: 0, n: 0 }; x.s += -N(r.saldo_neg); x.n += N(r.neg); sm.set(r.tgl, x); }
+  const sk = [...sm.keys()].sort(); const sEnd = sk[sk.length - 1], sds = sEnd ? sk.filter(k => k >= oxAdd(sEnd, -n + 1)) : [];
+  const c4 = dcard('Saldo minus per hari', 'Jumlah saldo yang minus di awal hari, semua level. Naik berarti piutang bertambah.', sds.length ? barChart(sds.map(oxLab), [{ name: 'Saldo minus', c: '--a6', vals: sds.map(k => sm.get(k).s) }], { w: 520, h: 250, label: 'Saldo minus per hari' }) : '<p class="muted">Belum ada data.</p>');
+  const c5 = dcard('Saldo minus per level', 'Level dengan saldo minus terbesar saat ini.', topBars(L.map(x => [lvN(x.lv), -N(x.saldo_neg), `${nf0.format(N(x.neg))} mitra`]), { c: '--a6' }));
+  const lr = L.map(x => [lvN(x.lv), N(x.jml), N(x.aktif), N(x.neg), -N(x.saldo_neg), N(x.saldo)]).sort((a, b) => b[1] - a[1]);
+  const lt = dcard('Mitra dan saldo per level', 'Dari tabel reseller OtomaX (mitra yang sudah dihapus tidak dihitung di daftar di bawah). Saldo minus = mitra yang masih berutang saldo.', lvTable(['LEVEL', 'MITRA', 'AKTIF', 'BERSALDO MINUS', 'TOTAL SALDO MINUS (Rp)', 'TOTAL SALDO (Rp)'], lr, [v => nf0.format(v), v => nf0.format(v), v => nf0.format(v), v => v ? nf0.format(Math.round(v)) : '–', v => nf0.format(Math.round(v))]));
+  const lm = new Map(); for (const r of d.trxLevel) { if (r.tgl < from) continue; const k = lvN(r.lv), x = lm.get(k) || [0, 0]; x[0] += N(r.omzet); x[1] += N(r.s20); lm.set(k, x); }
+  const c6 = dcard(`Omzet per level (${n} hari)`, '', topBars([...lm.entries()].map(([k, x]) => [k, x[0], `${nf0.format(x[1])} transaksi`]), { c: '--a2' }));
+  const jm = new Map(); for (const r of d.mutasiHarian) { if (r.tgl < from) continue; const k = String(r.jn), x = jm.get(k) || [0, 0]; x[0] += N(r.jml); x[1] += N(r.total); jm.set(k, x); }
+  const jr = [...jm.entries()].sort((a, b) => b[1][0] - a[1][0]);
+  const c7 = dcard(`Mutasi saldo per jenis (${n} hari)`, 'Kode jenis mengikuti OtomaX. Jenis T paling banyak.', jr.length ? `<div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>JENIS</th><th class="n">JUMLAH MUTASI</th><th class="n">TOTAL (Rp)</th></tr></thead><tbody>${jr.map(([k, x]) => `<tr><td>${esc(k)}</td><td class="n">${nf0.format(x[0])}</td><td class="n${x[1] < 0 ? ' neg' : ''}">${nf0.format(Math.round(x[1]))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Belum ada data.</p>');
+  const dm = new Map(dep.map(x => [x.tgl, x])), dsd = ds.map(x => N((dm.get(x) || {}).total));
+  const c8 = dcard('Deposit per hari', 'Tiket deposit berstatus S.', barChart(lb, [{ name: 'Deposit', c: '--a1', vals: dsd }], { w: 520, h: 250, label: 'Deposit per hari' }));
+  const neg = d.reseller.filter(r => N(r.s) < 0);
+  if (!UI.sort.oxneg) UI.sort.oxneg = { c: 4, d: 1 };
+  const tb = `<section class="card"><h2>Mitra bersaldo minus</h2><p class="cap">${nf0.format(neg.length)} mitra. Urut dari saldo paling minus. Klik ▾ di judul kolom untuk memfilter (misalnya per level atau upline).</p>${table('oxneg', OXC, neg, { title: 'Mitra bersaldo minus' })}</section>`;
+  return `${head}${kp}<div style="margin-bottom:14px">${c1}</div>${g2(c2, c3)}${g2(c4, c5)}<div style="margin-bottom:14px">${lt}</div>${g2(c6, c8)}<div style="margin-bottom:14px">${c7}</div>${tb}`;
+};
 boot();
 /* tarik-lepas judul kolom */
 (() => {
