@@ -4159,6 +4159,7 @@ function bind() {
       case 'oxcustom': { const f = (document.getElementById('oxf') || {}).value, t = (document.getElementById('oxt') || {}).value; if (!f || !t) { toast('Isi tanggal dari dan sampai.'); break; } OX.per = f <= t ? { t: 'c', f, to: t } : { t: 'c', f: t, to: f }; render(); break; }
       case 'oxapply': oxApply(); break;
       case 'oxauto': { const on = lsGet('ar-sm40-oxauto') === '1'; lsSet('ar-sm40-oxauto', on ? '0' : '1'); if (!on) { OX.d ? oxApply(true) : oxLoad(); } render(); break; }
+      case 'oxsrc': if (OX.src !== v) { OX.src = v; OX.d = null; OX.err = ''; OX.kon = null; OX.konErr = ''; OX.chk = null; OX.act = null; OX.sync = null; render(); } break;
       case 'oxsync': oxSync(); break;
       case 'oxreload': OX.d = null; OX.err = ''; OX.kon = null; OX.konErr = ''; render(); break;
       case 'pctog': if (UI.pcClosed.has(v)) UI.pcClosed.delete(v); else UI.pcClosed.add(v); render(); break;
@@ -4456,15 +4457,16 @@ async function boot() {
 }
 
 /* ---------- Tab OtomaX: ringkasan dari database OtomaX (disinkronkan server ke cloud tiap jam) ---------- */
-const OX = { d: null, busy: false, err: '', per: { t: 'n', n: 30 }, f: { q: '', lv: '', up: '', tp: '' } };
+const oxF = (b, e) => b + (OX.src === 'mr2' ? '_mr2' : '') + e;
+const OX = { src: 'mr1', d: null, busy: false, err: '', per: { t: 'n', n: 30 }, f: { q: '', lv: '', up: '', tp: '' } };
 const oxObj = t => !t ? [] : t.rows.map(r => { const o = {}; t.cols.forEach((k, i) => { o[k] = r[i]; }); return o; });
 async function oxLoad() {
   if (OX.busy) return;
   if (!CLD) { OX.err = 'Data OtomaX hanya tersedia di versi online (setelah login).'; return; }
   OX.busy = true; OX.err = '';
   try {
-    const u8 = await cDownload('otomax.json.gz');
-    if (!u8) OX.err = 'Data OtomaX belum ada di cloud, atau akun ini belum diberi izin baca. Pastikan sinkron di server sudah berjalan.';
+    const u8 = await cDownload(oxF('otomax', '.json.gz'));
+    if (!u8) OX.err = (OX.src === 'mr2' ? 'Data OtomaX MR2 belum ada di cloud. Pasang sinkron di server MR2 dulu (jalankan otomax_sync.ps1 dengan -Label mr2).' : 'Data OtomaX belum ada di cloud, atau akun ini belum diberi izin baca. Pastikan sinkron di server sudah berjalan.');
     else {
       const j = JSON.parse(await gunzipText(u8)), d = { meta: j.meta || {} };
       for (const k of ['level', 'reseller', 'saldoHarian', 'trxHarian', 'trxLevel', 'mutasiHarian', 'depositHarian']) d[k] = oxObj(j[k]);
@@ -4481,21 +4483,22 @@ const oxAdd = (s, n) => { const x = oxD(s), dt = new Date(Date.UTC(x.y, x.m - 1,
 async function oxSync() {
   if (OX.sync && OX.sync.on) return;
   const prev = OX.d ? String(OX.d.meta.dibuat || '') : '';
-  try { await cUpload('otomax_req.json', new TextEncoder().encode(JSON.stringify({ t: Date.now() }))); } catch (e) { toast(e.message || 'Gagal mengirim permintaan sinkron.'); return; }
+  try { await cUpload(oxF('otomax_req', '.json'), new TextEncoder().encode(JSON.stringify({ t: Date.now() }))); } catch (e) { toast(e.message || 'Gagal mengirim permintaan sinkron.'); return; }
   OX.sync = { on: true, t0: Date.now() }; render(); toast('Permintaan sinkron terkirim ke server. Biasanya selesai dalam 1–3 menit, halaman diperbarui otomatis.', 7000);
   const tick = async () => {
     if (!OX.sync || !OX.sync.on) return;
-    try { const u8 = await cDownload('otomax.json.gz'); if (u8) { const j = JSON.parse(await gunzipText(u8)); if (String((j.meta || {}).dibuat || '') !== prev) { OX.sync = { on: false }; OX.d = null; OX.err = ''; if (UI.tab === 'otomax') render(); toast('Sinkron selesai. Data OtomaX sudah yang terbaru.', 6000); return; } } } catch (e) { /* coba lagi */ }
+    try { const u8 = await cDownload(oxF('otomax', '.json.gz')); if (u8) { const j = JSON.parse(await gunzipText(u8)); if (String((j.meta || {}).dibuat || '') !== prev) { OX.sync = { on: false }; OX.d = null; OX.err = ''; if (UI.tab === 'otomax') render(); toast('Sinkron selesai. Data OtomaX sudah yang terbaru.', 6000); return; } } } catch (e) { /* coba lagi */ }
     if (Date.now() - OX.sync.t0 > 6 * 60000) { OX.sync = { on: false }; if (UI.tab === 'otomax') render(); toast('Server belum merespons dalam 6 menit. Pastikan tugas "OtomaX Watch" aktif di server.', 9000); return; }
     setTimeout(tick, 12000);
   };
   setTimeout(tick, 6000);
 }
+const oxSrcBtn = () => `<span style="display:inline-flex;gap:6px">${[['mr1', 'MR1'], ['mr2', 'MR2']].map(([k, l]) => `<button class="btn sm${OX.src === k ? ' pri' : ''}" type="button" data-act="oxsrc" data-v="${k}">${l}</button>`).join('')}</span>`;
 async function oxKontakLoad() {
   if (!(CLD && CROLE === 'admin') || OX.konBusy || OX.kon || OX.konErr) return;
   OX.konBusy = true;
   try {
-    const r = await cFetch('/storage/v1/object/authenticated/kontak/otomax_kontak.json.gz');
+    const r = await cFetch('/storage/v1/object/authenticated/kontak/' + oxF('otomax_kontak', '.json.gz'));
     if (r.status === 404 || r.status === 400) OX.konErr = 'Data kontak belum ada. Jalankan otomax_kontak.ps1 -Upload di server.';
     else if (r.status === 403 || r.status === 401) OX.konErr = 'Akun ini tidak punya izin membaca kontak.';
     else if (!r.ok) OX.konErr = 'Gagal memuat kontak (' + r.status + ').';
@@ -4631,7 +4634,7 @@ function oxAutoStart() {
 VIEWS.otomax = () => {
   if (!OX.d) {
     if (!OX.busy && !OX.err) oxLoad();
-    return `<div class="card empty">${OX.err ? `${esc(OX.err)}<div style="margin-top:10px"><button class="btn sm" type="button" data-act="oxreload">Coba lagi</button></div>` : 'Memuat data OtomaX…'}</div>`;
+    return `<div class="card" style="margin-bottom:14px">${oxSrcBtn()}</div><div class="card empty">${OX.err ? `${esc(OX.err)}<div style="margin-top:10px"><button class="btn sm" type="button" data-act="oxreload">Coba lagi</button></div>` : 'Memuat data OtomaX…'}</div>`;
   }
   const d = OX.d, made = String(d.meta.dibuat || ''), sum = a => a.reduce((x, y) => x + y, 0);
   const tm = new Map(d.trxHarian.map(r => [r.tgl, r]));
@@ -4648,7 +4651,7 @@ VIEWS.otomax = () => {
   const L = d.level, tj = sum(L.map(x => N(x.jml))), ta = sum(L.map(x => N(x.aktif))), tsp = sum(L.map(x => N(x.susp))), tneg = sum(L.map(x => N(x.neg))), snegA = -sum(L.map(x => N(x.saldo_neg)));
   const ms = L.find(x => lvN(x.lv) === 'MS'), from = ds[0], to = ds[ds.length - 1];
   const dep = d.depositHarian.filter(x => String(x.st).trim() === 'S' && x.tgl >= from && x.tgl <= to), depSum = sum(dep.map(x => N(x.total))), depCnt = sum(dep.map(x => N(x.jml)));
-  const head = `<div class="card" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span class="muted">Data OtomaX per <b>${esc(made)}</b> · disinkronkan otomatis dari server${last >= today ? ' · hari ini belum lengkap' : ''} · <b>periode ${esc(oxLab(pf).full)}${pf === pt ? '' : ' – ' + esc(oxLab(pt).full)}</b> (${n} hari)</span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${[['today', 'Hari ini'], ['yday', 'Kemarin'], [2, '2 hari'], [3, '3 hari'], [7, '7 hari'], [30, '30 hari'], [60, '60 hari'], [90, '90 hari']].map(([x, l]) => `<button class="btn sm${(P.t === 'n' && P.n === x) || P.t === x ? ' pri' : ''}" type="button" data-act="oxper" data-v="${x}">${l}</button>`).join('')}<span style="display:inline-flex;gap:4px;align-items:center"><input id="oxf" type="date" value="${P.t === 'c' ? P.f : pf}" aria-label="Dari tanggal"> – <input id="oxt" type="date" value="${P.t === 'c' ? P.to : pt}" aria-label="Sampai tanggal"><button class="btn sm${P.t === 'c' ? ' pri' : ''}" type="button" data-act="oxcustom">Terapkan</button></span><button class="btn sm" type="button" data-act="oxreload">Muat ulang</button>${CLD && CROLE === 'admin' ? `<button class="btn sm pri" type="button" data-act="oxsync"${OX.sync && OX.sync.on ? ' disabled' : ''}>${OX.sync && OX.sync.on ? 'Menyinkronkan…' : 'Sinkronkan sekarang'}</button>` : ''}</span></div>`;
+  const head = `<div class="card" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span class="muted">${oxSrcBtn()} Data OtomaX ${OX.src === 'mr2' ? 'MR2' : 'MR1'} per <b>${esc(made)}</b> · disinkronkan otomatis dari server${last >= today ? ' · hari ini belum lengkap' : ''} · <b>periode ${esc(oxLab(pf).full)}${pf === pt ? '' : ' – ' + esc(oxLab(pt).full)}</b> (${n} hari)</span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${[['today', 'Hari ini'], ['yday', 'Kemarin'], [2, '2 hari'], [3, '3 hari'], [7, '7 hari'], [30, '30 hari'], [60, '60 hari'], [90, '90 hari']].map(([x, l]) => `<button class="btn sm${(P.t === 'n' && P.n === x) || P.t === x ? ' pri' : ''}" type="button" data-act="oxper" data-v="${x}">${l}</button>`).join('')}<span style="display:inline-flex;gap:4px;align-items:center"><input id="oxf" type="date" value="${P.t === 'c' ? P.f : pf}" aria-label="Dari tanggal"> – <input id="oxt" type="date" value="${P.t === 'c' ? P.to : pt}" aria-label="Sampai tanggal"><button class="btn sm${P.t === 'c' ? ' pri' : ''}" type="button" data-act="oxcustom">Terapkan</button></span><button class="btn sm" type="button" data-act="oxreload">Muat ulang</button>${CLD && CROLE === 'admin' ? `<button class="btn sm pri" type="button" data-act="oxsync"${OX.sync && OX.sync.on ? ' disabled' : ''}>${OX.sync && OX.sync.on ? 'Menyinkronkan…' : 'Sinkronkan sekarang'}</button>` : ''}</span></div>`;
   const act = oxActive(from, to), pos = d.reseller.filter(r => N(r.s) > 0), posSum = pos.reduce((a, r) => a + N(r.s), 0);
   const kp = kgrid([
     kcard('Transaksi sukses', nf0.format(tF), `${plab} · omzet ${fShort(omF)} · ${act == null ? 'jumlah mitra: jalankan sinkron terbaru' : `dari ${nf0.format(act)} mitra yang bertransaksi`}${incl && pt >= today ? ' · hari ini belum lengkap' : ''}`),
@@ -4688,7 +4691,8 @@ VIEWS.otomax = () => {
     c7 = dcard(`Transaksi per jalur (${plab})`, 'Hanya transaksi sukses. Jalur dibaca dari pengirim pesan: awalan "an" = Aplikasi, awalan "62" = WhatsApp. Satu mitra bisa memakai dua jalur, jadi jumlah mitra per jalur bisa lebih besar dari total. Selisih = omzet − HPP.', agg.size ? `<div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>JALUR</th><th class="n">MITRA</th><th class="n">TRANSAKSI</th><th class="n">% TRANSAKSI</th><th class="n">HPP (Rp)</th><th class="n">OMZET (Rp)</th><th class="n">LABA (Rp)</th></tr></thead><tbody>${rows}${tot}</tbody></table></div>` : '<p class="muted">Tidak ada transaksi di periode ini.</p>');
   }
   const dm = new Map(dep.map(x => [x.tgl, x])), dsd = ds.map(x => N((dm.get(x) || {}).total));
-  const c8 = dcard(`Deposit per hari (${plab})`, 'Tiket deposit berstatus S.', barChart(lb, [{ name: 'Deposit', c: '--a1', vals: dsd }], { w: 520, h: 250, label: 'Deposit per hari' }));
+  const dAll = d.depositHarian.filter(x => String(x.st).trim() === 'S').map(x => x.tgl).sort(), dFirst = dAll[0];
+  const c8 = dcard(`Deposit per hari (${plab})`, `Tiket deposit berstatus S${dFirst ? `. Data tiket deposit di OtomaX tersedia sejak ${oxLab(dFirst).full}` : ''}.`, dsd.some(v => v > 0) ? barChart(lb, [{ name: 'Deposit', c: '--a1', vals: dsd }], { w: 520, h: 250, label: 'Deposit per hari' }) : '<p class="muted">Tidak ada tiket deposit pada periode ini.</p>');
   const negAll = d.reseller.filter(r => N(r.s) < 0), F = OX.f, fq = F.q.toUpperCase(), fu = F.up.toUpperCase(), isMR = u => /^MR\d/i.test(String(u || '').trim());
   const neg = negAll.filter(r => (!fq || (String(r.k) + ' ' + String(r.n)).toUpperCase().includes(fq)) && (!F.lv || lvN(r.lv) === F.lv) && (!fu || String(r.up || '').toUpperCase().includes(fu)) && (F.tp !== 'cl' || (r.up && !isMR(r.up))) && (F.tp !== 'mt' || isMR(r.up)));
   const lvs = [...new Set(negAll.map(r => lvN(r.lv)))].sort(), ucnt = new Map(); for (const r of negAll) { const u = String(r.up || '').trim(); if (u) ucnt.set(u, (ucnt.get(u) || 0) + 1); }
