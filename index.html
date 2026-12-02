@@ -563,6 +563,7 @@ td.sdk .btn{margin-left:4px}
 .sdmain td:first-child,.sdmain th:first-child{position:sticky;left:0;z-index:1;background:var(--panel)}
 .sdmain tr.grp td:first-child{background:var(--hi)}
 .sdmain th:first-child{z-index:3}
+.side .brand h1.brandt{font-size:14px;line-height:1.25;letter-spacing:.05em;margin:0}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -1685,7 +1686,7 @@ function shell() {
   $('#app').innerHTML = `
 <div class="layout">
 <aside class="side" id="side">
-  <div class="brand"><img class="logo" src="${LOGO_ICON}" alt="Logo Rumah Scale-Up Indonesia" width="44" height="50"><div class="bt"><div class="org">RUMAH SCALE-UP</div><h1>DASHBOARD AR</h1><div class="sub">SM40 · Penagihan</div></div></div>
+  <div class="brand"><img class="logo" src="${LOGO_ICON}" alt="Logo Rumah Scale-Up Indonesia" width="44" height="50"><div class="bt"><h1 class="brandt">DASHBOARD RUMAH SCALE UP INDONESIA</h1><div class="sub">SM40 · Penagihan</div></div></div>
   <button class="sidetog" id="sideTog" type="button" aria-label="Buka/tutup menu" aria-expanded="false">☰ Menu</button>
   <nav class="tabs" role="tablist" id="tabs"></nav>
 </aside>
@@ -1742,7 +1743,7 @@ function render() {
   const v = $('#view');
   document.body.classList.toggle('noscroll', (UI.tab === 'pivot' && !!UI.pv.full) || !!UI.fs);
   renderStatus();
-  const banner = R.hist ? `<div class="histbar"><span>Menampilkan <b>data riwayat per ${fLong(R.refSerial)}</b> — hanya baca.${R.virt ? ` Direkonstruksi dari DATA MUTASI: saldo pasti sesuai sisa saldo${R.est ? `, umur ${nf0.format(R.est)} akun perkiraan (aktivitas terakhirnya sebelum data mutasi)` : ''}.` : ''}${UI.tab === 'trx' || UI.tab === 'db' ? ' Data TRX & Database selalu versi terkini.' : ''}${UI.tab === 'harian' || UI.tab === 'lpcb' || UI.tab === 'mut' ? ' Laporan harian, LP-CB & mutasi tidak terpengaruh pilihan tanggal ini.' : ''}</span><button class="btn sm pri" type="button" data-act="asof-now">Kembali ke data terkini</button></div>` : '';
+  const banner = R.hist ? `<div class="histbar"><span>Menampilkan <b>data riwayat per ${fLong(R.refSerial)}</b> — hanya baca.${R.virt ? ` Direkonstruksi dari DATA MUTASI: saldo pasti sesuai sisa saldo${R.est ? `, umur ${nf0.format(R.est)} akun perkiraan (aktivitas terakhirnya sebelum data mutasi)` : ''}.` : ''}${UI.tab === 'trx' || UI.tab === 'db' ? ' Data TRX & Database selalu versi terkini.' : ''}${UI.tab === 'harian' || UI.tab === 'lpcb' || UI.tab === 'mut' ? ' Laporan harian, LP-CB & mutasi berakhir di tanggal ini.' : ''}</span><button class="btn sm pri" type="button" data-act="asof-now">Kembali ke data terkini</button></div>` : '';
   try { v.innerHTML = banner + VIEWS[UI.tab](); if (UI.tab === 'hist') showStoreInfo(); } catch (e) { console.error(e); v.innerHTML = `<div class="card empty">Terjadi kesalahan saat menampilkan: ${esc(e.message)}</div>`; }
 }
 
@@ -3008,6 +3009,7 @@ async function deleteSnapshot(key) {
   TREND.sig = null; persist();
 }
 async function viewAsOf(key) {
+  UI.hr.from = null; UI.hr.to = null;
   if (!key) { R = RCUR; UI.asof = ''; computeOpts(); render(); return; }
   try {
     const rows = await loadSnapshot(key), h = histOf(key);
@@ -3361,16 +3363,18 @@ const dd2 = d => { const x = sDate(d); return `${p2(x.getUTCDate())}/${p2(x.getU
 const dayKey = d => { const x = sDate(d); return `${p2(x.getUTCDate())}${p2(x.getUTCMonth() + 1)}`; };
 const isoOf = d => { const x = sDate(d); return `${x.getUTCFullYear()}-${p2(x.getUTCMonth() + 1)}-${p2(x.getUTCDate())}`; };
 const serOfIso = v => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(v || ''); return m ? E.ymdToSerial(+m[1], +m[2], +m[3]) : null; };
+/* akhir periode laporan = tanggal yang dipilih di "Data per" (tidak melewati data mutasi yang ada) */
+function hrEnd() { const cov = RCUR.cov; if (!cov) return null; const v = viewRef(); return isNum(v) ? Math.min(cov[1], Math.max(cov[0], Math.floor(v))) : cov[1]; }
 function hrRange() {
   const cov = RCUR.cov; if (!cov) return null;
-  let to = UI.hr.to === null ? cov[1] : Math.min(Math.max(UI.hr.to, cov[0]), cov[1]);
+  let to = UI.hr.to === null ? hrEnd() : Math.min(Math.max(UI.hr.to, cov[0]), cov[1]);
   let from = UI.hr.from === null ? Math.max(cov[0], to - 6) : Math.min(Math.max(UI.hr.from, cov[0]), cov[1]);
   if (from > to) { const t = from; from = to; to = t; }
   return [from, to];
 }
 function hrPreset(v) {
   const cov = RCUR.cov; if (!cov) return;
-  const b = cov[1], d = sDate(b);
+  const b = hrEnd(), d = sDate(b);
   if (v === 'last') { UI.hr.from = b; UI.hr.to = b; }
   else if (v === 'all') { UI.hr.from = cov[0]; UI.hr.to = b; }
   else if (v === 'mtd') { UI.hr.from = E.ymdToSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); UI.hr.to = b; }
@@ -3378,9 +3382,9 @@ function hrPreset(v) {
   else { UI.hr.from = b - (+v - 1); UI.hr.to = b; }
 }
 function hrCtl(withPreset) {
-  const rg = hrRange(), cov = RCUR.cov;
+  const rg = hrRange(), cov = RCUR.cov, en = hrEnd();
   const span = rg[1] - rg[0] + 1, ps = [['last', 'Hari terakhir'], ['7', '7 hari'], ['14', '14 hari'], ['30', '30 hari'], ['mtd', 'Bulan ini'], ['pm', 'Bulan lalu'], ['all', 'Semua']];
-  const on = k => k === 'last' ? span === 1 && rg[1] === cov[1] : k === 'all' ? rg[0] === cov[0] && rg[1] === cov[1] : /^\d+$/.test(k) ? span === +k && rg[1] === cov[1] : false;
+  const on = k => k === 'last' ? span === 1 && rg[1] === en : k === 'all' ? rg[0] === cov[0] && rg[1] === en : /^\d+$/.test(k) ? span === +k && rg[1] === en : false;
   return `<div class="hrctl"><span class="muted">Periode:</span><div class="chips">${ps.map(([k, l]) => `<button class="chip" type="button" data-act="hrp" data-v="${k}" aria-pressed="${on(k)}">${l}</button>`).join('')}</div>
     <label>Dari <input type="date" data-hr="from" value="${isoOf(rg[0])}" min="${isoOf(cov[0])}" max="${isoOf(cov[1])}"></label><label>s/d <input type="date" data-hr="to" value="${isoOf(rg[1])}" min="${isoOf(cov[0])}" max="${isoOf(cov[1])}"></label>
     <span class="muted">${nf0.format(span)} hari · data mutasi tersedia ${fLong(cov[0])} – ${fLong(cov[1])}</span>${withPreset || ''}</div>`;
@@ -3514,16 +3518,15 @@ VIEWS.harian = () => {
   const chipsG = HG.map(([k, l]) => `<button class="chip" type="button" data-act="hrg" data-v="${esc(k)}" aria-pressed="${gk === k}">${l}</button>`).join('');
   const one = rg[0] === rg[1];
   const nd = Math.max(1, days.length), per = one ? '' : `${fLong(rg[0])} – ${fLong(rg[1])} · ${nf0.format(nd)} hari`;
-  const pK = one ? '' : `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan periode</h2><p class="cap">${per}. Mengikuti filter di bar atas dan pilihan periode di bawah.</p></div></div>${kgrid([
+  const pK = one ? '' : `<div style="margin:6px 0 10px"><div class="cardhead"><div><h2>Ringkasan periode</h2><p class="cap">${per}. Mengikuti filter di bar atas.</p></div></div>${kgrid([
     kcard('Omset', fShort(tot.omset), `${nf0.format(tot.trx)} transaksi · laba akrual ${fShort(tot.laba)}`),
     kcard('Uang masuk', fShort(tot.mut), `dari ${nf0.format(akunPer)} akun`),
     kcard('CB', fShort(tot.cb), `DP ${fShort(tot.dp)} · final ${fShort(tot.fin)}`),
     kcard('Rata-rata omset / hari', fShort(tot.omset / nd), `${nf0.format(tot.trx / nd)} transaksi / hari`),
-    kcard('Rata-rata CB / hari', fShort(tot.cb / nd), `uang masuk ${fShort(tot.mut / nd)} / hari`)])}</section>`;
+    kcard('Rata-rata CB / hari', fShort(tot.cb / nd), `uang masuk ${fShort(tot.mut / nd)} / hari`)])}</div>`;
   return `<h2 class="headline">Laporan harian — ${fLong(last)}</h2>
-  <p class="cap" style="margin:-6px 0 12px">Omset dari DATA TRX · uang masuk & CB dari DATA MUTASI. Angka kartu hari terakhir di bawah = ${fLong(last)}.</p>
-  ${pK}
-  <section class="card">${hrCtl()}${kpis}
+  <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Laporan hari ${fLong(last)}</h2><p class="cap">Omset dari DATA TRX · uang masuk & CB dari DATA MUTASI${tp ? ' · panah = selisih dibanding ' + fLong(prev) : ''}.</p></div></div>${kpis}</section>
+  <section class="card">${hrCtl()}${pK}
     <div class="cardhead" style="margin-top:4px"><h2>${cm === 'oc' ? 'Omset vs CB' : esc(HM[cm].l)} per ${({ d: 'hari', w: 'pekan', m: 'bulan', y: 'tahun' })[gGr()]}</h2><div class="chips">${chipsC}</div></div>
     ${days.length > 1 ? (() => { const bz = bucketize(days, by); return cm === 'oc' ? dayBars2(bz.days, bz.by, 'omset', 'cb') : dayBars(bz.days, bz.by, cm); })() : '<p class="note">Pilih periode lebih dari 1 hari untuk melihat grafik.</p>'}</section>
   <section class="card"><div class="cardhead"><div><h2>${esc(M.l)} per ${esc(((HG.find(x => x[0] === gk) || [])[1] || gk).toLowerCase())} × tanggal</h2><p class="cap">Kolom = ${({d:'tanggal',w:'pekan',m:'bulan',y:'tahun'})[UI.hr.gr||'d']}, TOTAL = jumlah periode${M.distinct ? ' (akun unik)' : ''}. Klik judul kolom untuk mengurutkan; ▾ untuk filter seperti Excel.</p></div></div>
