@@ -2223,7 +2223,7 @@ VIEWS.cluster = () => {
   list.push(`<tr class="tot"><td>Grand Total</td><td></td><td class="n">${nf0.format(rows.length)}</td><td class="n">${nf0.format(E.sumBy(rows, A.SALDO))}</td></tr>`);
   return `<h2 class="headline">Rekap cluster × umur AR</h2><p class="sub">Jumlah akun dan saldo per cluster dan kategori umur, per ${fLong(ref)}. Warna sel makin pekat = ${UI.heat === 'saldo' ? 'saldo' : 'jumlah akun'} makin besar.</p>
   <section class="card fsbox${fsCls('cmx')}"><div class="cardhead"><div class="chips"><button class="chip" type="button" data-act="heat" data-v="saldo" aria-pressed="${UI.heat === 'saldo'}">Warna menurut saldo</button><button class="chip" type="button" data-act="heat" data-v="n" aria-pressed="${UI.heat !== 'saldo'}">Warna menurut jumlah akun</button></div>
-  <span class="tbr"><button class="btn sm" type="button" data-act="gocmp" data-v="w" data-dim="CLUSTER">Bandingkan pekan ini vs pekan lalu →</button><button class="btn sm" type="button" data-act="wa-cluster">Salin untuk WhatsApp</button>${fsBtn('cmx')}</span></div>${matrix}</section>
+  <span class="tbr"><button class="btn sm" type="button" data-act="gocmp" data-v="w" data-dim="CLUSTER">Bandingkan pekan ini vs pekan lalu →</button><button class="btn sm" type="button" data-act="wa-cluster">Salin untuk WhatsApp</button><button class="btn sm pri" type="button" data-act="wa-cluster-web">Kirim ke WhatsApp Web</button>${fsBtn('cmx')}</span></div>${matrix}</section>
   <section class="card fsbox${fsCls('cpv')}"><div class="cardhead"><h2>Format pivot (seperti sheet "SS KE GRUP LAPORAN (3)")</h2>${fsBtn('cpv')}</div><p class="cap">Count of ID CICILAN dan Sum of SALDO, tanda minus sama seperti di Excel.</p>
   <div class="tblwrap" style="max-height:none"><table><thead><tr><th>CLUSTER</th><th>KATEGORI</th><th class="n">Count of ID CICILAN</th><th class="n">Sum of SALDO</th></tr></thead><tbody>${list.join('')}</tbody></table></div></section>`;
 };
@@ -2250,7 +2250,7 @@ VIEWS.sales = () => {
   const t = totals(rows);
   out.push(`<tr class="tot"><td colspan="3">Grand Total (${nf0.format(groups.length)} sales)</td><td class="n">${nf0.format(t.n)}</td><td class="n">${nf0.format(t.tum)}</td><td class="n">${nf0.format(Math.round(t.sel))}</td><td class="n">${nf0.format(t.saldo)}</td><td class="n">${pct(t.g60, t.saldo)}%</td></tr>`);
   return `${salesDash(rows, groups)}<p class="sub">Seperti sheet "SS KE GRUP LAPORAN": per NAMA UPLINE SALES → kategori umur → akun. Per ${fLong(ref)}. Klik baris sales untuk membuka rinciannya; tip: filter <b>Umur AR</b> untuk menyembunyikan 0–7 hari.</p>
-  <section class="card fsbox${fsCls('sales')}"><div class="toolbar">${UI.fs === 'sales' ? '<b class="fstitle">Rekap AR per sales</b>' : ''}<button class="btn sm" type="button" data-act="openall">Buka semua</button><button class="btn sm" type="button" data-act="closeall">Tutup semua</button><button class="btn sm" type="button" data-act="wa-sales">Salin yang terbuka untuk WhatsApp</button><span class="tbr">${fsBtn('sales')}</span></div>
+  <section class="card fsbox${fsCls('sales')}"><div class="toolbar">${UI.fs === 'sales' ? '<b class="fstitle">Rekap AR per sales</b>' : ''}<button class="btn sm" type="button" data-act="openall">Buka semua</button><button class="btn sm" type="button" data-act="closeall">Tutup semua</button><button class="btn sm" type="button" data-act="wa-sales">Salin yang terbuka untuk WhatsApp</button><button class="btn sm pri" type="button" data-act="wa-sales-web">Kirim ke WhatsApp Web</button><span class="tbr">${fsBtn('sales')}</span></div>
   <div class="tblwrap"><table><thead><tr><th>Sales / ID cicilan</th><th>Nama</th><th>Nama upline</th><th class="n">Akun</th><th class="n">Total uang masuk</th><th class="n">Selisih</th><th class="n">Saldo</th><th class="n">&gt;60 hr / umur</th></tr></thead><tbody>${out.join('')}</tbody></table></div></section>`;
 };
 
@@ -3634,6 +3634,14 @@ function waSales() {
   }
   return s;
 }
+/* buka WhatsApp Web (tab yang sama dipakai ulang) dengan teks terisi; teks lengkap selalu ikut disalin ke clipboard */
+function shareWA(t, num) {
+  const LIM = 1800, q = num ? 'phone=' + num + '&' : '', long = t.length > LIM;
+  const url = 'https://web.whatsapp.com/send?' + q + (long ? '' : 'text=' + encodeURIComponent(t));
+  const w = window.open(url, 'wa_web');
+  copyText(t, long ? 'Teks panjang: WhatsApp Web dibuka, teks lengkap sudah disalin — tempel (Ctrl+V) di kolom pesan.' : 'WhatsApp Web dibuka dengan teks terisi (salinannya juga ada di clipboard).');
+  if (!w) toast('Pop-up diblokir browser. Izinkan pop-up untuk situs ini, lalu klik lagi.', 6000);
+}
 async function copyText(t, msg) {
   msg = msg || 'Tersalin — tinggal tempel di WhatsApp.';
   try { await navigator.clipboard.writeText(t); toast(msg); }
@@ -4179,9 +4187,7 @@ function bind() {
       case 'sdcopy': { const x = sdData().groups.find(g => g.k === v); if (x) copyText(sdMsg(x), 'Daftar mitra tersalin — tinggal tempel di WhatsApp.'); break; }
       case 'sdwa': {
         const x = sdData().groups.find(g => g.k === v); if (!x) break;
-        let t = sdMsg(x); const num = waNum(kGet(v));
-        if (t.length > 1800) { t = t.slice(0, t.lastIndexOf('\n', 1750)) + `\n… (daftar lengkap ada di dashboard, ${nf0.format(x.n)} mitra)`; toast('Daftar panjang, dipotong di WhatsApp. Pakai "Salin" untuk daftar lengkap.', 5000); }
-        window.open(`https://api.whatsapp.com/send?${num ? 'phone=' + num + '&' : ''}text=${encodeURIComponent(t)}`, '_blank', 'noopener');
+        shareWA(sdMsg(x), waNum(kGet(v)));
         break;
       }
       case 'wamin': SD.waMin = !SD.waMin; render(); break;
@@ -4192,6 +4198,8 @@ function bind() {
       case 'openall': UI.open = new Set(salesGroups(filteredAR()).map(x => x.k)); render(); break;
       case 'closeall': UI.open = new Set(); render(); break;
       case 'wa-cluster': copyText(waCluster()); break;
+      case 'wa-cluster-web': shareWA(waCluster()); break;
+      case 'wa-sales-web': { const t = waSales(); if (t) shareWA(t); else toast('Buka dulu minimal satu sales (klik barisnya).'); break; }
       case 'wa-sales': { const t = waSales(); if (t) copyText(t); else toast('Buka dulu minimal satu sales (klik barisnya).'); break; }
       case 'dkat': { const s = new Set(UI.drop.kat); if (s.has(v)) s.delete(v); else s.add(v); UI.drop.kat = E.KATEGORI.filter(k => s.has(k)); savePrefs(); render(); break; }
       case 'dket': { const cur = dropRows().sel; if (cur.has(v)) cur.delete(v); else cur.add(v); UI.drop.ket = [...cur]; savePrefs(); render(); break; }
