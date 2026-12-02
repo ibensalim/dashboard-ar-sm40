@@ -4157,7 +4157,7 @@ function bind() {
       case 'oxfapply': { const g = i => ((document.getElementById(i) || {}).value || '').trim(); OX.f = { q: g('oxq'), lv: g('oxlv'), up: g('oxup'), tp: g('oxtp') }; render(); break; }
       case 'oxfreset': OX.f = { q: '', lv: '', up: '', tp: '' }; render(); break;
       case 'oxcustom': { const f = (document.getElementById('oxf') || {}).value, t = (document.getElementById('oxt') || {}).value; if (!f || !t) { toast('Isi tanggal dari dan sampai.'); break; } OX.per = f <= t ? { t: 'c', f, to: t } : { t: 'c', f: t, to: f }; render(); break; }
-      case 'oxapply': oxAutoSync(true); break;
+      case 'oxapply': oxAutoSync(true, true); break;
       case 'oxsrc': if (OX.src !== v) { delete UI.sort.oxkon; delete UI.cf.oxkon; delete UI.ord.oxkon; delete UI.sort.oxneg; delete UI.cf.oxneg; delete UI.ord.oxneg; OX.src = v; OX.d = null; OX.err = ''; OX.kon = null; OX.konErr = ''; OX.chk = null; OX.act = null; OX.sync = null; render(); } break;
       case 'oxsync': oxSync(); break;
       case 'oxreload': OX.d = null; OX.err = ''; OX.kon = null; OX.konErr = ''; render(); break;
@@ -4677,9 +4677,9 @@ function oxApply(src, d) {
   return st;
 }
 const OXDONE = {};
-async function oxAutoSync(force) {
+async function oxAutoSync(force, manual) {
   if (!(CLD && CROLE === 'admin') || OX.autoBusy || !S.data) return;
-  OX.autoBusy = true; const tot = [];
+  OX.autoBusy = true; if (manual) render(); const tot = [];
   try {
     for (const k of ['mr1', 'mr2']) {
       const src = k.toUpperCase(); if (!S.data[src] || !S.data[src].db) continue;
@@ -4688,10 +4688,12 @@ async function oxAutoSync(force) {
       const st = oxApply(src, d); OXDONE[k] = sig; if (st) tot.push([src, st]);
     }
     const ch = tot.filter(([, s]) => s.mut + s.lv + s.up + s.add + s.trx + s.ar + s.arNew > 0);
+    OX.autoBusy = false;
     if (ch.length) { recompute(); TREND.sig = null; persist(); render(); toast('Otomatis disamakan dengan OtomaX — ' + ch.map(([s, x]) => `${s}: ${x.add} ID baru, ${x.lv + x.up} level/upline, ${x.trx} akad, ${x.mut} mutasi, ${x.ar + x.arNew} saldo AR`).join(' · '), 9000); }
+    if (!ch.length && manual) toast(tot.length ? 'Dashboard sudah sama dengan OtomaX (data ' + tot.map(([s]) => s).join(' + ') + ').' : 'Data OtomaX untuk penyamaan belum ada di cloud.', 6000);
     OX.autoRes = tot; OX.autoAt = Date.now();
-  } catch (e) { console.error(e); }
-  OX.autoBusy = false;
+  } catch (e) { console.error(e); if (manual) toast('Gagal menyamakan: ' + (e.message || e), 7000); }
+  OX.autoBusy = false; if (UI.tab === 'otomax') render();
 }
 function oxAutoStart() { oxAutoSync(); if (!OX.autoT) OX.autoT = setInterval(() => oxAutoSync(), 30 * 60 * 1000); }
 VIEWS.otomax = () => {
@@ -4718,7 +4720,7 @@ VIEWS.otomax = () => {
   const L = d.level, tj = sum(L.map(x => N(x.jml))), ta = sum(L.map(x => N(x.aktif))), tsp = sum(L.map(x => N(x.susp))), tneg = sum(L.map(x => N(x.neg))), snegA = -sum(L.map(x => N(x.saldo_neg)));
   const ms = L.find(x => lvN(x.lv) === 'MS'), from = ds[0], to = ds[ds.length - 1];
   const dep = d.depositHarian.filter(x => String(x.st).trim() === 'S' && x.tgl >= from && x.tgl <= to), depSum = sum(dep.map(x => N(x.total))), depCnt = sum(dep.map(x => N(x.jml)));
-  const head = `<div class="card" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span class="muted">${oxSrcBtn()} Data OtomaX ${OX.src === 'all' ? 'Gabungan MR1 + MR2' : OX.src.toUpperCase()} per <b>${esc(d.meta.ket || made)}</b> · disinkronkan otomatis dari server${last >= today ? ' · hari ini belum lengkap' : ''} · <b>periode ${esc(oxLab(pf).full)}${pf === pt ? '' : ' – ' + esc(oxLab(pt).full)}</b> (${n} hari)</span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${[['today', 'Hari ini'], ['yday', 'Kemarin'], [2, '2 hari'], [3, '3 hari'], [7, '7 hari'], [30, '30 hari'], [60, '60 hari'], [90, '90 hari'], [180, '180 hari'], [365, '1 tahun'], ['all', 'Semua']].map(([x, l]) => `<button class="btn sm${(P.t === 'n' && P.n === x) || P.t === x ? ' pri' : ''}" type="button" data-act="oxper" data-v="${x}">${l}</button>`).join('')}<span style="display:inline-flex;gap:4px;align-items:center"><input id="oxf" type="date" value="${P.t === 'c' ? P.f : pf}" aria-label="Dari tanggal"> – <input id="oxt" type="date" value="${P.t === 'c' ? P.to : pt}" aria-label="Sampai tanggal"><button class="btn sm${P.t === 'c' ? ' pri' : ''}" type="button" data-act="oxcustom">Terapkan</button></span><button class="btn sm" type="button" data-act="oxreload">Muat ulang</button>${CLD && CROLE === 'admin' ? `<button class="btn sm pri" type="button" data-act="oxsync"${OX.sync && OX.sync.on ? ' disabled' : ''}>${OX.sync && OX.sync.on ? 'Menyinkronkan…' : 'Sinkronkan sekarang'}</button>` : ''}</span></div>`;
+  const head = `<div class="card" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span class="muted">${oxSrcBtn()} Data OtomaX ${OX.src === 'all' ? 'Gabungan MR1 + MR2' : OX.src.toUpperCase()} per <b>${esc(d.meta.ket || made)}</b> · disinkronkan otomatis dari server${last >= today ? ' · hari ini belum lengkap' : ''} · <b>periode ${esc(oxLab(pf).full)}${pf === pt ? '' : ' – ' + esc(oxLab(pt).full)}</b> (${n} hari)</span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${[['today', 'Hari ini'], ['yday', 'Kemarin'], [2, '2 hari'], [3, '3 hari'], [7, '7 hari'], [30, '30 hari'], [60, '60 hari'], [90, '90 hari'], [180, '180 hari'], [365, '1 tahun'], ['all', 'Semua']].map(([x, l]) => `<button class="btn sm${(P.t === 'n' && P.n === x) || P.t === x ? ' pri' : ''}" type="button" data-act="oxper" data-v="${x}">${l}</button>`).join('')}<span style="display:inline-flex;gap:4px;align-items:center"><input id="oxf" type="date" value="${P.t === 'c' ? P.f : pf}" aria-label="Dari tanggal"> – <input id="oxt" type="date" value="${P.t === 'c' ? P.to : pt}" aria-label="Sampai tanggal"><button class="btn sm${P.t === 'c' ? ' pri' : ''}" type="button" data-act="oxcustom">Terapkan</button></span><button class="btn sm" type="button" data-act="oxreload">Muat ulang</button>${CLD && CROLE === 'admin' ? `<button class="btn sm pri" type="button" data-act="oxsync"${OX.sync && OX.sync.on ? ' disabled' : ''}>${OX.sync && OX.sync.on ? 'Menyinkronkan…' : 'Sinkronkan sekarang'}</button> <button class="btn sm" type="button" data-act="oxapply"${OX.autoBusy ? ' disabled' : ''} title="Samakan DATABASE, DATA TRX, DATA MUTASI dan AR dashboard dengan data OtomaX yang sudah ada di cloud">${OX.autoBusy ? 'Menyamakan…' : 'Samakan dashboard dengan OtomaX'}</button>` : ''}</span></div>`;
   const act = oxActive(from, to), pos = d.reseller.filter(r => N(r.s) > 0), posSum = pos.reduce((a, r) => a + N(r.s), 0);
   const kp = kgrid([
     kcard('Transaksi sukses', nf0.format(tF), `${plab} · omzet ${fShort(omF)} · ${act == null ? 'jumlah mitra: jalankan sinkron terbaru' : `dari ${nf0.format(act)} mitra yang bertransaksi`}${incl && pt >= today ? ' · hari ini belum lengkap' : ''}`),
