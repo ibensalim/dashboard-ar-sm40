@@ -4159,6 +4159,7 @@ function bind() {
       case 'oxcustom': { const f = (document.getElementById('oxf') || {}).value, t = (document.getElementById('oxt') || {}).value; if (!f || !t) { toast('Isi tanggal dari dan sampai.'); break; } OX.per = f <= t ? { t: 'c', f, to: t } : { t: 'c', f: t, to: f }; render(); break; }
       case 'oxapply': oxApply(); break;
       case 'oxauto': { const on = lsGet('ar-sm40-oxauto') === '1'; lsSet('ar-sm40-oxauto', on ? '0' : '1'); if (!on) { OX.d ? oxApply(true) : oxLoad(); } render(); break; }
+      case 'oxsync': oxSync(); break;
       case 'oxreload': OX.d = null; OX.err = ''; render(); break;
       case 'pctog': if (UI.pcClosed.has(v)) UI.pcClosed.delete(v); else UI.pcClosed.add(v); render(); break;
       case 'gosales': UI.tab = 'sales'; UI.open = new Set([v]); savePrefs(); render(); scrollTo({ top: 0 }); break;
@@ -4467,7 +4468,7 @@ async function oxLoad() {
     else {
       const j = JSON.parse(await gunzipText(u8)), d = { meta: j.meta || {} };
       for (const k of ['level', 'reseller', 'saldoHarian', 'trxHarian', 'trxLevel', 'mutasiHarian', 'depositHarian']) d[k] = oxObj(j[k]);
-      d.hasMit = !!(j.mutasiMitra && j.trxMitra); d.mutasiMitra = oxObj(j.mutasiMitra); d.trxMitra = oxObj(j.trxMitra); d.mitraAktif = j.mitraAktif ? j.mitraAktif.rows : null;
+      d.hasMit = !!(j.mutasiMitra && j.trxMitra); d.mutasiMitra = oxObj(j.mutasiMitra); d.trxMitra = oxObj(j.trxMitra); d.mitraAktif = j.mitraAktif ? j.mitraAktif.rows : null; d.trxJalur = j.trxJalur ? oxObj(j.trxJalur) : null; d.mitraJalur = j.mitraJalur ? j.mitraJalur.rows : null;
       d.trxHarian.sort((a, b) => a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : 0);
       OX.d = d;
     }
@@ -4477,13 +4478,27 @@ async function oxLoad() {
 const oxD = s => { const p = String(s).split('-').map(Number); return { y: p[0], m: p[1], d: p[2] }; };
 const oxLab = s => { const x = oxD(s); return { t: `${x.d} ${MON[x.m - 1]}`, y: String(x.y), ys: false, dt: 1, full: `${x.d} ${MON[x.m - 1]} ${x.y}` }; };
 const oxAdd = (s, n) => { const x = oxD(s), dt = new Date(Date.UTC(x.y, x.m - 1, x.d + n)); return `${dt.getUTCFullYear()}-${p2(dt.getUTCMonth() + 1)}-${p2(dt.getUTCDate())}`; };
+async function oxSync() {
+  if (OX.sync && OX.sync.on) return;
+  const prev = OX.d ? String(OX.d.meta.dibuat || '') : '';
+  try { await cUpload('otomax_req.json', new TextEncoder().encode(JSON.stringify({ t: Date.now() }))); } catch (e) { toast(e.message || 'Gagal mengirim permintaan sinkron.'); return; }
+  OX.sync = { on: true, t0: Date.now() }; render(); toast('Permintaan sinkron terkirim ke server. Biasanya selesai dalam 1–3 menit, halaman diperbarui otomatis.', 7000);
+  const tick = async () => {
+    if (!OX.sync || !OX.sync.on) return;
+    try { const u8 = await cDownload('otomax.json.gz'); if (u8) { const j = JSON.parse(await gunzipText(u8)); if (String((j.meta || {}).dibuat || '') !== prev) { OX.sync = { on: false }; OX.d = null; OX.err = ''; if (UI.tab === 'otomax') render(); toast('Sinkron selesai. Data OtomaX sudah yang terbaru.', 6000); return; } } } catch (e) { /* coba lagi */ }
+    if (Date.now() - OX.sync.t0 > 6 * 60000) { OX.sync = { on: false }; if (UI.tab === 'otomax') render(); toast('Server belum merespons dalam 6 menit. Pastikan tugas "OtomaX Watch" aktif di server.', 9000); return; }
+    setTimeout(tick, 12000);
+  };
+  setTimeout(tick, 6000);
+}
 const oxDiff = (a, b) => { const x = oxD(a), y = oxD(b); return Math.round((Date.UTC(x.y, x.m - 1, x.d) - Date.UTC(y.y, y.m - 1, y.d)) / 864e5); };
-function oxActive(from, to) {
-  const d = OX.d; if (!d.mitraAktif || !d.meta.mulai) return null;
-  const key = from + '|' + to; OX.act = OX.act || {}; if (OX.act.sig !== d.meta.dibuat) OX.act = { sig: d.meta.dibuat };
+function oxActive(from, to, ch) {
+  const d = OX.d, rows = ch ? d.mitraJalur : d.mitraAktif; if (!rows || !d.meta.mulai) return null;
+  const key = from + '|' + to + '|' + (ch || ''); OX.act = OX.act || {}; if (OX.act.sig !== d.meta.dibuat) OX.act = { sig: d.meta.dibuat };
   if (OX.act[key] != null) return OX.act[key];
   const a = Math.max(0, oxDiff(from, d.meta.mulai)), b = oxDiff(to, d.meta.mulai); if (b < 0) return (OX.act[key] = 0);
-  const set = new Set(); for (const [k, blk, m] of d.mitraAktif) {
+  const set = new Set(); for (const r of rows) {
+    const k = r[0], blk = ch ? r[2] : r[1], m = ch ? r[3] : r[2]; if (ch && r[1] !== ch) continue;
     const lo = Math.max(a, blk * 50), hi = Math.min(b, blk * 50 + 49); if (lo > hi) continue;
     const mask = ((1n << BigInt(hi - lo + 1)) - 1n) << BigInt(lo - blk * 50); if ((BigInt(m) & mask) !== 0n) set.add(k); }
   return (OX.act[key] = set.size);
@@ -4613,17 +4628,17 @@ VIEWS.otomax = () => {
   const n = ds.length, lb = ds.map(oxLab), g = (k, day) => { const r = tm.get(day); return r ? N(r[k]) : 0; };
   const df = incl ? ds : ds.filter(x => x <= lastFull), nd = Math.max(1, df.length);
   const omF = sum(df.map(x => g('omzet', x))), labF = sum(df.map(x => g('laba', x))), tF = sum(df.map(x => g('s20', x)));
-  const L = d.level, tj = sum(L.map(x => N(x.jml))), ta = sum(L.map(x => N(x.aktif))), tneg = sum(L.map(x => N(x.neg))), snegA = -sum(L.map(x => N(x.saldo_neg)));
+  const L = d.level, tj = sum(L.map(x => N(x.jml))), ta = sum(L.map(x => N(x.aktif))), tsp = sum(L.map(x => N(x.susp))), tneg = sum(L.map(x => N(x.neg))), snegA = -sum(L.map(x => N(x.saldo_neg)));
   const ms = L.find(x => lvN(x.lv) === 'MS'), from = ds[0], to = ds[ds.length - 1];
   const dep = d.depositHarian.filter(x => String(x.st).trim() === 'S' && x.tgl >= from && x.tgl <= to), depSum = sum(dep.map(x => N(x.total))), depCnt = sum(dep.map(x => N(x.jml)));
-  const head = `<div class="card" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span class="muted">Data OtomaX per <b>${esc(made)}</b> · disinkronkan otomatis dari server${last >= today ? ' · hari ini belum lengkap' : ''} · <b>periode ${esc(oxLab(pf).full)}${pf === pt ? '' : ' – ' + esc(oxLab(pt).full)}</b> (${n} hari)</span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${[['today', 'Hari ini'], ['yday', 'Kemarin'], [2, '2 hari'], [3, '3 hari'], [7, '7 hari'], [30, '30 hari'], [60, '60 hari'], [90, '90 hari']].map(([x, l]) => `<button class="btn sm${(P.t === 'n' && P.n === x) || P.t === x ? ' pri' : ''}" type="button" data-act="oxper" data-v="${x}">${l}</button>`).join('')}<span style="display:inline-flex;gap:4px;align-items:center"><input id="oxf" type="date" value="${P.t === 'c' ? P.f : pf}" aria-label="Dari tanggal"> – <input id="oxt" type="date" value="${P.t === 'c' ? P.to : pt}" aria-label="Sampai tanggal"><button class="btn sm${P.t === 'c' ? ' pri' : ''}" type="button" data-act="oxcustom">Terapkan</button></span><button class="btn sm" type="button" data-act="oxreload">Muat ulang</button></span></div>`;
+  const head = `<div class="card" style="margin-bottom:14px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between"><span class="muted">Data OtomaX per <b>${esc(made)}</b> · disinkronkan otomatis dari server${last >= today ? ' · hari ini belum lengkap' : ''} · <b>periode ${esc(oxLab(pf).full)}${pf === pt ? '' : ' – ' + esc(oxLab(pt).full)}</b> (${n} hari)</span><span style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">${[['today', 'Hari ini'], ['yday', 'Kemarin'], [2, '2 hari'], [3, '3 hari'], [7, '7 hari'], [30, '30 hari'], [60, '60 hari'], [90, '90 hari']].map(([x, l]) => `<button class="btn sm${(P.t === 'n' && P.n === x) || P.t === x ? ' pri' : ''}" type="button" data-act="oxper" data-v="${x}">${l}</button>`).join('')}<span style="display:inline-flex;gap:4px;align-items:center"><input id="oxf" type="date" value="${P.t === 'c' ? P.f : pf}" aria-label="Dari tanggal"> – <input id="oxt" type="date" value="${P.t === 'c' ? P.to : pt}" aria-label="Sampai tanggal"><button class="btn sm${P.t === 'c' ? ' pri' : ''}" type="button" data-act="oxcustom">Terapkan</button></span><button class="btn sm" type="button" data-act="oxreload">Muat ulang</button>${CLD && CROLE === 'admin' ? `<button class="btn sm pri" type="button" data-act="oxsync"${OX.sync && OX.sync.on ? ' disabled' : ''}>${OX.sync && OX.sync.on ? 'Menyinkronkan…' : 'Sinkronkan sekarang'}</button>` : ''}</span></div>`;
   const act = oxActive(from, to), pos = d.reseller.filter(r => N(r.s) > 0), posSum = pos.reduce((a, r) => a + N(r.s), 0);
   const kp = kgrid([
     kcard('Transaksi sukses', nf0.format(tF), `${plab} · omzet ${fShort(omF)} · ${act == null ? 'jumlah mitra: jalankan sinkron terbaru' : `dari ${nf0.format(act)} mitra yang bertransaksi`}${incl && pt >= today ? ' · hari ini belum lengkap' : ''}`),
     kcard(`Omzet ${plab}`, fShort(omF), `rata-rata ${fShort(omF / nd)} / hari`),
     kcard('Selisih jual − beli', fShort(labF), `${pctS(labF, omF)} dari omzet`),
     kcard('Rata-rata transaksi', nf0.format(Math.round(tF / nd)), 'sukses per hari'),
-    kcard('Mitra terdaftar (saat ini)', nf0.format(tj), `${nf0.format(ta)} aktif`),
+    kcard('Mitra terdaftar (saat ini)', nf0.format(tj), `${nf0.format(ta)} aktif · ${nf0.format(tsp)} terblokir`),
     kcard('Saldo minus (saat ini)', fShort(snegA), `dari ${nf0.format(tneg)} mitra bersaldo minus`, 'neg'),
     kcard(`Deposit ${plab}`, fShort(depSum), `${nf0.format(depCnt)} tiket status S`),
     kcard('Saldo plus (saat ini)', fShort(posSum), `dari ${nf0.format(pos.length)} mitra bersaldo plus`)]);
@@ -4644,9 +4659,17 @@ VIEWS.otomax = () => {
   const lt = dcard(`Mitra dan saldo per level (saldo: ${asLab})`, 'Jumlah mitra dan aktif = kondisi saat ini. Kolom saldo mengikuti akhir periode terpilih. Saldo minus = mitra yang masih berutang saldo.', lvTable(['LEVEL', 'MITRA', 'AKTIF', 'BERSALDO MINUS', 'TOTAL SALDO MINUS (Rp)', 'TOTAL SALDO (Rp)'], lr, [v => nf0.format(v), v => nf0.format(v), v => nf0.format(v), v => v ? nf0.format(Math.round(v)) : '–', v => nf0.format(Math.round(v))]));
   const lm = new Map(); for (const r of d.trxLevel) { if (r.tgl < from || r.tgl > to) continue; const k = lvN(r.lv), x = lm.get(k) || [0, 0]; x[0] += N(r.omzet); x[1] += N(r.s20); lm.set(k, x); }
   const c6 = dcard(`Omzet per level (${plab})`, '', topBars([...lm.entries()].map(([k, x]) => [k, x[0], `${nf0.format(x[1])} transaksi`]), { c: '--a2' }));
-  const jm = new Map(); for (const r of d.mutasiHarian) { if (r.tgl < from || r.tgl > to) continue; const k = String(r.jn), x = jm.get(k) || [0, 0]; x[0] += N(r.jml); x[1] += N(r.total); jm.set(k, x); }
-  const jr = [...jm.entries()].sort((a, b) => b[1][0] - a[1][0]);
-  const c7 = dcard(`Mutasi saldo per jenis (${plab})`, 'Kode jenis mengikuti OtomaX. Jenis T paling banyak.', jr.length ? `<div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>JENIS</th><th class="n">JUMLAH MUTASI</th><th class="n">TOTAL (Rp)</th></tr></thead><tbody>${jr.map(([k, x]) => `<tr><td>${esc(k)}</td><td class="n">${nf0.format(x[0])}</td><td class="n${x[1] < 0 ? ' neg' : ''}">${nf0.format(Math.round(x[1]))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="muted">Belum ada data.</p>');
+  const JL = [['W', 'WhatsApp'], ['A', 'Aplikasi'], ['L', 'Jalur lain'], ['X', 'Tanpa pesan (bukan lewat WA / aplikasi)']];
+  let c7;
+  if (!d.trxJalur || !d.mitraJalur) c7 = dcard(`Transaksi per jalur (${plab})`, '', '<p class="muted">Data jalur belum ada. Jalankan sinkron terbaru di server (tombol Sinkronkan sekarang) setelah otomax_sync.ps1 diganti.</p>');
+  else {
+    const agg = new Map(); for (const r of d.trxJalur) { if (r.tgl < from || r.tgl > to) continue; const x = agg.get(r.ch) || { n: 0, om: 0, hpp: 0 }; x.n += N(r.n); x.om += N(r.om); x.hpp += N(r.hpp); agg.set(r.ch, x); }
+    const tt = { n: 0, om: 0, hpp: 0 }; for (const x of agg.values()) { tt.n += x.n; tt.om += x.om; tt.hpp += x.hpp; }
+    const money = v => nf0.format(Math.round(v));
+    const rows = JL.filter(([k]) => agg.has(k)).map(([k, l]) => { const x = agg.get(k); return `<tr><td>${esc(l)}</td><td class="n">${nf0.format(oxActive(from, to, k) || 0)}</td><td class="n">${nf0.format(x.n)}</td><td class="n">${tt.n ? (x.n / tt.n * 100).toFixed(1).replace('.', ',') + '%' : '–'}</td><td class="n">${money(x.hpp)}</td><td class="n">${money(x.om)}</td><td class="n${x.om - x.hpp < 0 ? ' neg' : ''}">${money(x.om - x.hpp)}</td></tr>`; }).join('');
+    const tot = `<tr style="font-weight:600"><td>Total</td><td class="n">${nf0.format(oxActive(from, to) || 0)}</td><td class="n">${nf0.format(tt.n)}</td><td class="n">${tt.n ? '100%' : '–'}</td><td class="n">${money(tt.hpp)}</td><td class="n">${money(tt.om)}</td><td class="n">${money(tt.om - tt.hpp)}</td></tr>`;
+    c7 = dcard(`Transaksi per jalur (${plab})`, 'Hanya transaksi sukses. Jalur dibaca dari pengirim pesan: awalan "an" = Aplikasi, awalan "62" = WhatsApp. Satu mitra bisa memakai dua jalur, jadi jumlah mitra per jalur bisa lebih besar dari total. Selisih = omzet − HPP.', agg.size ? `<div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>JALUR</th><th class="n">MITRA</th><th class="n">TRANSAKSI</th><th class="n">% TRANSAKSI</th><th class="n">HPP (Rp)</th><th class="n">OMZET (Rp)</th><th class="n">LABA (Rp)</th></tr></thead><tbody>${rows}${tot}</tbody></table></div>` : '<p class="muted">Tidak ada transaksi di periode ini.</p>');
+  }
   const dm = new Map(dep.map(x => [x.tgl, x])), dsd = ds.map(x => N((dm.get(x) || {}).total));
   const c8 = dcard(`Deposit per hari (${plab})`, 'Tiket deposit berstatus S.', barChart(lb, [{ name: 'Deposit', c: '--a1', vals: dsd }], { w: 520, h: 250, label: 'Deposit per hari' }));
   const negAll = d.reseller.filter(r => N(r.s) < 0), F = OX.f, fq = F.q.toUpperCase(), fu = F.up.toUpperCase(), isMR = u => /^MR\d/i.test(String(u || '').trim());
