@@ -1469,7 +1469,7 @@ const DEFAULT_EX = { LEVEL: ['MDP - DEPOSIT PLUS', 'H2H - X. H2H', 'KL - XIII. K
 const FF = [['SUMBER', 'Sumber', A.SUMBER], ['CLUSTER', 'Cluster', A.CLUSTER], ['LEVEL', 'Level', A.LEVEL], ['KATEGORI', 'Umur AR', A.KATEGORI], ['JADWAL TAGIHAN', 'Jadwal', A['JADWAL TAGIHAN']], ['TIM BATCH', 'Tim batch', A['TIM BATCH']], ['STATUS MITRA', 'Status', A['STATUS MITRA']], ['NAMA UPLINE SALES', 'Sales', A['NAMA UPLINE SALES']], ['ID UPLINE SALES', 'ID sales', A['ID UPLINE SALES'], A['NAMA UPLINE SALES']], ['ID CICILAN', 'Mitra (ID)', A['ID CICILAN'], A.NAMA], ['KETERANGAN', 'Keterangan', A.KETERANGAN]];
 const ID_FIELDS = new Set(['ID UPLINE SALES', 'ID CICILAN']);
 const fk = (k, v) => ID_FIELDS.has(k) ? vkey(v).toUpperCase() : k === 'LEVEL' ? String(vkey(v)).replace(/SOLISI/gi, 'SOLUSI') : vkey(v);   // LEVEL: ejaan SOLISI (MR1) disamakan dengan SOLUSI   // ID: huruf besar/kecil dianggap sama
-const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['pencapaian', 'Pencapaian'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['mut', 'Data mutasi'], ['db', 'Database'], ['otomax', 'OtomaX']];
+const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['pencapaian', 'Pencapaian'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['mut', 'Data mutasi'], ['db', 'Database'], ['otomax', 'OtomaX'], ['kwa', 'WhatsApp'], ['ktg', 'Telegram']];
 const AR_TABS = new Set(['pencapaian', 'ringkasan', 'hist', 'cmp', 'cluster', 'sales', 'droping', 'ar', 'harian', 'lpcb', 'mut']);   // tab yang memakai bar filter
 const CBX = E.CB, MUX = E.MU;
 /* kolom filter per kumpulan data: kunci FF -> [kolom nilai, kolom label] */
@@ -1707,7 +1707,7 @@ function shell() {
 <main><div class="wrap" id="view"></div></main>
 </div></div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div><div id="tip"></div><div class="pop" id="pop" hidden></div><div class="pop menu" id="menu" hidden></div>`;
-  const TG = { ringkasan: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA', otomax: 'OTOMAX' }, TI = { ringkasan: 'M3 12l9-8 9 8M5 10v10h14V10', harian: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', lpcb: 'M5 20V10M12 20V4M19 20v-7', pivot: 'M4 4h16v16H4zM4 10h16M10 4v16', pencapaian: 'M4 17l5-5 4 4 7-8M15 8h5v5', cmp: 'M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4', cluster: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sales: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6', droping: 'M12 4v12m0 0l-4-4m4 4l4-4M5 20h14', ar: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4', mut: 'M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3', db: 'M4 6c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3zM4 6v12c0 2 4 3 8 3s8-1 8-3V6M4 12c0 2 4 3 8 3s8-1 8-3', otomax: 'M3 12h4l3-8 4 16 3-8h4' };
+  const TG = { ringkasan: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA', otomax: 'OTOMAX', kwa: 'KONTAK' }, TI = { ringkasan: 'M3 12l9-8 9 8M5 10v10h14V10', harian: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', lpcb: 'M5 20V10M12 20V4M19 20v-7', pivot: 'M4 4h16v16H4zM4 10h16M10 4v16', pencapaian: 'M4 17l5-5 4 4 7-8M15 8h5v5', cmp: 'M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4', cluster: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sales: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6', droping: 'M12 4v12m0 0l-4-4m4 4l4-4M5 20h14', ar: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4', mut: 'M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3', db: 'M4 6c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3zM4 6v12c0 2 4 3 8 3s8-1 8-3V6M4 12c0 2 4 3 8 3s8-1 8-3', otomax: 'M3 12h4l3-8 4 16 3-8h4', kwa: 'M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.3A8.5 8.5 0 1 1 21 11.5z', ktg: 'M21 4L3 11l6 2m12-9l-4 16-6-7m10-9L9 13m0 0v6l3-3' };
   $('#tabs').innerHTML = TABS.map(([k, l]) => (TG[k] ? `<div class="tgrp">${TG[k]}</div>` : '') + `<button class="tab" role="tab" type="button" data-tab="${k}" aria-selected="${UI.tab === k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${TI[k] || 'M5 12h14'}"/></svg><span>${l}</span></button>`).join('');
   document.body.classList.toggle('sideoff', lsGet('ar-sm40-side') === '0');
   { const sb = $('#sideBtn'); if (sb) sb.onclick = () => { const off = document.body.classList.toggle('sideoff'); lsSet('ar-sm40-side', off ? '0' : '1'); }; }
@@ -3513,8 +3513,16 @@ VIEWS.harian = () => {
   const chipsM = Object.entries(HM).map(([k, m]) => `<button class="chip" type="button" data-act="hrmm" data-v="${k}" aria-pressed="${mk === k}">${m.l}</button>`).join('');
   const chipsG = HG.map(([k, l]) => `<button class="chip" type="button" data-act="hrg" data-v="${esc(k)}" aria-pressed="${gk === k}">${l}</button>`).join('');
   const one = rg[0] === rg[1];
-  return `<h2 class="headline">Laporan harian ${fLong(last)} — omset ${fShort(tl.omset)}, uang masuk ${fShort(tl.mut)}, CB ${fShort(tl.cb)}</h2>
-  <p class="sub">Omset = harga jual transaksi baru (DATA TRX); uang masuk & CB dari <b>DATA MUTASI</b>. ${one ? '' : `Periode ${fLong(rg[0])} – ${fLong(rg[1])}: omset <b>${fShort(tot.omset)}</b> dari ${nf0.format(tot.trx)} transaksi (laba akrual ${fShort(tot.laba)}), uang masuk <b>${fShort(tot.mut)}</b> dari ${nf0.format(akunPer)} akun, CB <b>${fShort(tot.cb)}</b>, DP ${fShort(tot.dp)}, final ${fShort(tot.fin)}. Rata-rata per hari: omset ${fShort(tot.omset / days.length)}, CB ${fShort(tot.cb / days.length)}. `}Semua angka mengikuti filter di bar atas.</p>
+  const nd = Math.max(1, days.length), per = one ? '' : `${fLong(rg[0])} – ${fLong(rg[1])} · ${nf0.format(nd)} hari`;
+  const pK = one ? '' : `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan periode</h2><p class="cap">${per}. Mengikuti filter di bar atas dan pilihan periode di bawah.</p></div></div>${kgrid([
+    kcard('Omset', fShort(tot.omset), `${nf0.format(tot.trx)} transaksi · laba akrual ${fShort(tot.laba)}`),
+    kcard('Uang masuk', fShort(tot.mut), `dari ${nf0.format(akunPer)} akun`),
+    kcard('CB', fShort(tot.cb), `DP ${fShort(tot.dp)} · final ${fShort(tot.fin)}`),
+    kcard('Rata-rata omset / hari', fShort(tot.omset / nd), `${nf0.format(tot.trx / nd)} transaksi / hari`),
+    kcard('Rata-rata CB / hari', fShort(tot.cb / nd), `uang masuk ${fShort(tot.mut / nd)} / hari`)])}</section>`;
+  return `<h2 class="headline">Laporan harian — ${fLong(last)}</h2>
+  <p class="cap" style="margin:-6px 0 12px">Omset dari DATA TRX · uang masuk & CB dari DATA MUTASI. Angka kartu hari terakhir di bawah = ${fLong(last)}.</p>
+  ${pK}
   <section class="card">${hrCtl()}${kpis}
     <div class="cardhead" style="margin-top:4px"><h2>${cm === 'oc' ? 'Omset vs CB' : esc(HM[cm].l)} per ${({ d: 'hari', w: 'pekan', m: 'bulan', y: 'tahun' })[gGr()]}</h2><div class="chips">${chipsC}</div></div>
     ${days.length > 1 ? (() => { const bz = bucketize(days, by); return cm === 'oc' ? dayBars2(bz.days, bz.by, 'omset', 'cb') : dayBars(bz.days, bz.by, cm); })() : '<p class="note">Pilih periode lebih dari 1 hari untuk melihat grafik.</p>'}</section>
@@ -4175,6 +4183,22 @@ function bind() {
       case 'sdtog': if (SD.open.has(v)) SD.open.delete(v); else SD.open.add(v); render(); break;
       case 'sdsm': SD.sm = { k: v, d: SD.sm.k === v ? -SD.sm.d : (v === 'k' ? 1 : -1) }; render(); break;
       case 'sdsi': SD.si = { k: v, d: SD.si.k === v ? -SD.si.d : (v === 'saldo' ? -1 : 1) }; render(); break;
+      case 'knum': {
+        if (CLD && CROLE !== 'admin') { toast('Hanya admin yang bisa mengisi kontak sales.'); break; }
+        const ch = a.dataset.ch, wa = ch === 'wa', cur = wa ? kGet(v) : tGet(v), nv = window.prompt(wa ? `Nomor WhatsApp ${v}\n(contoh: 0812xxxxxxx atau 62812xxxxxxx; kosongkan untuk menghapus)` : `Telegram ${v}\n(username seperti @namasales atau nomor HP; kosongkan untuk menghapus)`, cur);
+        if (nv == null) break;
+        const key = wa ? 'kontak' : 'kontakTg'; S[key] = S[key] || {}; const x = nv.trim();
+        if (x && wa && waNum(x).length < 9) { toast('Nomor tidak valid.'); break; }
+        if (x && !wa && tgHandle(x).length < 4) { toast('Username/nomor Telegram tidak valid.'); break; }
+        if (x) S[key][kKey(v)] = x; else delete S[key][kKey(v)];
+        persist(); toast(x ? 'Kontak disimpan.' : 'Kontak dihapus.'); render(); break;
+      }
+      case 'ksend': {
+        const g = kontakSales().find(z => z.k === v); if (!g) break;
+        const txt0 = sdMsg(g);
+        if (a.dataset.ch === 'wa') shareWA(txt0, waNum(kGet(v))); else shareTG(txt0, tGet(v));
+        break;
+      }
       case 'sdnum': {
         if (CLD && CROLE !== 'admin') { toast('Hanya admin yang bisa mengisi nomor sales.'); break; }
         const cur = kGet(v), nv = window.prompt(`Nomor WhatsApp ${v}\n(contoh: 0812xxxxxxx atau 62812xxxxxxx; kosongkan untuk menghapus)`, cur);
@@ -4704,6 +4728,37 @@ async function oxAutoSync(force, manual) {
   OX.autoBusy = false; if (UI.tab === 'otomax') render();
 }
 function oxAutoStart() { oxAutoSync(); if (!OX.autoT) OX.autoT = setInterval(() => oxAutoSync(), 30 * 60 * 1000); }
+
+/* ---------- Kontak sales: WhatsApp & Telegram ---------- */
+const tGet = n => (S && S.kontakTg && S.kontakTg[kKey(n)]) || '';
+const tgHandle = v => String(v || '').trim().replace(/^https?:\/\/(t|telegram)\.me\//i, '').replace(/^@/, '');
+function tgUrl(handle) { const h = tgHandle(handle); if (!h) return ''; return /^\+?\d[\d\s-]{7,}$/.test(h) ? 'https://t.me/+' + waNum(h) : 'https://t.me/' + h.replace(/[^\w]/g, ''); }
+function shareTG(text, handle) {
+  const LIM = 3500, long = text.length > LIM, u = tgUrl(handle);
+  const url = u || 'https://t.me/share/url?url=%20&text=' + encodeURIComponent(long ? text.slice(0, LIM) : text);
+  const w = window.open(url, 'tg_web');
+  copyText(text, u || long ? 'Telegram dibuka, teks lengkap sudah disalin — tempel (Ctrl+V) di kolom pesan.' : 'Telegram dibuka dengan teks terisi (salinannya juga ada di clipboard).');
+  if (!w) toast('Pop-up diblokir browser. Izinkan pop-up untuk situs ini, lalu klik lagi.', 6000);
+}
+function kontakSales() {
+  const m = new Map();
+  for (const x of sdList()) { if (x.sales === '(tanpa sales)') continue; let g = m.get(x.sales); if (!g) m.set(x.sales, g = { k: x.sales, id: x.salesId, n: 0, l: [] }); g.n++; g.l.push(x); }
+  return [...m.values()].sort((a, b) => b.n - a.n);
+}
+function kontakView(ch) {
+  const wa = ch === 'wa', nm = wa ? 'WhatsApp' : 'Telegram', get = wa ? kGet : tGet, q = parseQ((UI.tq && UI.tq['k' + ch]) || '');
+  const all = kontakSales(), done = all.filter(x => get(x.k)).length, adm = !(CLD && CROLE !== 'admin');
+  const rows = all.filter(x => !q.length || hit((x.k + ' ' + x.id + ' ' + get(x.k)).toUpperCase(), q));
+  const body = rows.map(x => { const v = get(x.k);
+    return `<tr><td>${esc(x.k)}</td><td>${esc(x.id)}</td><td class="n">${nf0.format(x.n)}</td><td>${v ? esc(v) : '<span class="muted">belum ada</span>'}</td><td>${adm ? `<button class="btn sm" type="button" data-act="knum" data-ch="${ch}" data-v="${esc(x.k)}">${v ? 'Ubah' : 'Isi'}</button> ` : ''}<button class="btn sm pri" type="button" data-act="ksend" data-ch="${ch}" data-v="${esc(x.k)}">Kirim daftar mitra ke ${nm}</button></td></tr>`; }).join('');
+  const help = wa ? 'Isi nomor WhatsApp sales (contoh 0812xxxxxxx atau 62812xxxxxxx). Tombol Kirim membuka WhatsApp Web ke nomor itu dengan daftar mitra sudah terisi.'
+    : 'Isi username Telegram sales (contoh @namasales) atau nomor HP. Tombol Kirim membuka Telegram; teks daftar mitra otomatis disalin, tinggal tempel (Ctrl+V). Tanpa kontak, Telegram membuka pilihan chat.';
+  return `<section class="card"><div class="cardhead"><div><h2>Kontak ${nm} sales</h2><p class="cap">${nf0.format(done)} dari ${nf0.format(all.length)} sales sudah punya kontak ${nm}. ${help}</p></div></div>
+  <div class="toolbar"><input class="search" type="search" data-tq="k${ch}" placeholder="Cari nama atau ID sales…" value="${esc((UI.tq && UI.tq['k' + ch]) || '')}"></div>
+  <div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>SALES</th><th>ID SALES</th><th class="n">MITRA</th><th>${nm.toUpperCase()}</th><th>AKSI</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="empty">Tidak ada sales yang cocok.</td></tr>'}</tbody></table></div></section>`;
+}
+VIEWS.kwa = () => kontakView('wa');
+VIEWS.ktg = () => kontakView('tg');
 VIEWS.otomax = () => {
   if (!OX.d) {
     if (!OX.busy && !OX.err) oxLoad();
