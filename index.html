@@ -4157,8 +4157,7 @@ function bind() {
       case 'oxfapply': { const g = i => ((document.getElementById(i) || {}).value || '').trim(); OX.f = { q: g('oxq'), lv: g('oxlv'), up: g('oxup'), tp: g('oxtp') }; render(); break; }
       case 'oxfreset': OX.f = { q: '', lv: '', up: '', tp: '' }; render(); break;
       case 'oxcustom': { const f = (document.getElementById('oxf') || {}).value, t = (document.getElementById('oxt') || {}).value; if (!f || !t) { toast('Isi tanggal dari dan sampai.'); break; } OX.per = f <= t ? { t: 'c', f, to: t } : { t: 'c', f: t, to: f }; render(); break; }
-      case 'oxapply': oxApply(); break;
-      case 'oxauto': { const on = lsGet('ar-sm40-oxauto') === '1'; lsSet('ar-sm40-oxauto', on ? '0' : '1'); if (!on) { OX.d ? oxApply(true) : oxLoad(); } render(); break; }
+      case 'oxapply': oxAutoSync(true); break;
       case 'oxsrc': if (OX.src !== v) { delete UI.sort.oxkon; delete UI.cf.oxkon; delete UI.ord.oxkon; delete UI.sort.oxneg; delete UI.cf.oxneg; delete UI.ord.oxneg; OX.src = v; OX.d = null; OX.err = ''; OX.kon = null; OX.konErr = ''; OX.chk = null; OX.act = null; OX.sync = null; render(); } break;
       case 'oxsync': oxSync(); break;
       case 'oxreload': OX.d = null; OX.err = ''; OX.kon = null; OX.konErr = ''; render(); break;
@@ -4454,6 +4453,7 @@ async function boot() {
     try { const rows = E.compute(S, S.seedRef).ar; await saveSnapshot(rows, S.seedRef, 'file awal ' + (S.label || ''), true); S.seedSnapDone = true; persist(); } catch (e) { /* abaikan */ }
   }
   shell(); bind(); renderStatus(); render();
+  if (CLD && CROLE === 'admin') oxAutoStart();
 }
 
 /* ---------- Tab OtomaX: ringkasan dari database OtomaX (disinkronkan server ke cloud tiap jam) ---------- */
@@ -4501,6 +4501,7 @@ async function oxLoad() {
     else OX.d = got.length === 1 ? got[0] : oxMerge(got);
   } catch (e) { OX.err = e.message || 'Gagal memuat data OtomaX.'; }
   OX.busy = false; if (UI.tab === 'otomax') render();
+  if (OX.d) oxAutoSync();
 }
 const oxD = s => { const p = String(s).split('-').map(Number); return { y: p[0], m: p[1], d: p[2] }; };
 const oxLab = s => { const x = oxD(s); return { t: `${x.d} ${MON[x.m - 1]}`, y: String(x.y), ys: false, dt: 1, full: `${x.d} ${MON[x.m - 1]} ${x.y}` }; };
@@ -4574,11 +4575,11 @@ const OXC = [
 const OXS = 'MR1';
 const oxn = v => String(v == null ? '' : v).trim().toUpperCase();
 const oxSer = s => { const m = /^(\d{4})-(\d\d)-(\d\d)(?: (\d\d):(\d\d):(\d\d))?/.exec(String(s)); return m ? Date.UTC(+m[1], +m[2] - 1, +m[3], +(m[4] || 0), +(m[5] || 0), +(m[6] || 0)) / 86400000 + 25569 : null; };
-function oxCheck() {
-  const D = S.data[OXS]; if (!D || !D.db || !OX.d || !OX.d.hasMit) return null;
-  const sig = [OX.d.meta.dibuat, (D.mut || []).length, (D.trx || []).length, (D.ar || []).length, D.db.id.length, R.refSerial].join('|');
-  if (OX.chk && OX.chk.sig === sig) return OX.chk.res;
-  const rs = new Map(); for (const r of OX.d.reseller) rs.set(oxn(r.k), r);
+function oxCheck(OXS, OXD) {
+  const D = S.data[OXS]; if (!D || !D.db || !OXD || !OXD.hasMit) return null;
+  const sig = [OXD.meta.dibuat, (D.mut || []).length, (D.trx || []).length, (D.ar || []).length, D.db.id.length, R.refSerial].join('|');
+  OX.chk = OX.chk || {}; if (OX.chk[OXS] && OX.chk[OXS].sig === sig) return OX.chk[OXS].res;
+  const rs = new Map(); for (const r of OXD.reseller) rs.set(oxn(r.k), r);
   const db = D.db, nm = new Map(), issues = [], add = (j, id, name, a, b, c, k) => issues.push([j, id, name || '', a, b, c, k || '']);
   let nFound = 0, lvBad = 0, upBad = 0; const dbIds = new Set(), lab = new Map(), dbFix = { lv: [], up: [], add: [] };
   db.level.forEach(l => { const c = lvN(sdShort(l)).toUpperCase(); if (!lab.has(c)) lab.set(c, l); });
@@ -4594,7 +4595,7 @@ function oxCheck() {
   }
   let onlyOx = 0; for (const [id, r] of rs) if (!dbIds.has(id)) { onlyOx++; dbFix.add.push(r); add('ID hanya di OtomaX', r.k, r.n, '', lvN(r.lv), '', 'mitra baru setelah DATABASE terakhir diimpor'); }
   // mutasi mitra MS/MSL per ID (untuk AR dan DATA MUTASI)
-  const mx = new Map(); for (const m of OX.d.mutasiMitra) { const id = oxn(m.k); let a = mx.get(id); if (!a) mx.set(id, a = []); a.push(m); }
+  const mx = new Map(); for (const m of OXD.mutasiMitra) { const id = oxn(m.k); let a = mx.get(id); if (!a) mx.set(id, a = []); a.push(m); }
   // AR: saldo
   const ref = Math.floor(R.refSerial || 0); let arN = 0, arOk = 0, arAfter = 0, arBad = 0; const seenAr = new Set(), idsKeep = new Set();
   for (const a of D.ar || []) { const id = oxn(a[0]); if (!id) continue; idsKeep.add(id); if (seenAr.has(id)) continue; seenAr.add(id); const r = rs.get(id); if (!r) continue;
@@ -4605,9 +4606,9 @@ function oxCheck() {
   // DATA MUTASI (uang masuk)
   const dm = D.mut || [], byK = new Map(); let d0 = Infinity, d1 = -Infinity;
   for (const m of dm) { if (!isNum(m[1])) continue; if (m[1] < d0) d0 = m[1]; if (m[1] > d1) d1 = m[1]; if (N(m[2]) <= 0) continue; const k = oxn(m[0]) + '|' + Math.round(N(m[2])); let a = byK.get(k); if (!a) byK.set(k, a = []); a.push({ s: m[1], u: false, row: m }); }
-  let oxMin = Infinity; for (const m of OX.d.mutasiMitra) { const s2 = oxSer(m.tgl); if (s2 != null && s2 < oxMin) oxMin = s2; }
+  let oxMin = Infinity; for (const m of OXD.mutasiMitra) { const s2 = oxSer(m.tgl); if (s2 != null && s2 < oxMin) oxMin = s2; }
   const tol = 2 / 1440, lo = Math.max(Math.floor(isFinite(d0) ? d0 : 0), oxMin); let mIn = 0, mOk = 0, mGap = 0, mNew = 0; const fixMut = [], outside = new Map();
-  for (const m of OX.d.mutasiMitra) { const j = N(m.jml); if (j <= 0) continue; const s2 = oxSer(m.tgl); if (s2 == null || s2 < lo) continue; const id = oxn(m.k);
+  for (const m of OXD.mutasiMitra) { const j = N(m.jml); if (j <= 0) continue; const s2 = oxSer(m.tgl); if (s2 == null || s2 < lo) continue; const id = oxn(m.k);
     if (!idsKeep.has(id)) { const o = outside.get(id) || { r: m, n: 0, t: 0 }; o.n++; o.t += j; outside.set(id, o); continue; }
     mIn++; const cand = byK.get(id + '|' + Math.round(j)); let hit = null; if (cand) for (const c of cand) if (!c.u && Math.abs(c.s - s2) <= tol) { hit = c; break; }
     if (hit) { hit.u = true; mOk++; continue; }
@@ -4620,9 +4621,10 @@ function oxCheck() {
   // DATA TRX (akad)
   const codes = new Set((D.trx || []).map(r => oxn(r[3])).filter(Boolean)), tk = new Map();
   for (const r of D.trx || []) { const k = oxn(r[0]) + '|' + oxn(r[3]) + '|' + Math.round(N(r[4])); let a = tk.get(k); if (!a) tk.set(k, a = []); a.push({ r, u: false }); }
-  let tOx = 0, tOk = 0, tHj = 0;
-  for (const t of OX.d.trxMitra) { const pc = oxn(t.p); if (!codes.has(pc)) continue; tOx++; const c = (tk.get(oxn(t.k) + '|' + pc + '|' + Math.round(N(t.hb))) || []).find(x => !x.u);
+  let tOx = 0, tOk = 0, tHj = 0; const fixTrx = [];
+  for (const t of OXD.trxMitra) { const pc = oxn(t.p); if (!codes.has(pc)) continue; tOx++; const c = (tk.get(oxn(t.k) + '|' + pc + '|' + Math.round(N(t.hb))) || []).find(x => !x.u);
     if (c) { c.u = true; tOk++; if (Math.abs(N(c.r[5]) - N(t.hj)) > 1) { tHj++; add('Transaksi: H.JUAL beda', t.k, nm.get(oxn(t.k)), N(c.r[5]), N(t.hj), N(t.hj) - N(c.r[5]), `${t.p} · ${t.tgl}`); } continue; }
+    { const s2 = oxSer(t.tgl); if (s2 != null && rs.has(oxn(t.k))) fixTrx.push([t.k, s2, null, t.p, N(t.hb), N(t.hj)]); }
     add('Transaksi akad ADA di OtomaX, TIDAK ada di DATA TRX', t.k, nm.get(oxn(t.k)) || (rs.get(oxn(t.k)) || {}).n, '', N(t.hb), '', `${t.tgl} · ${t.p} · H.JUAL ${nf0.format(N(t.hj))}`); }
   let tDash = 0; for (const a of tk.values()) for (const c of a) if (!c.u) { tDash++; add('Transaksi ada di DATA TRX, tidak ada di OtomaX', c.r[0], nm.get(oxn(c.r[0])), N(c.r[4]), '', '', `${c.r[3]} · H.JUAL ${nf0.format(N(c.r[5]))}`); }
   const sum = [
@@ -4632,46 +4634,66 @@ function oxCheck() {
     ['DATA TRX: transaksi akad', (D.trx || []).length, tOx, tOk, tDash + (tOx - tOk) + tHj],
     ['DASHBOARD (AR): saldo = saldo OtomaX', arN, arN, arOk, arAfter + arBad],
     ['DATA MUTASI: uang masuk', mIn - mNew - mGap + mDash, mIn, mOk, mGap + mNew + mDash]];
-  const res = { sum, issues, fixMut, dbFix, lab, arBad, arAfter, mNew, mGap, outside: outside.size, lo, d1 };
-  OX.chk = { sig, res }; return res;
+  const res = { sum, issues, fixTrx, rs, fixMut, dbFix, lab, arBad, arAfter, mNew, mGap, outside: outside.size, lo, d1 };
+  OX.chk[OXS] = { sig, res }; return res;
 }
-const OXK = [{ l: 'JENIS', get: r => r[0], w: 1 }, { l: 'ID', get: r => r[1] }, { l: 'NAMA', get: r => r[2], w: 1 }, { l: 'DASHBOARD', get: r => r[3], f: 'm', n: 1 }, { l: 'OTOMAX', get: r => r[4], f: 'm', n: 1 }, { l: 'SELISIH', get: r => r[5], f: 'm', n: 1 }, { l: 'KETERANGAN', get: r => r[6], w: 1 }];
-function oxCheckCard() {
-  const hd = `<h2>Cek kecocokan dengan DATABASE, DATA TRX, AR dan DATA MUTASI (${OXS})</h2>`;
-  if (!OX.d.hasMit) return `<section class="card" style="margin-bottom:14px">${hd}<p class="cap">Sinkron di server belum membawa data mutasi dan transaksi mitra. Ganti otomax_sync.ps1 di server dengan versi terbaru, lalu jalankan sekali.</p></section>`;
-  const c = oxCheck(); if (!c) return `<section class="card" style="margin-bottom:14px">${hd}<p class="cap">Belum ada data ${OXS} di dashboard.</p></section>`;
-  const tot = c.issues.length, rows = c.sum.map(([l, a, b, ok, bad]) => `<tr><td>${esc(l)}</td><td class="n">${nf0.format(a)}</td><td class="n">${nf0.format(b)}</td><td class="n">${nf0.format(ok)}</td><td class="n${bad ? ' neg' : ''}">${nf0.format(bad)}</td><td>${bad ? '⚠ ada selisih' : '✓ sinkron'}</td></tr>`).join('');
-  const admin = !(CLD && CROLE !== 'admin'), nDb = c.dbFix.lv.length + c.dbFix.up.length + c.dbFix.add.length, nFix = c.fixMut.length + nDb;
-  const auto = lsGet('ar-sm40-oxauto') === '1';
-  const fix = `<p class="note" style="margin:10px 0">${nFix ? `Bisa disamakan dengan OtomaX: <b>${nf0.format(c.fixMut.length)}</b> mutasi uang masuk, <b>${nf0.format(c.dbFix.lv.length)}</b> level, <b>${nf0.format(c.dbFix.up.length)}</b> upline, <b>${nf0.format(c.dbFix.add.length)}</b> ID baru. ${admin ? '<button class="btn sm pri" type="button" data-act="oxapply">Samakan dashboard dengan OtomaX</button>' : ''}` : 'Dashboard sudah sama dengan OtomaX untuk mutasi, level, upline dan ID.'}${admin ? ` <button class="btn sm${auto ? ' pri' : ''}" type="button" data-act="oxauto" title="Saat dashboard dibuka (dan tiap 30 menit), data MR1 otomatis disamakan dengan OtomaX">Samakan otomatis: ${auto ? 'AKTIF' : 'mati'}</button>` : ''}</p>`;
-  const tb = tot ? `<div style="margin-top:12px">${table('oxchk', OXK, c.issues, { title: 'Selisih OtomaX vs dashboard' })}</div>` : '';
-  if (tot && !UI.sort.oxchk) UI.sort.oxchk = { c: 0, d: 1 };
-  return `<section class="card" style="margin-bottom:14px">${hd}<p class="cap">Dibandingkan otomatis tiap data OtomaX terbaru masuk (data OtomaX ${esc(String(OX.d.meta.dibuat || ''))}). Tanggal acuan AR: ${R.refSerial ? fLong(R.refSerial) : '–'}. Mutasi dibandingkan dari ${isFinite(c.lo) ? fLong(c.lo) : '–'}.</p>
-    <div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>PEMERIKSAAN</th><th class="n">DASHBOARD</th><th class="n">OTOMAX</th><th class="n">COCOK</th><th class="n">SELISIH</th><th>STATUS</th></tr></thead><tbody>${rows}</tbody></table></div>${fix}${tb}</section>`;
-}
-async function oxApply(auto) {
-  if (CLD && CROLE !== 'admin') { if (!auto) toast('Hanya admin yang bisa menyamakan data.'); return; }
-  OX.chk = null; const c = oxCheck(); if (!c) return;
-  const f = c.dbFix, nDb = f.lv.length + f.up.length + f.add.length;
-  if (!c.fixMut.length && !nDb) { if (!auto) toast('Dashboard sudah sama dengan OtomaX.'); return; }
-  if (!auto && !window.confirm(`Samakan dashboard ${OXS} dengan OtomaX?\n\n• ${nf0.format(c.fixMut.length)} mutasi uang masuk ditambahkan\n• ${nf0.format(f.lv.length)} level diperbarui\n• ${nf0.format(f.up.length)} upline diperbarui\n• ${nf0.format(f.add.length)} ID baru ditambahkan ke DATABASE\n\nDATA TRX dan saldo AR tidak diubah.`)) return;
-  const D = S.data[OXS], lb = l => c.lab.get(lvN(l).toUpperCase()) || lvN(l);
-  for (const [i, code] of f.lv) D.db.level[i] = lb(code);
-  for (const [i, up] of f.up) D.db.upline[i] = up;
-  for (const r of f.add) { D.db.id.push(r.k); D.db.name.push(r.n); D.db.level.push(lb(r.lv)); D.db.upline.push(r.up || ''); }
+
+/* ---- penyamaan otomatis dashboard (DATABASE, DATA TRX, DATA MUTASI, AR) dengan OtomaX, per sumber ---- */
+const oxDpGuess = (nama, hj) => {
+  const t = String(nama || ''), mn = /(\d+)\s*X\b/i.exec(t), mc = /RP\s*([\d.,]+)\s*(K)?\b/i.exec(t) || /\b(\d[\d.]*)\s*(K)\b/i.exec(t);
+  if (!mn || !mc) return null;
+  let c = parseFloat(String(mc[1]).replace(/[.,]/g, '')); if (!isFinite(c)) return null; if (mc[2]) c *= 1000;
+  const dp = Math.round((hj - (+mn[1]) * c) / 1000) * 1000; return dp >= 0 && dp < hj ? dp : null;
+};
+function oxApply(src, d) {
+  const c = oxCheck(src, d); if (!c) return null;
+  const f = c.dbFix, D = S.data[src], lb = l => c.lab.get(lvN(l).toUpperCase()) || lvN(l), rs = c.rs, st = { mut: 0, lv: 0, up: 0, add: 0, trx: 0, ar: 0, arNew: 0 };
+  for (const [i, code] of f.lv) { D.db.level[i] = lb(code); st.lv++; }
+  for (const [i, up] of f.up) { D.db.upline[i] = up; st.up++; }
+  for (const r of f.add) { D.db.id.push(r.k); D.db.name.push(r.n); D.db.level.push(lb(r.lv)); D.db.upline.push(r.up || ''); st.add++; }
   if (c.fixMut.length) {
-    D.mut = (D.mut || []).concat(c.fixMut).sort((x, y) => x[1] - y[1]);
-    const lo = Math.floor(D.mut[0][1]), hi = Math.floor(D.mut[D.mut.length - 1][1]);
-    D.meta = D.meta || {}; D.meta.mut = Object.assign({}, D.meta.mut || {}, { at: new Date().toISOString(), n: D.mut.length, d0: lo, d1: hi });
+    D.mut = (D.mut || []).concat(c.fixMut).sort((x, y) => x[1] - y[1]); st.mut = c.fixMut.length;
+    D.meta = D.meta || {}; D.meta.mut = Object.assign({}, D.meta.mut || {}, { at: new Date().toISOString(), n: D.mut.length, d0: Math.floor(D.mut[0][1]), d1: Math.floor(D.mut[D.mut.length - 1][1]) });
   }
-  if (nDb) { D.meta = D.meta || {}; D.meta.db = Object.assign({}, D.meta.db || {}, { at: new Date().toISOString(), n: D.db.id.length }); }
-  OX.chk = null; recompute(); TREND.sig = null; persist(); render();
-  toast(`${auto ? 'Otomatis: ' : ''}dashboard ${OXS} disamakan dengan OtomaX (${nf0.format(c.fixMut.length)} mutasi, ${nf0.format(f.lv.length)} level, ${nf0.format(f.up.length)} upline, ${nf0.format(f.add.length)} ID baru).`, 9000);
+  if (c.fixTrx.length) {
+    const inByDay = new Map(); for (const m of D.mut || []) { if (N(m[2]) > 0) { const k = oxn(m[0]) + '|' + Math.floor(m[1]); inByDay.set(k, (inByDay.get(k) || 0) + N(m[2])); } }
+    for (const r of c.fixTrx) {
+      const rr = rs.get(oxn(r[0])), hb = r[4], hj = r[5];
+      let dp = oxDpGuess(rr && rr.n, hj); if (dp == null) dp = Math.round((inByDay.get(oxn(r[0]) + '|' + Math.floor(r[1])) || 0) / 1000) * 1000;
+      D.trx.push([r[0], r[1], null, r[3], hb, hj, Math.floor((hj - hb) / 100) * 100, dp]); st.trx++;
+    }
+    D.meta = D.meta || {}; D.meta.trx = Object.assign({}, D.meta.trx || {}, { at: new Date().toISOString(), n: D.trx.length });
+  }
+  // AR: saldo & tanggal aktivitas terakhir dari OtomaX; akad baru yang saldonya minus masuk AR
+  const arIds = new Set();
+  for (const a of D.ar || []) { const id = oxn(a[0]); arIds.add(id); const r = rs.get(id); if (!r) continue;
+    const sv = N(r.s); if (Math.abs(N(a[2]) - sv) > 1) { a[2] = sv; st.ar++; }
+    const ta = oxSer(r.ta); if (ta != null && (!isNum(a[3]) || ta > a[3])) a[3] = ta; }
+  for (const t of D.trx || []) { const id = oxn(t[0]); if (arIds.has(id)) continue; const r = rs.get(id); if (!r || !(N(r.s) < 0)) continue;
+    arIds.add(id); D.ar.push([t[0], r.n, N(r.s), oxSer(r.ta), '']); st.arNew++; }
+  if (st.arNew || st.ar) { D.meta = D.meta || {}; D.meta.ar = Object.assign({}, D.meta.ar || {}, { at: new Date().toISOString(), n: D.ar.length }); }
+  if (f.lv.length + f.up.length + f.add.length) { D.meta = D.meta || {}; D.meta.db = Object.assign({}, D.meta.db || {}, { at: new Date().toISOString(), n: D.db.id.length }); }
+  if (OX.chk) delete OX.chk[src];
+  return st;
 }
-function oxAutoStart() {
-  if (!(CLD && CROLE === 'admin') || lsGet('ar-sm40-oxauto') !== '1') return;
-  oxLoad();
+const OXDONE = {};
+async function oxAutoSync(force) {
+  if (!(CLD && CROLE === 'admin') || OX.autoBusy || !S.data) return;
+  OX.autoBusy = true; const tot = [];
+  try {
+    for (const k of ['mr1', 'mr2']) {
+      const src = k.toUpperCase(); if (!S.data[src] || !S.data[src].db) continue;
+      const d = await oxFetchOne(k); if (!d || !d.hasMit) continue;
+      const sig = String(d.meta.dibuat); if (!force && OXDONE[k] === sig) continue;
+      const st = oxApply(src, d); OXDONE[k] = sig; if (st) tot.push([src, st]);
+    }
+    const ch = tot.filter(([, s]) => s.mut + s.lv + s.up + s.add + s.trx + s.ar + s.arNew > 0);
+    if (ch.length) { recompute(); TREND.sig = null; persist(); render(); toast('Otomatis disamakan dengan OtomaX — ' + ch.map(([s, x]) => `${s}: ${x.add} ID baru, ${x.lv + x.up} level/upline, ${x.trx} akad, ${x.mut} mutasi, ${x.ar + x.arNew} saldo AR`).join(' · '), 9000); }
+    OX.autoRes = tot; OX.autoAt = Date.now();
+  } catch (e) { console.error(e); }
+  OX.autoBusy = false;
 }
+function oxAutoStart() { oxAutoSync(); if (!OX.autoT) OX.autoT = setInterval(() => oxAutoSync(), 30 * 60 * 1000); }
 VIEWS.otomax = () => {
   if (!OX.d) {
     if (!OX.busy && !OX.err) oxLoad();
