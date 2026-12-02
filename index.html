@@ -4160,7 +4160,7 @@ function bind() {
       case 'oxapply': oxApply(); break;
       case 'oxauto': { const on = lsGet('ar-sm40-oxauto') === '1'; lsSet('ar-sm40-oxauto', on ? '0' : '1'); if (!on) { OX.d ? oxApply(true) : oxLoad(); } render(); break; }
       case 'oxsync': oxSync(); break;
-      case 'oxreload': OX.d = null; OX.err = ''; render(); break;
+      case 'oxreload': OX.d = null; OX.err = ''; OX.kon = null; OX.konErr = ''; render(); break;
       case 'pctog': if (UI.pcClosed.has(v)) UI.pcClosed.delete(v); else UI.pcClosed.add(v); render(); break;
       case 'gosales': UI.tab = 'sales'; UI.open = new Set([v]); savePrefs(); render(); scrollTo({ top: 0 }); break;
       case 'heat': UI.heat = v; render(); break;
@@ -4491,6 +4491,23 @@ async function oxSync() {
   };
   setTimeout(tick, 6000);
 }
+async function oxKontakLoad() {
+  if (!(CLD && CROLE === 'admin') || OX.konBusy || OX.kon || OX.konErr) return;
+  OX.konBusy = true;
+  try {
+    const r = await cFetch('/storage/v1/object/authenticated/kontak/otomax_kontak.json.gz');
+    if (r.status === 404 || r.status === 400) OX.konErr = 'Data kontak belum ada. Jalankan otomax_kontak.ps1 -Upload di server.';
+    else if (r.status === 403 || r.status === 401) OX.konErr = 'Akun ini tidak punya izin membaca kontak.';
+    else if (!r.ok) OX.konErr = 'Gagal memuat kontak (' + r.status + ').';
+    else {
+      const j = JSON.parse(await gunzipText(new Uint8Array(await r.arrayBuffer()))), rows = oxObj(j.wa), map = new Map();
+      for (const x of rows) { const k = oxn(x.k); let a = map.get(k); if (!a) map.set(k, a = []); a.push(x); }
+      for (const a of map.values()) a.sort((x, y) => N(y.n) - N(x.n));
+      OX.kon = { rows, map, dibuat: String((j.meta || {}).dibuat || '') };
+    }
+  } catch (e) { OX.konErr = e.message || 'Gagal memuat kontak.'; }
+  OX.konBusy = false; if (UI.tab === 'otomax') render();
+}
 const oxDiff = (a, b) => { const x = oxD(a), y = oxD(b); return Math.round((Date.UTC(x.y, x.m - 1, x.d) - Date.UTC(y.y, y.m - 1, y.d)) / 864e5); };
 function oxActive(from, to, ch) {
   const d = OX.d, rows = ch ? d.mitraJalur : d.mitraAktif; if (!rows || !d.meta.mulai) return null;
@@ -4635,12 +4652,12 @@ VIEWS.otomax = () => {
   const act = oxActive(from, to), pos = d.reseller.filter(r => N(r.s) > 0), posSum = pos.reduce((a, r) => a + N(r.s), 0);
   const kp = kgrid([
     kcard('Transaksi sukses', nf0.format(tF), `${plab} · omzet ${fShort(omF)} · ${act == null ? 'jumlah mitra: jalankan sinkron terbaru' : `dari ${nf0.format(act)} mitra yang bertransaksi`}${incl && pt >= today ? ' · hari ini belum lengkap' : ''}`),
-    kcard(`Omzet ${plab}`, fShort(omF), `rata-rata ${fShort(omF / nd)} / hari`),
-    kcard('Selisih jual − beli', fShort(labF), `${pctS(labF, omF)} dari omzet`),
     kcard('Rata-rata transaksi', nf0.format(Math.round(tF / nd)), 'sukses per hari'),
+    kcard(`HPP ${plab}`, fShort(omF - labF), `rata-rata ${fShort((omF - labF) / nd)} / hari`),
+    kcard(`Omzet ${plab}`, fShort(omF), `rata-rata ${fShort(omF / nd)} / hari`),
+    kcard(`Laba ${plab}`, fShort(labF), `${pctS(labF, omF)} dari omzet · omzet − HPP`),
     kcard('Mitra terdaftar (saat ini)', nf0.format(tj), `${nf0.format(ta)} aktif · ${nf0.format(tsp)} terblokir`),
     kcard('Saldo minus (saat ini)', fShort(snegA), `dari ${nf0.format(tneg)} mitra bersaldo minus`, 'neg'),
-    kcard(`Deposit ${plab}`, fShort(depSum), `${nf0.format(depCnt)} tiket status S`),
     kcard('Saldo plus (saat ini)', fShort(posSum), `dari ${nf0.format(pos.length)} mitra bersaldo plus`)]);
   const c1 = dcard(`Omzet dan selisih harga per hari (${plab})`, 'Transaksi berstatus sukses (20). Selisih = harga jual − harga beli. Arahkan kursor ke tanggal untuk melihat angkanya.', barChart(lb, [{ name: 'Omzet', c: '--a2', vals: ds.map(x => g('omzet', x)) }, { name: 'Selisih', c: '--a6', vals: ds.map(x => g('laba', x)) }], { label: 'Omzet dan selisih per hari' }));
   const mm = new Map(); for (const r of d.trxHarian) { if (r.tgl < from || r.tgl > to) continue; const k = r.tgl.slice(0, 7), x = mm.get(k) || { om: 0, lb: 0 }; x.om += N(r.omzet); x.lb += N(r.laba); mm.set(k, x); }
@@ -4682,8 +4699,19 @@ VIEWS.otomax = () => {
     <label style="display:flex;flex-direction:column;gap:3px;font-size:12px">Kode upline / cluster<input id="oxup" class="oxfi" type="search" list="oxuplist" value="${esc(F.up)}" placeholder="mis. 02SCKARG atau MR22044" style="min-width:200px"><datalist id="oxuplist">${ups.map(([u, c]) => `<option value="${esc(u)}">${c} mitra</option>`).join('')}</datalist></label>
     <label style="display:flex;flex-direction:column;gap:3px;font-size:12px">Jenis upline<select id="oxtp" class="oxfi"><option value="">Semua</option><option value="cl"${F.tp === 'cl' ? ' selected' : ''}>Kode cluster (bukan MR…)</option><option value="mt"${F.tp === 'mt' ? ' selected' : ''}>ID mitra (MR…)</option></select></label>
     <button class="btn sm pri" type="button" data-act="oxfapply">Terapkan</button><button class="btn sm" type="button" data-act="oxfreset">Reset</button></div>`;
-  const tb = `<section class="card"><h2>Mitra bersaldo minus</h2><p class="cap">${nf0.format(neg.length)} mitra${filt ? ` dari ${nf0.format(negAll.length)}` : ''} · total saldo minus <b>${fShort(negSum)}</b>. Urut dari saldo paling minus. Pilih ID, level, kode upline atau cluster di bawah, lalu tekan Terapkan (atau Enter). Klik ▾ di judul kolom untuk filter tambahan.</p>${tbar}${table('oxneg', OXC, neg, { title: 'Mitra bersaldo minus' })}</section>`;
-  return `${head}${kp}<div style="margin-bottom:14px">${c1}</div>${g2(c2, c3)}${g2(c4, c5)}<div style="margin-bottom:14px">${lt}</div>${g2(c6, c8)}<div style="margin-bottom:14px">${c7}</div>${tb}`;
+  const tb = `<section class="card"><h2>Mitra bersaldo minus</h2><p class="cap">${nf0.format(neg.length)} mitra${filt ? ` dari ${nf0.format(negAll.length)}` : ''} · total saldo minus <b>${fShort(negSum)}</b>. Urut dari saldo paling minus. Pilih ID, level, kode upline atau cluster di bawah, lalu tekan Terapkan (atau Enter). Klik ▾ di judul kolom untuk filter tambahan.</p>${tbar}${table('oxneg', OX.kon ? OXC.concat([{ l: 'NOMOR WA', get: r => (OX.kon.map.get(oxn(r.k)) || []).map(x => x.wa).join(', ') }]) : OXC, neg, { title: 'Mitra bersaldo minus' })}</section>`;
+  let kc = '';
+  if (CLD && CROLE === 'admin') {
+    oxKontakLoad();
+    if (OX.konErr) kc = `<section class="card" style="margin-top:14px"><h2>Kontak WhatsApp mitra</h2><p class="cap">${esc(OX.konErr)}</p></section>`;
+    else if (!OX.kon) kc = '<section class="card" style="margin-top:14px"><h2>Kontak WhatsApp mitra</h2><p class="cap">Memuat kontak…</p></section>';
+    else {
+      const rm = new Map(d.reseller.map(r => [oxn(r.k), r])), kr = OX.kon.rows.map(x => { const r = rm.get(oxn(x.k)) || {}; return { k: x.k, n: r.n || '', lv: r.lv || '', wa: x.wa, c: N(x.n), t: x.tgl }; });
+      if (!UI.sort.oxkon) UI.sort.oxkon = { c: 5, d: -1 };
+      kc = `<section class="card" style="margin-top:14px"><h2>Kontak WhatsApp mitra</h2><p class="cap">${nf0.format(OX.kon.map.size)} mitra, ${nf0.format(kr.length)} nomor. Nomor WhatsApp dibaca dari pesan masuk (data per ${esc(OX.kon.dibuat)}). Hanya admin yang bisa melihat bagian ini. Satu mitra bisa punya lebih dari satu nomor.</p>${table('oxkon', [{ l: 'KODE', get: r => r.k }, { l: 'NAMA', get: r => r.n, w: 1 }, { l: 'LEVEL', get: r => lvN(r.lv) }, { l: 'NOMOR WA', get: r => r.wa }, { l: 'JUMLAH PESAN', get: r => r.c, f: 'i', n: 1 }, { l: 'PESAN TERAKHIR', get: r => r.t }], kr, { title: 'Kontak WhatsApp mitra' })}</section>`;
+    }
+  }
+  return `${head}${kp}<div style="margin-bottom:14px">${c1}</div>${g2(c2, c3)}${g2(c4, c5)}<div style="margin-bottom:14px">${lt}</div>${g2(c6, c8)}<div style="margin-bottom:14px">${c7}</div>${tb}${kc}`;
 };
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('oxfi')) { e.preventDefault(); const b = document.querySelector('[data-act="oxfapply"]'); if (b) b.click(); } });
 boot();
