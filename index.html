@@ -3009,7 +3009,7 @@ async function deleteSnapshot(key) {
   TREND.sig = null; persist();
 }
 async function viewAsOf(key) {
-  UI.hr.from = null; UI.hr.to = null;
+  UI.hr.from = null; UI.hr.to = null; UI.hr.days = [];
   if (!key) { R = RCUR; UI.asof = ''; computeOpts(); render(); return; }
   try {
     const rows = await loadSnapshot(key), h = histOf(key);
@@ -3468,6 +3468,64 @@ function arDay(d) {
   if (!ensureRows([h.key])) return { loading: true };
   const rows = rowsOfKey(h.key); return rows ? { t: totals(filteredAR(rows)), virt: !!h.virt } : { none: true };
 }
+
+/* ---------- Laporan harian: daftar akun bayar & tidak bayar per tanggal (jadwal tagihan) ---------- */
+const HR_JD = { SN: [1, 4], SL: [2, 5], RB: [3, 6] };   // 0=Minggu … 6=Sabtu
+const hrSched = (kj, wd) => { const k = String(kj || '').trim().toUpperCase(); return k === 'SH' || (HR_JD[k] ? HR_JD[k].includes(wd) : false); };
+const DAYN = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+async function oxSalEnsure() {
+  if (!CLD || OX.salBusy || (OX.sal && Date.now() - OX.salAt < 30 * 60000)) return;
+  OX.salBusy = true;
+  try {
+    const m = new Map();
+    for (const k of ['mr1', 'mr2']) { if (!S.data[k.toUpperCase()]) continue; const d = await oxFetchOne(k); if (!d) continue; for (const r of d.reseller) m.set(k + '|' + oxn(r.k), N(r.s)); }
+    OX.sal = m; OX.salAt = Date.now();
+  } catch (e) { OX.sal = OX.sal || new Map(); OX.salAt = Date.now(); }
+  OX.salBusy = false; if (UI.tab === 'harian') render();
+}
+function harianBayar(last, rg) {
+  UI.hr.days = UI.hr.days || [];
+  const days = UI.hr.days.length ? UI.hr.days.slice().sort((a, b) => a - b) : [last], dset = new Set(days);
+  if (!OX.sal) oxSalEnsure();
+  const sal = (src, id) => { if (!OX.sal) return null; const v = OX.sal.get(String(src).toLowerCase() + '|' + oxn(id)); return v === undefined ? null : v; };
+  const arAll = new Map(); for (const r of R.ar) arAll.set(r[A.SUMBER] + '|' + oxn(r[A['ID CICILAN']]), r);
+  // yang bayar
+  const lo = days[0], hi = days[days.length - 1], pay = new Map();
+  for (const r of cbIn([lo, hi])) {
+    const d = Math.floor(r[CBX.TANGGAL]); if (!dset.has(d) || !(N(r[CBX.MUTASI]) > 0)) continue;
+    const k = d + '|' + r[CBX.SUMBER] + '|' + oxn(r[CBX['ID MITRA']]); let x = pay.get(k);
+    if (!x) { const ar = arAll.get(r[CBX.SUMBER] + '|' + oxn(r[CBX['ID MITRA']])); pay.set(k, x = { d, src: r[CBX.SUMBER], id: r[CBX['ID MITRA']], nama: r[CBX['NAMA MITRA']], sales: txt(r[CBX['NAMA UPLINE SALES']]) || '(tanpa sales)', up: r[CBX['NAMA UPLINE']], hb: N(r[CBX['H.BELI']]), hj: N(r[CBX['H.JUAL']]), laba: N(r[CBX.LABA]), bayar: 0, sel: ar ? N(ar[A.SELISIH]) : null }); }
+    x.bayar += N(r[CBX.MUTASI]);
+  }
+  const payRows = [...pay.values()];
+  // yang terjadwal tapi tidak bayar
+  const non = []; let tagJ = 0, nJ = 0;
+  for (const d of days) {
+    const wd = sDate(d).getUTCDay();
+    for (const r of filteredAR()) {
+      if (!hrSched(r[A['KODE JADWAL']], wd) || !(N(r[A.SALDO]) < 0)) continue;
+      const tt = r[A['TGL TRX']]; if (isNum(tt) && Math.floor(tt) >= d) continue;
+      const k = d + '|' + r[A.SUMBER] + '|' + oxn(r[A['ID CICILAN']]);
+      nJ++; tagJ += N(r[A['CICILAN PERTAGIHAN']]);
+      if (pay.has(k)) continue;
+      non.push({ d, src: r[A.SUMBER], id: r[A['ID CICILAN']], nama: r[A.NAMA], sales: txt(r[A['NAMA UPLINE SALES']]) || '(tanpa sales)', up: r[A['NAMA UPLINE']], hb: N(r[A['HARGA BELI']]), hj: N(r[A['HARGA JUAL']]), laba: N(r[A.LABA]), tag: N(r[A['CICILAN PERTAGIHAN']]), sel: N(r[A.SELISIH]) });
+    }
+  }
+  const sum = (a, k) => a.reduce((t, x) => t + (x[k] || 0), 0), tagN = sum(non, 'tag'), bayarT = sum(payRows, 'bayar');
+  const mk = (extra) => [{ l: 'TANGGAL', get: x => fLong(x.d) }, { l: 'NAMA SALES', get: x => x.sales, w: 1 }, { l: 'ID MITRA', get: x => x.id }, { l: 'NAMA MITRA', get: x => x.nama, w: 1 }, { l: 'NAMA UPLINE', get: x => x.up, w: 1 }, { l: 'H.BELI', get: x => x.hb, f: 'm', n: 1 }, { l: 'H.JUAL', get: x => x.hj, f: 'm', n: 1 }, { l: 'LABA', get: x => x.laba, f: 'm', n: 1 }]
+    .concat(extra, [{ l: 'SELISIH', get: x => x.sel, f: 'm', n: 1 }, { l: 'SALDO MINUS DI OTOMAX', get: x => sal(x.src, x.id), f: 'm', n: 1 }]);
+  const cp = mk([{ l: 'BAYAR', get: x => x.bayar, f: 'm', n: 1 }]), cn = mk([{ l: 'TAGIHAN JADWAL', get: x => x.tag, f: 'm', n: 1 }]);
+  const mkFoot = (cols, key) => fr => cols.map((c, i) => i === 0 ? `Total ${nf0.format(fr.length)} akun` : c.l === 'H.BELI' ? nf0.format(fr.reduce((t, x) => t + x.hb, 0)) : c.l === 'H.JUAL' ? nf0.format(fr.reduce((t, x) => t + x.hj, 0)) : c.l === 'LABA' ? nf0.format(fr.reduce((t, x) => t + x.laba, 0)) : c.l === 'BAYAR' ? nf0.format(fr.reduce((t, x) => t + x.bayar, 0)) : c.l === 'TAGIHAN JADWAL' ? nf0.format(fr.reduce((t, x) => t + x.tag, 0)) : '');
+  if (!UI.sort.hbyr) UI.sort.hbyr = { c: 1, d: 1 };
+  if (!UI.sort.htdk) UI.sort.htdk = { c: 1, d: 1 };
+  const chips = days.map(d => `<span class="chip" style="display:inline-flex;gap:6px;align-items:center" aria-pressed="true">${DAYN[sDate(d).getUTCDay()]} ${fLong(d)}${UI.hr.days.length ? `<button type="button" data-act="hrdayx" data-v="${d}" title="Hapus tanggal" style="border:0;background:none;cursor:pointer;color:inherit;font-weight:700">×</button>` : ''}</span>`).join('');
+  const dayInfo = days.length === 1 ? (() => { const wd = sDate(days[0]).getUTCDay(); return `Hari ${DAYN[wd]}: jadwal ${wd === 0 ? 'HARIAN saja' : ['SENIN-KAMIS', 'SELASA-JUMAT', 'RABU-SABTU'].filter((_, i) => [[1, 4], [2, 5], [3, 6]][i].includes(wd)).join(' dan ') + ' dan HARIAN'}.`; })() : `${nf0.format(days.length)} tanggal dipilih; tiap tanggal memakai jadwalnya sendiri (SN = Senin & Kamis, SL = Selasa & Jumat, RB = Rabu & Sabtu, SH = harian).`;
+  const ctl = `<div class="hrctl" style="margin-bottom:8px"><span class="muted">Tanggal:</span><div class="chips">${chips}</div><label>Tambah <input type="date" id="hrdayin" value="${isoOf(last)}"></label><button class="btn sm" type="button" data-act="hrdayadd">Tambah tanggal</button><button class="btn sm" type="button" data-act="hrdayrg">Pakai periode di bawah</button>${UI.hr.days.length ? '<button class="btn sm ghost" type="button" data-act="hrdayreset">Kembali ke hari terpilih</button>' : ''}</div><p class="cap">${dayInfo} Saldo minus di OtomaX ${OX.sal ? 'dari sinkron ' + (OX.salAt ? new Date(OX.salAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '') : 'sedang dimuat…'}. Klik ▾ pada kolom NAMA SALES untuk memilih satu atau beberapa sales.</p>`;
+  const kp2 = kgrid([kcard('Terjadwal bayar', nf0.format(nJ) + ' akun', `estimasi jika semua bayar ${fShort(tagJ)}`), kcard('Sudah bayar', nf0.format(payRows.length) + ' akun', `uang masuk ${fShort(bayarT)}`), kcard('Tidak bayar', nf0.format(non.length) + ' akun', `tagihan jadwal ${fShort(tagN)}`, non.length ? 'neg' : ''), kcard('Tingkat bayar', nJ ? nf2.format((nJ - non.length) / nJ * 100) + '%' : '–', 'dari akun yang terjadwal')]);
+  return `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Akun bayar &amp; tidak bayar</h2></div></div>${ctl}${kp2}
+  <h3 style="margin:14px 0 6px">Yang bayar (${nf0.format(payRows.length)} akun · ${fRp(bayarT)})</h3>${payRows.length ? table('hbyr', cp, payRows, { foot: mkFoot(cp), title: 'Akun yang bayar', pageSize: 50 }) : '<p class="note">Belum ada pembayaran pada tanggal ini.</p>'}
+  <h3 style="margin:18px 0 6px">Yang tidak bayar (${nf0.format(non.length)} akun · tagihan jadwal ${fRp(tagN)})</h3>${non.length ? table('htdk', cn, non, { foot: mkFoot(cn), title: 'Akun jadwal tapi tidak bayar', pageSize: 50 }) : '<p class="note">Semua akun terjadwal sudah bayar.</p>'}</section>`;
+}
 VIEWS.harian = () => {
   if (!RCUR.cov) return noMutasi();
   const rg = hrRange(), days = []; for (let d = rg[0]; d <= rg[1]; d++) days.push(d);
@@ -3526,6 +3584,7 @@ VIEWS.harian = () => {
     kcard('Rata-rata CB / hari', fShort(tot.cb / nd), `uang masuk ${fShort(tot.mut / nd)} / hari`)])}</div>`;
   return `<h2 class="headline">Laporan harian — ${fLong(last)}</h2>
   <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Laporan hari ${fLong(last)}</h2><p class="cap">Omset dari DATA TRX · uang masuk & CB dari DATA MUTASI${tp ? ' · panah = selisih dibanding ' + fLong(prev) : ''}.</p></div></div>${kpis}</section>
+  ${harianBayar(last, rg)}
   <section class="card">${hrCtl()}${pK}
     <div class="cardhead" style="margin-top:4px"><h2>${cm === 'oc' ? 'Omset vs CB' : esc(HM[cm].l)} per ${({ d: 'hari', w: 'pekan', m: 'bulan', y: 'tahun' })[gGr()]}</h2><div class="chips">${chipsC}</div></div>
     ${days.length > 1 ? (() => { const bz = bucketize(days, by); return cm === 'oc' ? dayBars2(bz.days, bz.by, 'omset', 'cb') : dayBars(bz.days, bz.by, cm); })() : '<p class="note">Pilih periode lebih dari 1 hari untuk melihat grafik.</p>'}</section>
@@ -4187,6 +4246,10 @@ function bind() {
       case 'sdsm': SD.sm = { k: v, d: SD.sm.k === v ? -SD.sm.d : (v === 'k' ? 1 : -1) }; render(); break;
       case 'sdsi': SD.si = { k: v, d: SD.si.k === v ? -SD.si.d : (v === 'saldo' ? -1 : 1) }; render(); break;
       case 'kopen': { const ch = a.dataset.ch; KWIN[ch] = window.open(ch === 'wa' ? 'https://web.whatsapp.com/' : 'https://web.telegram.org/k/', ch === 'wa' ? 'wa_web' : 'tg_web'); if (!KWIN[ch]) toast('Pop-up diblokir browser. Izinkan pop-up untuk situs ini, lalu klik lagi.', 6000); else setTimeout(render, 1500); break; }
+      case 'hrdayadd': { const d = serOfIso(($('#hrdayin') || {}).value); if (d === null || d === undefined) { toast('Pilih tanggal dulu.'); break; } UI.hr.days = UI.hr.days || []; if (!UI.hr.days.length) UI.hr.days = [hrRange()[1]]; if (!UI.hr.days.includes(d)) UI.hr.days.push(d); UI.hr.days.sort((x, y) => x - y); UI.page = {}; render(); break; }
+      case 'hrdayx': { UI.hr.days = (UI.hr.days || []).filter(d => d !== +v); UI.page = {}; render(); break; }
+      case 'hrdayreset': UI.hr.days = []; UI.page = {}; render(); break;
+      case 'hrdayrg': { const g = hrRange(), l = []; for (let d = g[0]; d <= g[1]; d++) l.push(d); UI.hr.days = l; UI.page = {}; render(); break; }
       case 'knum': {
         if (CLD && CROLE !== 'admin') { toast('Hanya admin yang bisa mengisi kontak sales.'); break; }
         const ch = a.dataset.ch, wa = ch === 'wa', cur = wa ? kGet(v) : tGet(v), nv = window.prompt(wa ? `Nomor WhatsApp ${v}\n(contoh: 0812xxxxxxx atau 62812xxxxxxx; kosongkan untuk menghapus)` : `Telegram ${v}\n(username seperti @namasales atau nomor HP; kosongkan untuk menghapus)`, cur);
