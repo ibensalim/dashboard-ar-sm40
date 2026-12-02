@@ -4183,6 +4183,7 @@ function bind() {
       case 'sdtog': if (SD.open.has(v)) SD.open.delete(v); else SD.open.add(v); render(); break;
       case 'sdsm': SD.sm = { k: v, d: SD.sm.k === v ? -SD.sm.d : (v === 'k' ? 1 : -1) }; render(); break;
       case 'sdsi': SD.si = { k: v, d: SD.si.k === v ? -SD.si.d : (v === 'saldo' ? -1 : 1) }; render(); break;
+      case 'kopen': { const ch = a.dataset.ch; KWIN[ch] = window.open(ch === 'wa' ? 'https://web.whatsapp.com/' : 'https://web.telegram.org/k/', ch === 'wa' ? 'wa_web' : 'tg_web'); if (!KWIN[ch]) toast('Pop-up diblokir browser. Izinkan pop-up untuk situs ini, lalu klik lagi.', 6000); else setTimeout(render, 1500); break; }
       case 'knum': {
         if (CLD && CROLE !== 'admin') { toast('Hanya admin yang bisa mengisi kontak sales.'); break; }
         const ch = a.dataset.ch, wa = ch === 'wa', cur = wa ? kGet(v) : tGet(v), nv = window.prompt(wa ? `Nomor WhatsApp ${v}\n(contoh: 0812xxxxxxx atau 62812xxxxxxx; kosongkan untuk menghapus)` : `Telegram ${v}\n(username seperti @namasales atau nomor HP; kosongkan untuk menghapus)`, cur);
@@ -4745,6 +4746,7 @@ function kontakSales() {
   for (const x of sdList()) { if (x.sales === '(tanpa sales)') continue; let g = m.get(x.sales); if (!g) m.set(x.sales, g = { k: x.sales, id: x.salesId, n: 0, l: [] }); g.n++; g.l.push(x); }
   return [...m.values()].sort((a, b) => b.n - a.n);
 }
+const KWIN = {};
 function kontakView(ch) {
   const wa = ch === 'wa', nm = wa ? 'WhatsApp' : 'Telegram', get = wa ? kGet : tGet, q = parseQ((UI.tq && UI.tq['k' + ch]) || '');
   const all = kontakSales(), done = all.filter(x => get(x.k)).length, adm = !(CLD && CROLE !== 'admin');
@@ -4753,7 +4755,17 @@ function kontakView(ch) {
     return `<tr><td>${esc(x.k)}</td><td>${esc(x.id)}</td><td class="n">${nf0.format(x.n)}</td><td>${v ? esc(v) : '<span class="muted">belum ada</span>'}</td><td>${adm ? `<button class="btn sm" type="button" data-act="knum" data-ch="${ch}" data-v="${esc(x.k)}">${v ? 'Ubah' : 'Isi'}</button> ` : ''}<button class="btn sm pri" type="button" data-act="ksend" data-ch="${ch}" data-v="${esc(x.k)}">Kirim daftar mitra ke ${nm}</button></td></tr>`; }).join('');
   const help = wa ? 'Isi nomor WhatsApp sales (contoh 0812xxxxxxx atau 62812xxxxxxx). Tombol Kirim membuka WhatsApp Web ke nomor itu dengan daftar mitra sudah terisi.'
     : 'Isi username Telegram sales (contoh @namasales) atau nomor HP. Tombol Kirim membuka Telegram; teks daftar mitra otomatis disalin, tinggal tempel (Ctrl+V). Tanpa kontak, Telegram membuka pilihan chat.';
-  return `<section class="card"><div class="cardhead"><div><h2>Kontak ${nm} sales</h2><p class="cap">${nf0.format(done)} dari ${nf0.format(all.length)} sales sudah punya kontak ${nm}. ${help}</p></div></div>
+  const opened = KWIN[ch] && !KWIN[ch].closed;
+  const url = wa ? 'https://web.whatsapp.com/' : 'https://web.telegram.org/k/';
+  const steps = wa ? ['Klik <b>Buka WhatsApp Web</b> di bawah. Tab baru terbuka dan menampilkan <b>barcode</b>.', 'Di HP: WhatsApp → <b>Perangkat tertaut</b> → <b>Tautkan perangkat</b> → scan barcode itu.', 'Setelah masuk, biarkan tab tersebut terbuka. Semua tombol <b>Kirim ke WhatsApp Web</b> di dashboard akan memakai akun ini.']
+    : ['Klik <b>Buka Telegram Web</b> di bawah. Tab baru terbuka dan menampilkan pilihan <b>Log in by QR code</b>.', 'Di HP: Telegram → <b>Pengaturan</b> → <b>Perangkat</b> → <b>Tautkan perangkat desktop</b> → scan barcode itu.', 'Setelah masuk, biarkan tab tersebut terbuka. Tombol Kirim ke Telegram di dashboard akan memakai akun ini.'];
+  return `<section class="card"><div class="cardhead"><div><h2>Login ${nm}</h2><p class="cap">Hubungkan akun ${nm} Anda sekali, lalu follow-up sales dan mitra langsung dari dashboard. Sesi login tetap tersimpan di browser ini.</p></div></div>
+  <div style="display:flex;flex-wrap:wrap;gap:22px;align-items:center">
+    <div style="flex:0 0 auto;width:210px;height:210px;border:2px dashed var(--line,#ddd);border-radius:14px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;text-align:center;padding:12px"><svg viewBox="0 0 24 24" width="54" height="54" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM20 14v3M14 20h3M20 20h1"/></svg><b>Barcode muncul di tab ${nm} Web</b><span class="muted" style="font-size:12.5px">${opened ? 'Tab ' + nm + ' sedang terbuka.' : 'Tab belum dibuka.'}</span></div>
+    <div style="flex:1 1 340px"><ol style="margin:0 0 14px 18px;padding:0;line-height:1.7">${steps.map(t => `<li>${t}</li>`).join('')}</ol>
+      <button class="btn pri" type="button" data-act="kopen" data-ch="${ch}">Buka ${nm} Web (scan barcode)</button></div></div>
+  <p class="note" style="margin-top:14px">Barcode login dibuat oleh ${nm} sendiri dan hanya bisa tampil di situs resmi ${nm}, jadi tidak bisa ditempel di dalam halaman dashboard. Dashboard tidak menyimpan kata sandi atau sesi ${nm} Anda.</p></section>
+  <section class="card" style="margin-top:14px"><div class="cardhead"><div><h2>Follow-up ke sales lewat ${nm}</h2><p class="cap">${nf0.format(done)} dari ${nf0.format(all.length)} sales sudah punya kontak ${nm}. ${help}</p></div></div>
   <div class="toolbar"><input class="search" type="search" data-tq="k${ch}" placeholder="Cari nama atau ID sales…" value="${esc((UI.tq && UI.tq['k' + ch]) || '')}"></div>
   <div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>SALES</th><th>ID SALES</th><th class="n">MITRA</th><th>${nm.toUpperCase()}</th><th>AKSI</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="empty">Tidak ada sales yang cocok.</td></tr>'}</tbody></table></div></section>`;
 }
