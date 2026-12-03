@@ -1476,7 +1476,7 @@ const DEFAULT_EX = { LEVEL: ['MDP - DEPOSIT PLUS', 'H2H - X. H2H', 'KL - XIII. K
 const FF = [['SUMBER', 'Sumber', A.SUMBER], ['CLUSTER', 'Cluster', A.CLUSTER], ['LEVEL', 'Level', A.LEVEL], ['KATEGORI', 'Umur AR', A.KATEGORI], ['JADWAL TAGIHAN', 'Jadwal', A['JADWAL TAGIHAN']], ['TIM BATCH', 'Tim batch', A['TIM BATCH']], ['STATUS MITRA', 'Status', A['STATUS MITRA']], ['NAMA UPLINE SALES', 'Sales', A['NAMA UPLINE SALES']], ['ID UPLINE SALES', 'ID sales', A['ID UPLINE SALES'], A['NAMA UPLINE SALES']], ['ID CICILAN', 'Mitra (ID)', A['ID CICILAN'], A.NAMA], ['KETERANGAN', 'Keterangan', A.KETERANGAN]];
 const ID_FIELDS = new Set(['ID UPLINE SALES', 'ID CICILAN']);
 const fk = (k, v) => ID_FIELDS.has(k) ? vkey(v).toUpperCase() : k === 'LEVEL' ? String(vkey(v)).replace(/SOLISI/gi, 'SOLUSI') : vkey(v);   // LEVEL: ejaan SOLISI (MR1) disamakan dengan SOLUSI   // ID: huruf besar/kecil dianggap sama
-const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['pencapaian', 'Pencapaian'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['mut', 'Data mutasi'], ['db', 'Database'], ['otomax', 'DATA OTOMAX'], ['kwa', 'WhatsApp'], ['ktg', 'Telegram']];
+const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['pencapaian', 'Pencapaian'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['mut', 'Data mutasi'], ['db', 'Database'], ['pulsa', 'PULSA'], ['otomax', 'DATA OTOMAX'], ['kwa', 'WhatsApp'], ['ktg', 'Telegram']];
 const AR_TABS = new Set(['pencapaian', 'ringkasan', 'hist', 'cmp', 'cluster', 'sales', 'droping', 'ar', 'harian', 'lpcb', 'mut']);   // tab yang memakai bar filter
 const CBX = E.CB, MUX = E.MU;
 /* kolom filter per kumpulan data: kunci FF -> [kolom nilai, kolom label] */
@@ -1707,22 +1707,22 @@ function shell() {
     <button class="btn acc" id="bImport" type="button"${CLD && CROLE !== 'admin' ? ' style="display:none"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>Import data</button>
     <button class="btn" id="bExport" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 0L8 7m4-4l4 4M4 17v3h16v-3"/></svg>Ekspor</button>
     <button class="btn" id="bSet" type="button"${CLD && CROLE !== 'admin' ? ' style="display:none"' : ''}>Pengaturan</button>
-    ${CLD ? `<span class="cuser" title="${esc(CUSER || '')}"><b>${esc((CUSER || '').split('@')[0])}</b> · ${CROLE === 'admin' ? 'Admin' : 'Kepala cabang'}<i id="cstat"></i></span><button class="btn" id="bOut" type="button">Keluar</button>` : ''}
+    ${CLD ? `<span class="cuser" title="${esc(CUSER || '')}"><b>${esc((CUSER || '').split('@')[0])}</b> · ${CROLE === 'admin' ? 'Admin' : CSCOPE === 'rsu' ? 'Admin RSU' : CSCOPE === 'pulsa' ? 'Admin Pulsa' : 'Kepala cabang'}<i id="cstat"></i></span><button class="btn" id="bOut" type="button">Keluar</button>` : ''}
   </div>
 </div></header>
 <div class="bar"><div class="wrap"><div class="filters" id="filters"></div></div></div>
 <main><div class="wrap" id="view"></div></main>
 </div></div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div><div id="tip"></div><div class="pop" id="pop" hidden></div><div class="pop menu" id="menu" hidden></div>`;
-  const TG = { ringkasan: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA', otomax: 'SERVER', kwa: 'KONTAK' }, TI = { ringkasan: 'M3 12l9-8 9 8M5 10v10h14V10', harian: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', lpcb: 'M5 20V10M12 20V4M19 20v-7', pivot: 'M4 4h16v16H4zM4 10h16M10 4v16', pencapaian: 'M4 17l5-5 4 4 7-8M15 8h5v5', cmp: 'M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4', cluster: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sales: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6', droping: 'M12 4v12m0 0l-4-4m4 4l4-4M5 20h14', ar: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4', mut: 'M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3', db: 'M4 6c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3zM4 6v12c0 2 4 3 8 3s8-1 8-3V6M4 12c0 2 4 3 8 3s8-1 8-3', otomax: 'M3 12h4l3-8 4 16 3-8h4', kwa: 'M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.3A8.5 8.5 0 1 1 21 11.5z', ktg: 'M21 4L3 11l6 2m12-9l-4 16-6-7m10-9L9 13m0 0v6l3-3' };
+  const TG = { ringkasan: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA', otomax: 'SERVER', kwa: 'KONTAK' }, TI = { ringkasan: 'M3 12l9-8 9 8M5 10v10h14V10', harian: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', lpcb: 'M5 20V10M12 20V4M19 20v-7', pivot: 'M4 4h16v16H4zM4 10h16M10 4v16', pencapaian: 'M4 17l5-5 4 4 7-8M15 8h5v5', cmp: 'M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4', cluster: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sales: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6', droping: 'M12 4v12m0 0l-4-4m4 4l4-4M5 20h14', ar: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4', mut: 'M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3', db: 'M4 6c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3zM4 6v12c0 2 4 3 8 3s8-1 8-3V6M4 12c0 2 4 3 8 3s8-1 8-3', otomax: 'M3 12h4l3-8 4 16 3-8h4', pulsa: 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2', kwa: 'M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.3A8.5 8.5 0 1 1 21 11.5z', ktg: 'M21 4L3 11l6 2m12-9l-4 16-6-7m10-9L9 13m0 0v6l3-3' };
   { const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${TI[k] || 'M5 12h14'}"/></svg>`,
       btn = ([k, l]) => `<button class="tab" role="tab" type="button" data-tab="${k}" aria-selected="${UI.tab === k}">${ico(k)}<span>${l}</span></button>`,
-      OUT = new Set(['ringkasan', 'otomax', 'kwa', 'ktg']), MS = { harian: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA' },
+      OUT = new Set(['ringkasan', 'otomax', 'kwa', 'ktg', 'pulsa']), MS = { harian: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA' },
       sec = (id, title, inner) => { const off = lsGet('ar-sm40-sec-' + id) === '0'; return `<button class="secbtn" type="button" data-sec="${id}" aria-expanded="${!off}"><span>${title}</span><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="secbody" data-secbody="${id}"${off ? ' hidden' : ''}>${inner}</div>`; };
-    const first = TABS.find(([k]) => k === 'ringkasan'), ms = TABS.filter(([k]) => !OUT.has(k)), rest = TABS.filter(([k]) => k === 'otomax' || k === 'kwa' || k === 'ktg');
+    const first = TABS.find(([k]) => k === 'ringkasan' && tabOk(k)), ms = TABS.filter(([k]) => !OUT.has(k) && k !== 'pulsa' && tabOk(k)), rest = TABS.filter(([k]) => (k === 'otomax' || k === 'kwa' || k === 'ktg') && tabOk(k));
     $('#tabs').innerHTML = (first ? btn(first) : '')
-      + sec('msol', 'M-SOLUTION', ms.map(t => (MS[t[0]] ? `<div class="tgrp">${MS[t[0]]}</div>` : '') + btn(t)).join(''))
-      + sec('pulsa', 'PULSA', '<div class="tgrp" style="text-transform:none;letter-spacing:0;opacity:.7">Menu PULSA menyusul.</div>')
+      + (ms.length ? sec('msol', 'M-SOLUTION', ms.map(t => (MS[t[0]] ? `<div class="tgrp">${MS[t[0]]}</div>` : '') + btn(t)).join('')) : '')
+      + sec('pulsa', 'PULSA', btn(['pulsa', 'Beranda PULSA']))
       + rest.map(t => (TG[t[0]] ? `<div class="tgrp">${TG[t[0]]}</div>` : '') + btn(t)).join('');
     $('#tabs').querySelectorAll('[data-sec]').forEach(bt => { bt.onclick = () => { const id = bt.dataset.sec, body = $('#tabs').querySelector(`[data-secbody="${id}"]`), off = !body.hidden; body.hidden = off; bt.setAttribute('aria-expanded', String(!off)); lsSet('ar-sm40-sec-' + id, off ? '0' : '1'); }; }); }
   document.body.classList.toggle('sideoff', lsGet('ar-sm40-side') === '0');
@@ -1752,6 +1752,7 @@ function renderFilters() {
     + (fopen ? `<div class="fgrid">${FF.map(chip).join('')}</div>` : '');
 }
 function render() {
+  if (!tabOk(UI.tab)) UI.tab = firstTab();
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === UI.tab));
   { const pt = $('#ptitle'); if (pt) pt.textContent = (TABS.find(t => t[0] === UI.tab) || [, ''])[1]; const sd = $('#side'); if (sd) sd.classList.remove('open'); }
   renderFilters();
@@ -4396,6 +4397,12 @@ function startEdit(td) {
 /* ---------- mulai ---------- */
 
 /* ---------- mode online (Supabase): login, unduh & simpan data ---------- */
+/* cakupan menu per akun: full = semua menu; rsu = M-SOLUTION + PULSA; pulsa = PULSA saja */
+const ACC_SCOPE = { 'adminrsu@gmail.com': 'rsu', 'adminpulsa@gmail.com': 'pulsa' };
+const scopeOf = (role, email) => role === 'admin' ? 'full' : (role === 'pulsa' || ACC_SCOPE[String(email).toLowerCase()] === 'pulsa') ? 'pulsa' : (role === 'rsu' || ACC_SCOPE[String(email).toLowerCase()] === 'rsu') ? 'rsu' : 'full';
+let CSCOPE = 'full';
+const tabOk = k => CSCOPE === 'full' || (CSCOPE === 'rsu' ? !['otomax', 'kwa', 'ktg'].includes(k) : k === 'pulsa');
+const firstTab = () => (TABS.find(t => tabOk(t[0])) || TABS[0])[0];
 let CSES = null, CROLE = null, CUSER = null, cloudTimer = null, cloudBusy = false, cloudSig = '', cloudDirty = false;
 const SB_KEY = 'ar-sm40-sb';
 const csLoad = () => { try { return JSON.parse(localStorage.getItem(SB_KEY) || 'null'); } catch (e) { return null; } };
@@ -4524,7 +4531,7 @@ async function cloudGate() {
       $('#app').innerHTML = '<div class="loader">Memeriksa akses…</div>';
       CUSER = (CSES.user && CSES.user.email) || ''; const p = await cProfile();
       if (!p) { cloudMsg('<p class="lerr" style="margin-top:12px">Akun <b>' + esc(CUSER) + '</b> belum terdaftar sebagai pengguna dashboard. Hubungi admin.</p>'); return false; }
-      CROLE = p.role; break;
+      CROLE = p.role; CSCOPE = scopeOf(p.role, CUSER); if (!tabOk(UI.tab)) UI.tab = firstTab(); break;
     } catch (e) { CSES = null; try { localStorage.removeItem(SB_KEY); } catch (x) { /* abaikan */ } await cloudLogin(e.message); }
   }
   $('#app').innerHTML = '<div class="loader">Mengunduh data dari cloud…</div>';
@@ -4857,6 +4864,7 @@ function kontakView(ch) {
   <div class="toolbar"><input class="search" type="search" data-tq="k${ch}" placeholder="Cari nama atau ID sales…" value="${esc((UI.tq && UI.tq['k' + ch]) || '')}"></div>
   <div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>SALES</th><th>ID SALES</th><th class="n">MITRA</th><th>${nm.toUpperCase()}</th><th>AKSI</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="empty">Tidak ada sales yang cocok.</td></tr>'}</tbody></table></div></section>`;
 }
+VIEWS.pulsa = () => `<section class="card"><div class="cardhead"><div><h2>PULSA</h2><p class="cap">Menu PULSA sedang disiapkan. Halaman dan laporannya akan ditambahkan di sini.</p></div></div><div class="empty" style="padding:36px 8px">Belum ada menu.</div></section>`;
 VIEWS.kwa = () => kontakView('wa');
 VIEWS.ktg = () => kontakView('tg');
 VIEWS.otomax = () => {
