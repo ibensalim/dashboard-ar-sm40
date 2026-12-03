@@ -1476,7 +1476,7 @@ const DEFAULT_EX = { LEVEL: ['MDP - DEPOSIT PLUS', 'H2H - X. H2H', 'KL - XIII. K
 const FF = [['SUMBER', 'Sumber', A.SUMBER], ['CLUSTER', 'Cluster', A.CLUSTER], ['LEVEL', 'Level', A.LEVEL], ['KATEGORI', 'Umur AR', A.KATEGORI], ['JADWAL TAGIHAN', 'Jadwal', A['JADWAL TAGIHAN']], ['TIM BATCH', 'Tim batch', A['TIM BATCH']], ['STATUS MITRA', 'Status', A['STATUS MITRA']], ['NAMA UPLINE SALES', 'Sales', A['NAMA UPLINE SALES']], ['ID UPLINE SALES', 'ID sales', A['ID UPLINE SALES'], A['NAMA UPLINE SALES']], ['ID CICILAN', 'Mitra (ID)', A['ID CICILAN'], A.NAMA], ['KETERANGAN', 'Keterangan', A.KETERANGAN]];
 const ID_FIELDS = new Set(['ID UPLINE SALES', 'ID CICILAN']);
 const fk = (k, v) => ID_FIELDS.has(k) ? vkey(v).toUpperCase() : k === 'LEVEL' ? String(vkey(v)).replace(/SOLISI/gi, 'SOLUSI') : vkey(v);   // LEVEL: ejaan SOLISI (MR1) disamakan dengan SOLUSI   // ID: huruf besar/kecil dianggap sama
-const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['pencapaian', 'Pencapaian'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['mut', 'Data mutasi'], ['db', 'Database'], ['otomax', 'DASHBOARD SERVER'], ['kwa', 'WhatsApp'], ['ktg', 'Telegram']];
+const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['pencapaian', 'Pencapaian'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['mut', 'Data mutasi'], ['db', 'Database'], ['otomax', 'DATA OTOMAX'], ['kwa', 'WhatsApp'], ['ktg', 'Telegram']];
 const AR_TABS = new Set(['pencapaian', 'ringkasan', 'hist', 'cmp', 'cluster', 'sales', 'droping', 'ar', 'harian', 'lpcb', 'mut']);   // tab yang memakai bar filter
 const CBX = E.CB, MUX = E.MU;
 /* kolom filter per kumpulan data: kunci FF -> [kolom nilai, kolom label] */
@@ -1692,7 +1692,7 @@ function shell() {
   $('#app').innerHTML = `
 <div class="layout">
 <aside class="side" id="side">
-  <div class="brand"><img class="logo" src="${LOGO_ICON}" alt="Logo Rumah Scale-Up Indonesia" width="44" height="50"><div class="bt"><h1 class="brandt">DASHBOARD RUMAH SCALE UP INDONESIA</h1><div class="sub">SM40 · Penagihan</div></div></div>
+  <div class="brand"><img class="logo" src="${LOGO_ICON}" alt="Logo Rumah Scale-Up Indonesia" width="44" height="50"><div class="bt"><h1 class="brandt">DASHBOARD SERVER</h1></div></div>
   <button class="sidetog" id="sideTog" type="button" aria-label="Buka/tutup menu" aria-expanded="false">☰ Menu</button>
   <nav class="tabs" role="tablist" id="tabs"></nav>
 </aside>
