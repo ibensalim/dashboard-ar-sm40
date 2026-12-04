@@ -570,6 +570,28 @@ td.sdk .btn{margin-left:4px}
 .side .secbtn .chev{transition:transform .15s}
 .side .secbtn[aria-expanded=false] .chev{transform:rotate(-90deg)}
 .side .secbody[hidden]{display:none}
+
+/* laporan AR per cluster (format sheet "27 nov") */
+.arcctl{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin-top:10px}
+.arcctl label{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted,#667)}
+.arcctl select{min-width:190px;padding:6px 8px;border:1px solid var(--line,#d9dde3);border-radius:8px;background:var(--card,#fff);color:inherit;font:inherit}
+.arcard{padding:10px 12px}
+table.arc{border-collapse:collapse;width:100%;font-size:13px;font-variant-numeric:tabular-nums}
+table.arc th,table.arc td{padding:3px 8px;border:0;white-space:nowrap}
+table.arc thead th{background:#E97132;color:#fff;text-align:center;font-weight:700}
+table.arc thead th.arcn{background:transparent;color:inherit;font-size:14px;vertical-align:bottom;text-align:left}
+table.arc thead th.arh-a{background:#196B24}table.arc thead th.arh-b{background:#E97132}table.arc thead th.arh-c{background:#4E95D9}table.arc thead th.arh-d{background:#7F7F7F}
+table.arc td.arcl{text-align:left}
+table.arc td.n{text-align:right}
+table.arc tr.tot td{font-weight:700;border-top:1px solid #bbb}
+table.arc td.arcd{text-align:center;border:1px solid #333}
+table.arc td.arc-g{background:#C6EFCE;color:#006100}
+table.arc td.arc-r{background:#FFC7CE;color:#9C0006}
+.arcdates{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.arcdates .chip.on{background:var(--a4,#e97132);color:#fff;border-color:transparent}
+.arcdates .chip .x{margin-left:6px;background:none;border:0;color:inherit;cursor:pointer;font-size:15px;line-height:1}
+.arcctl select{min-width:220px}
+table.arc thead th.arh-e{background:#7030A0}table.arc thead th.arh-f{background:#C00000}table.arc thead th.arh-g{background:#00827F}table.arc thead th.arh-h{background:#BF8F00}table.arc thead th.arh-i{background:#404040}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -877,6 +899,76 @@ td.sdk .btn{margin-left:4px}
     return writeZip(all);
   }
 
+
+  /* Workbook berformat: warna, border, sel gabung, rumus, conditional formatting.
+     sheets: [{name, widths:[..], hide:[idx kolom], merges:['A1:B1'], rows:[[cell|null,..]], cf:[{ref, rules:[{op,val,fill,color}]}], showGrid}]
+     cell: {v, f, s:{b,i,color,bg,h,fmt,bd,sz}} — f = rumus (tanpa '='), v = nilai (cache bila ada rumus) */
+  async function writeStyled(sheets) {
+    const enc = new TextEncoder();
+    const fonts = [], fills = [], bords = [], fmts = [], xfs = [], dxfs = [];
+    const idx = (arr, key) => { let i = arr.indexOf(key); if (i < 0) { i = arr.length; arr.push(key); } return i; };
+    idx(fonts, '<font><sz val="11"/><name val="Calibri"/></font>');
+    idx(fills, '<fill><patternFill patternType="none"/></fill>'); idx(fills, '<fill><patternFill patternType="gray125"/></fill>');
+    idx(bords, '<border><left/><right/><top/><bottom/><diagonal/></border>');
+    idx(xfs, '<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>');
+    const xfOf = st => {
+      if (!st) return 0;
+      const fo = idx(fonts, `<font>${st.b ? '<b/>' : ''}${st.i ? '<i/>' : ''}<sz val="${st.sz || 11}"/>${st.color ? `<color rgb="${st.color}"/>` : ''}<name val="Calibri"/></font>`);
+      const fi = st.bg ? idx(fills, `<fill><patternFill patternType="solid"><fgColor rgb="${st.bg}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
+      const e = '<' + 'X' + ' style="thin"><color auto="1"/></' + 'X' + '>';
+      const bo = st.bd ? idx(bords, '<border>' + ['left', 'right', 'top', 'bottom'].map(k => e.replace(/X/g, k)).join('') + '<diagonal/></border>') : 0;
+      const nf = st.fmt ? 164 + idx(fmts, st.fmt) : 0;
+      const al = st.h || st.wrap ? `<alignment${st.h ? ` horizontal="${st.h}"` : ''} vertical="center"${st.wrap ? ' wrapText="1"' : ''}/>` : '';
+      return idx(xfs, `<xf numFmtId="${nf}" fontId="${fo}" fillId="${fi}" borderId="${bo}" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1"${al ? ' applyAlignment="1">' + al + '</xf>' : '/>'}`);
+    };
+    const files = [];
+    sheets.forEach((sh, n) => {
+      const out = ['<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'];
+      out.push(`<sheetViews><sheetView workbookViewId="0"${sh.showGrid === false ? ' showGridLines="0"' : ''}${n === 0 ? ' tabSelected="1"' : ''}/></sheetViews><sheetFormatPr defaultRowHeight="15"/>`);
+      const hide = new Set(sh.hide || []);
+      out.push('<cols>' + (sh.widths || []).map((w, c) => `<col min="${c + 1}" max="${c + 1}" width="${w}" customWidth="1"${hide.has(c) ? ' hidden="1"' : ''}/>`).join('') + '</cols><sheetData>');
+      sh.rows.forEach((row, r) => {
+        const rn = r + 1; let L = `<row r="${rn}">`;
+        (row || []).forEach((c, ci) => {
+          if (c === null || c === undefined) return;
+          if (typeof c !== 'object') c = { v: c };
+          const ref = colName(ci) + rn, sa = ` s="${xfOf(c.s)}"`, f = c.f ? `<f>${esc(c.f)}</f>` : '', v = c.v;
+          if (typeof v === 'number' && isFinite(v)) L += `<c r="${ref}"${sa}>${f}<v>${v}</v></c>`;
+          else if (v === null || v === undefined || v === '') L += `<c r="${ref}"${sa}>${f}</c>`;
+          else if (c.f) L += `<c r="${ref}"${sa} t="str">${f}<v>${esc(String(v))}</v></c>`;
+          else L += `<c r="${ref}"${sa} t="inlineStr"><is><t xml:space="preserve">${esc(String(v))}</t></is></c>`;
+        });
+        out.push(L + '</row>');
+      });
+      out.push('</sheetData>');
+      if (sh.merges && sh.merges.length) out.push(`<mergeCells count="${sh.merges.length}">${sh.merges.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>`);
+      let pr = 1;
+      for (const cf of sh.cf || []) {
+        out.push(`<conditionalFormatting sqref="${cf.ref}">` + cf.rules.map(ru => {
+          const d = idx(dxfs, `<dxf><font><color rgb="${ru.color}"/></font><fill><patternFill><bgColor rgb="${ru.fill}"/></patternFill></fill></dxf>`);
+          return `<cfRule type="cellIs" dxfId="${d}" priority="${pr++}" operator="${ru.op}"><formula>${ru.val}</formula></cfRule>`;
+        }).join('') + '</conditionalFormatting>');
+      }
+      out.push('<pageMargins left="0.5" right="0.5" top="0.5" bottom="0.5" header="0.3" footer="0.3"/><pageSetup orientation="landscape" fitToHeight="0"/></worksheet>');
+      files.push({ name: `xl/worksheets/sheet${n + 1}.xml`, data: enc.encode(out.join('')) });
+    });
+    const styles = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      + `<numFmts count="${fmts.length}">${fmts.map((f, i) => `<numFmt numFmtId="${164 + i}" formatCode="${esc(f)}"/>`).join('')}</numFmts>`
+      + `<fonts count="${fonts.length}">${fonts.join('')}</fonts><fills count="${fills.length}">${fills.join('')}</fills><borders count="${bords.length}">${bords.join('')}</borders>`
+      + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+      + `<cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>`
+      + `<dxfs count="${dxfs.length}">${dxfs.join('')}</dxfs></styleSheet>`;
+    const nsh = sheets.length;
+    const fixed = [
+      ['[Content_Types].xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' + sheets.map((s, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>'],
+      ['_rels/.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+      ['xl/workbook.xml', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' + sheets.map((s, i) => `<sheet name="${esc(s.name.slice(0, 31))}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('') + '</sheets><calcPr fullCalcOnLoad="1"/></workbook>'],
+      ['xl/_rels/workbook.xml.rels', '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + sheets.map((s, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('') + `<Relationship Id="rId${nsh + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+      ['xl/styles.xml', styles],
+    ];
+    return writeZip(fixed.map(([name, s]) => ({ name, data: enc.encode(s) })).concat(files));
+  }
+
   /* ---------- XLSB (Excel biner, mis. TOOLS_TARIK_DATA_CB_*.xlsb) — hanya baca nilai ---------- */
   const TD16 = new TextDecoder('utf-16le');
   const XERR = { 0: '#NULL!', 7: '#DIV/0!', 15: '#VALUE!', 23: '#REF!', 29: '#NAME?', 36: '#NUM!', 42: '#N/A', 43: '#GETTING_DATA' };
@@ -979,7 +1071,7 @@ td.sdk .btn{margin-left:4px}
     return { sheets, readSheet, sheetSize: n => { const s = sheets.find(x => x.name === n); return s ? z.size(s.path) : 0; } };
   }
 
-  G.XIO = { openXlsx, openXlsb, parseCSV, writeXlsx, writeZip, readZip, colIdx, colName };
+  G.XIO = { openXlsx, openXlsb, parseCSV, writeXlsx, writeStyled, writeZip, readZip, colIdx, colName };
 })(typeof window !== 'undefined' ? window : globalThis);
 </script>
 <script class="app">/* ENG: mesin hitung — replika rumus Excel DATABASE / DATA TRX / DASHBOARD */
@@ -1471,7 +1563,7 @@ const MUT_FMT = { 'TANGGAL': 'dt', 'WAKTU': 'dt', 'JUMLAH': 'm', 'SISA SALDO': '
 
 /* ---------- state ---------- */
 let S = null, R = null, ORIGIN = 'file';
-const UI = { hr: { from: null, to: null, gr: 'd', g: 'CLUSTER', m: 'oc', mm: 'omset', lv: 'acc' }, cmp: { lay: 'side', mode: 'w', a: '', b: '', m: 'p', dim: 'CLUSTER', idf: 'naik', np: 8, dsort: 'd' }, fs: null, psize: {}, agOpen: new Set(), ck: null, ts: { k: 's', d: -1, n: 10 }, pv: { src: 'ar', cfg: {}, preset: 'ss1', fq: '' }, cf: {}, hide: {}, ord: {}, pcClosed: new Set(), rkHide: false, rkClosed: new Set(), tab: 'ringkasan', ex: {}, q: '', page: {}, sort: {}, heat: 'saldo', drop: { kat: ["G'Di atas 60 Hari"], ket: null }, open: new Set(), dbAll: false, tq: { trx: '', db: '' }, tsrc: { trx: [], db: [] } };
+const UI = { arc: { mode: 'w', n: 3, dates: [], det: false }, hr: { from: null, to: null, gr: 'd', g: 'CLUSTER', m: 'oc', mm: 'omset', lv: 'acc' }, cmp: { lay: 'side', mode: 'w', a: '', b: '', m: 'p', dim: 'CLUSTER', idf: 'naik', np: 8, dsort: 'd' }, fs: null, psize: {}, agOpen: new Set(), ck: null, ts: { k: 's', d: -1, n: 10 }, pv: { src: 'ar', cfg: {}, preset: 'ss1', fq: '' }, cf: {}, hide: {}, ord: {}, pcClosed: new Set(), rkHide: false, rkClosed: new Set(), tab: 'ringkasan', ex: {}, q: '', page: {}, sort: {}, heat: 'saldo', drop: { kat: ["G'Di atas 60 Hari"], ket: null }, open: new Set(), dbAll: false, tq: { trx: '', db: '' }, tsrc: { trx: [], db: [] } };
 const DEFAULT_EX = { LEVEL: ['MDP - DEPOSIT PLUS', 'H2H - X. H2H', 'KL - XIII. KOMISI TO LABA'] };
 const FF = [['SUMBER', 'Sumber', A.SUMBER], ['CLUSTER', 'Cluster', A.CLUSTER], ['LEVEL', 'Level', A.LEVEL], ['KATEGORI', 'Umur AR', A.KATEGORI], ['JADWAL TAGIHAN', 'Jadwal', A['JADWAL TAGIHAN']], ['TIM BATCH', 'Tim batch', A['TIM BATCH']], ['STATUS MITRA', 'Status', A['STATUS MITRA']], ['NAMA UPLINE SALES', 'Sales', A['NAMA UPLINE SALES']], ['ID UPLINE SALES', 'ID sales', A['ID UPLINE SALES'], A['NAMA UPLINE SALES']], ['ID CICILAN', 'Mitra (ID)', A['ID CICILAN'], A.NAMA], ['KETERANGAN', 'Keterangan', A.KETERANGAN]];
 const ID_FIELDS = new Set(['ID UPLINE SALES', 'ID CICILAN']);
@@ -2301,12 +2393,129 @@ VIEWS.droping = () => {
 };
 
 const AR_TABLE_COLS = [{ l: 'CLUSTER', get: r => r[A.CLUSTER] }].concat(E.AR_COLS.filter(c => c !== 'CLUSTER').map(c => c === 'KETERANGAN' ? arCol(c, { edit: r => r[A.SUMBER] + '|' + r[A._ROW] }) : arCol(c, c === 'NAMA' || c === 'NAMA UPLINE' ? { w: 1 } : null)));
+/* ===== Laporan AR per cluster × umur (format sheet "27 nov"): banyak tanggal berdampingan + selisih antartanggal ===== */
+const ARC_ORDER = ['JAKTIM', 'BEKASI', 'KARAWANG', 'TANGSEL', 'TANGKOT', 'DEPOK', 'JAKBAR', 'BOGOR', 'BANDUNG'];
+const arcZero = () => E.KATEGORI.map(() => [0, 0]);
+function arcAgg(rows) {
+  const m = new Map(), tot = arcZero();
+  for (const r of rows) {
+    const ki = E.KATEGORI.indexOf(r[A.KATEGORI]); if (ki < 0) continue;
+    const c = txt(r[A.CLUSTER]) || '(tanpa cluster)'; let a = m.get(c); if (!a) { a = arcZero(); m.set(c, a); }
+    const sd = N(r[A.SALDO]); a[ki][0]++; a[ki][1] += sd; tot[ki][0]++; tot[ki][1] += sd;
+  }
+  return { m, tot };
+}
+const arcPoints = () => { const ref = viewRef(); return cmpPoints().filter(p => p.ref < ref); };
+/* titik riwayat terdekat (tidak melewati) tanggal target */
+const arcNear = (pts, target) => { let b = null; for (const p of pts) if (p.ref <= target && (!b || p.ref > b.ref)) b = p; return b; };
+function arcPick(pts, ref) {
+  const U = UI.arc, out = new Map();
+  if (U.mode === 'x') { for (const k of U.dates) { const p = pts.find(x => x.key === k); if (p) out.set(p.key, p); } }
+  else for (let i = 1; i < U.n; i++) { const p = arcNear(pts, ref - i * (U.mode === 'm' ? 30 : 7)); if (p) out.set(p.key, p); }
+  return [...out.values()].sort((x, y) => x.ref - y.ref);
+}
+function arcModel() {
+  const ref = viewRef(), pts = arcPoints(), picked = arcPick(pts, ref);
+  const ready = !picked.length || ensureRows(picked.map(p => p.key));
+  const blocks = picked.map(p => ({ ser: p.ref, key: p.key, rows: ready ? rowsOfKey(p.key) : null }));
+  blocks.push({ ser: ref, key: 'cur', rows: R.ar });
+  for (const b of blocks) b.agg = b.rows ? arcAgg(filteredAR(b.rows)) : null;
+  const names = new Set(); for (const b of blocks) if (b.agg) for (const c of b.agg.m.keys()) names.add(c);
+  const list = ARC_ORDER.filter(c => names.has(c)).concat([...names].filter(c => !ARC_ORDER.includes(c)).sort());
+  return { ref, pts, picked, blocks, ready, names: list.concat(['REGIONAL']), miss: blocks.some(b => !b.agg) };
+}
+const arcData = (b, name) => name === 'REGIONAL' ? b.agg.tot : b.agg.m.get(name) || arcZero();
+/* aturan warna selisih persis seperti sheet "27 nov": baris A (0–3 hari) & Grand Total berlawanan dengan baris B–G */
+const arcGoodUp = (kind, i) => kind === 'id' ? (i === 0 || i === 7) : !(i === 0 || i === 7);
+const arcCls = (kind, i, d) => !d ? '' : ((d > 0) === arcGoodUp(kind, i) ? 'arc-g' : 'arc-r');
+const arcN = v => v ? nf0.format(Math.round(v)) : '–';
+const arcPct = (v, t) => t ? nf2.format(v / t * 100) + '%' : '0,00%';
+const arcTot = a => a.reduce((x, y) => [x[0] + y[0], x[1] + y[1]], [0, 0]);
+const ARC_HC = ['a', 'b', 'c', 'e', 'f', 'g', 'h', 'i'];            // warna kepala tanggal berurutan
+function arcTable(M, name) {
+  const bl = M.blocks, dat = bl.map(b => { const a = arcData(b, name); return { a, t: arcTot(a) }; });
+  const hd1 = bl.map((b, j) => `<th colspan="3" class="arh arh-${j === bl.length - 1 ? 'c' : ARC_HC[j % 8]}">${esc(fLong(b.ser))}</th>` + (j ? `<th colspan="2" class="arh arh-d">Selisih</th>` : '')).join('');
+  const hd2 = bl.map((b, j) => '<th class="n">ID CICILAN</th><th class="n">SALDO</th><th class="n">%</th>' + (j ? '<th class="n">ID CICILAN</th><th class="n">SALDO</th>' : '')).join('');
+  const row = i => {
+    const tot = i === 7, lab = tot ? 'Grand Total' : E.KATEGORI[i];
+    const cells = bl.map((b, j) => {
+      const d = dat[j], v = tot ? d.t : d.a[i]; let h = `<td class="n">${arcN(v[0])}</td><td class="n">${arcN(v[1])}</td><td class="n">${arcPct(v[1], d.t[1])}</td>`;
+      if (j) { const p = dat[j - 1], vp = tot ? p.t : p.a[i], dn = v[0] - vp[0], ds = v[1] - vp[1];
+        h += `<td class="n arcd ${arcCls('id', i, dn)}">${dn ? nf0.format(dn) : '–'}</td><td class="n arcd ${arcCls('sd', i, ds)}">${arcN(ds)}</td>`; }
+      return h;
+    }).join('');
+    return `<tr class="${tot ? 'tot' : ''}"><td class="arcl">${esc(lab.replace("'", ' · '))}</td>${cells}</tr>`;
+  };
+  return `<section class="card arcard"><div class="tblwrap" style="max-height:none"><table class="arc"><thead><tr><th class="arcn" rowspan="2">${esc(name)}</th>${hd1}</tr><tr>${hd2}</tr></thead><tbody>${[0, 1, 2, 3, 4, 5, 6, 7].map(row).join('')}</tbody></table></div></section>`;
+}
 VIEWS.ar = () => {
-  const rows = filteredAR();
-  const foot = fr => { const t = totals(fr); return AR_TABLE_COLS.map((c, i) => i === 0 ? 'Total' : ['SALDO', 'TOTAL UANG MASUK', 'UANG MASUK SEHARUSNYA', 'SELISIH'].includes(c.l) ? nf0.format(Math.round(E.sumBy(fr, A[c.l]))) : c.l === 'CICILAN TERLEWAT' ? nf2.format(t.ter) : ''); };
-  return `${arDash(rows)}<p class="sub">Semua kolom hasil rumus, dihitung ulang otomatis dari DATABASE + DATA TRX + data AR. Klik judul kolom untuk mengurutkan; klik sel KETERANGAN untuk mengisi catatan.</p>
-  <section class="card">${table('ar', AR_TABLE_COLS, rows, { foot, title: 'Data AR (DASHBOARD)' })}</section>`;
+  const rows = filteredAR(), M = arcModel(), U = UI.arc;
+  const md = (k, l) => `<button class="chip" type="button" data-act="arc-mode" data-v="${k}" aria-pressed="${U.mode === k}">${l}</button>`;
+  const addable = M.pts.filter(p => !U.dates.includes(p.key));
+  const manual = U.mode === 'x' ? `<div class="arcdates">${U.dates.map(k => { const p = M.pts.find(x => x.key === k); return p ? `<span class="chip on">${esc(fLong(p.ref))}<button type="button" class="x" data-act="arc-rm" data-v="${esc(k)}" aria-label="Hapus tanggal">×</button></span>` : ''; }).join('')}
+    <select data-arc="add"><option value="">+ Tambah tanggal pembanding…</option>${addable.slice().reverse().map(p => `<option value="${esc(p.key)}">${esc(fLong(p.ref))}${p.virt ? ' (dari mutasi)' : ''}</option>`).join('')}</select></div>` : `<label>Jumlah ${U.mode === 'm' ? 'bulan' : 'pekan'} <select data-arc="n">${[2, 3, 4, 5, 6, 8, 10, 12].map(n => `<option value="${n}"${U.n === n ? ' selected' : ''}>${n} ${U.mode === 'm' ? 'bulan' : 'pekan'} (termasuk tanggal laporan)</option>`).join('')}</select></label>`;
+  const info = M.picked.length ? `Tanggal yang dipakai: ${M.blocks.map(b => esc(fLong(b.ser))).join(' → ')}` : (M.pts.length ? 'Belum ada tanggal pembanding terpilih.' : 'Belum ada riwayat tanggal lain untuk dibandingkan.');
+  const ctr = `<section class="card"><div class="cardhead"><div><h2>Laporan AR per cluster</h2><p class="cap">Jumlah ID cicilan dan saldo per kategori umur dari data OtomaX di dashboard, mengikuti filter di atas. Tanggal laporan = <b>${esc(fLong(M.ref))}</b> (ubah lewat pilihan tanggal data di atas). Kolom selisih membandingkan tiap tanggal dengan tanggal sebelumnya; hijau = membaik, merah = memburuk (aturan sama dengan sheet “27 nov”).</p></div>
+  <span class="tbr"><button class="btn sm pri" type="button" data-act="arc-x">Ekspor Excel</button></span></div>
+  <div class="arcctl"><div class="chips">${md('w', 'Mingguan')}${md('m', 'Bulanan')}${md('x', 'Pilih tanggal sendiri')}</div>${manual}</div>
+  <p class="cap" style="margin-top:8px">${info} · ${nf0.format(rows.length)} ID cicilan pada tanggal laporan.</p></section>`;
+  const body = !M.ready || M.miss ? `<section class="card"><div class="empty">Memuat data riwayat…</div></section>` : M.names.map(n => arcTable(M, n)).join('');
+  const det = U.det ? `<section class="card">${table('ar', AR_TABLE_COLS, rows, { foot: fr => { const t = totals(fr); return AR_TABLE_COLS.map((c, i) => i === 0 ? 'Total' : ['SALDO', 'TOTAL UANG MASUK', 'UANG MASUK SEHARUSNYA', 'SELISIH'].includes(c.l) ? nf0.format(Math.round(E.sumBy(fr, A[c.l]))) : c.l === 'CICILAN TERLEWAT' ? nf2.format(t.ter) : ''); }, title: 'Data AR (DASHBOARD)' })}</section>` : '';
+  return `${arDash(rows)}${ctr}${body}<section class="card"><div class="cardhead"><div><h2>Data rinci per akun</h2><p class="cap">Daftar semua ID cicilan (semua kolom hasil rumus) — untuk menelusuri angka di laporan di atas.</p></div><span class="tbr"><button class="btn sm" type="button" data-act="arc-det">${U.det ? 'Sembunyikan' : 'Tampilkan'}</button></span></div></section>${det}`;
 };
+async function arcExport() {
+  const M = arcModel(); if (!M.ready || M.miss) { toast('Data riwayat masih dimuat, coba lagi sebentar.'); return; }
+  const FONT = 'FFFFFFFF', ORG = 'FFE97132', HC = { a: 'FF196B24', b: 'FFE97132', c: 'FF4E95D9', e: 'FF7030A0', f: 'FFC00000', g: 'FF00827F', h: 'FFBF8F00', i: 'FF404040', d: 'FF7F7F7F' };
+  const ACC = '_-* #,##0_-;\\-* #,##0_-;_-* "-"??_-;_-@_-', PC = '0.00%';
+  const bl = M.blocks, nb = bl.length, st = j => j === 0 ? 2 : 5 + (j - 1) * 5;
+  const col = c => X.colName(c), rows = [], merges = [], cf = [];
+  const hs = (bg, fmt) => ({ b: 1, color: FONT, bg, h: 'center', fmt });
+  rows.push([{ v: `LAPORAN AR — per ${fLong(M.ref)}`, s: { b: 1, sz: 14 } }]);
+  rows.push([{ v: 'Selisih = tanggal dikurangi tanggal sebelumnya (kolom di kirinya). Hijau = membaik, merah = memburuk. Sumber: data OtomaX di dashboard.', s: { i: 1, color: 'FF595959' } }]);
+  rows.push([]);
+  const G = { bg: 'FFC6EFCE', color: 'FF006100' }, Rr = { bg: 'FFFFC7CE', color: 'FF9C0006' };
+  const rule = (op, g) => ({ op, val: 0, fill: g.bg, color: g.color });
+  for (const name of M.names) {
+    const r0 = rows.length + 1, rt = r0 + 9, rA = r0 + 2, rL = r0 + 8;
+    const dat = bl.map(b => arcData(b, name));
+    const d1 = [], d2 = [{ v: name, s: { b: 1, h: 'center' } }, { v: 'KATEGORI', s: hs(ORG) }];
+    bl.forEach((b, j) => {
+      const c0 = st(j), bg = j === nb - 1 ? HC.c : HC[ARC_HC[j % 8]];
+      d1[c0] = { v: b.ser, s: hs(bg, 'd-mmm') }; d1[c0 + 1] = { s: hs(bg) }; d1[c0 + 2] = { s: hs(bg) }; merges.push(`${col(c0)}${r0}:${col(c0 + 2)}${r0}`);
+      d2[c0] = { v: 'ID CICILAN', s: hs(ORG) }; d2[c0 + 1] = { v: 'SALDO', s: hs(ORG) }; d2[c0 + 2] = { v: '%', s: hs(ORG) };
+      if (j) { d1[c0 + 3] = { v: 'Selisih', s: hs(HC.d) }; d1[c0 + 4] = { s: hs(HC.d) }; merges.push(`${col(c0 + 3)}${r0}:${col(c0 + 4)}${r0}`); d2[c0 + 3] = { v: 'ID CICILAN', s: hs(ORG) }; d2[c0 + 4] = { v: 'SALDO', s: hs(ORG) }; }
+    });
+    rows.push(d1, d2);
+    for (let i = 0; i < 8; i++) {
+      const tot = i === 7, rn = r0 + 2 + i, line = [null, { v: tot ? 'Grand Total' : E.KATEGORI[i], s: { b: tot, h: 'left' } }];
+      bl.forEach((b, j) => {
+        const c0 = st(j), a = dat[j], t = arcTot(a), sb = { b: tot, h: 'center' };
+        line[c0] = tot ? { f: `SUM(${col(c0)}${rA}:${col(c0)}${rL})`, v: t[0], s: sb } : { v: a[i][0], s: sb };
+        line[c0 + 1] = tot ? { f: `SUM(${col(c0 + 1)}${rA}:${col(c0 + 1)}${rL})`, v: t[1], s: Object.assign({ fmt: ACC }, sb) } : { v: a[i][1], s: Object.assign({ fmt: ACC }, sb) };
+        line[c0 + 2] = { f: `IFERROR(${col(c0 + 1)}${rn}/${col(c0 + 1)}$${rt},0)`, v: t[1] ? (tot ? t[1] : a[i][1]) / t[1] : 0, s: { fmt: PC, h: 'center' } };
+        if (j) {
+          const p = dat[j - 1], tp = arcTot(p), pc = st(j - 1), sd = { b: tot || i === 0, h: 'center', bd: 1 };
+          const vn = (tot ? t[0] - tp[0] : a[i][0] - p[i][0]), vs = (tot ? t[1] - tp[1] : a[i][1] - p[i][1]);
+          line[c0 + 3] = { f: `${col(c0)}${rn}-${col(pc)}${rn}`, v: vn, s: sd };
+          line[c0 + 4] = { f: `${col(c0 + 1)}${rn}-${col(pc + 1)}${rn}`, v: vs, s: Object.assign({ fmt: ACC }, sd) };
+        }
+      });
+      rows.push(line);
+    }
+    for (let j = 1; j < nb; j++) {
+      const cI = col(st(j) + 3), cS = col(st(j) + 4);
+      cf.push({ ref: `${cI}${rA} ${cI}${rt}`, rules: [rule('greaterThan', G), rule('lessThan', Rr)] });
+      cf.push({ ref: `${cI}${rA + 1}:${cI}${rA + 6}`, rules: [rule('lessThan', G), rule('greaterThan', Rr)] });
+      cf.push({ ref: `${cS}${rA} ${cS}${rt}`, rules: [rule('lessThan', G), rule('greaterThan', Rr)] });
+      cf.push({ ref: `${cS}${rA + 1}:${cS}${rA + 6}`, rules: [rule('greaterThan', G), rule('lessThan', Rr)] });
+    }
+    rows.push([], []);
+  }
+  const widths = [13, 17]; for (let j = 0; j < nb; j++) { widths.push(11, 16.5, 10); if (j) widths.push(12, 15); }
+  const d = sDate(M.ref), sn = `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
+  download(await X.writeStyled([{ name: sn, widths, rows, merges, cf, showGrid: false }]), `LAPORAN_AR_SM40_${fLong(M.ref).replace(/ /g, '_')}.xlsx`);
+  toast('Laporan AR diekspor ke Excel.');
+}
 
 function srcChips(tab) {
   const sel = UI.tsrc[tab];
@@ -3188,7 +3397,7 @@ function ensureRows(keys) {
     CMP_LOADING = (async () => {
       for (const k of miss) { try { CMP_ROWS.set(k, await loadSnapshot(k, true)); } catch (e) { CMP_ROWS.set(k, null); } }
       CMP_LOADING = null;
-      if (UI.tab === 'cmp' || UI.tab === 'ringkasan' || UI.tab === 'harian') render();
+      if (UI.tab === 'cmp' || UI.tab === 'ringkasan' || UI.tab === 'harian' || UI.tab === 'ar') render();
     })();
   }
   return false;
@@ -4264,6 +4473,10 @@ function bind() {
       case 'pctog': if (UI.pcClosed.has(v)) UI.pcClosed.delete(v); else UI.pcClosed.add(v); render(); break;
       case 'gosales': UI.tab = 'sales'; UI.open = new Set([v]); savePrefs(); render(); scrollTo({ top: 0 }); break;
       case 'heat': UI.heat = v; render(); break;
+      case 'arc-x': arcExport(); break;
+      case 'arc-det': UI.arc.det = !UI.arc.det; render(); break;
+      case 'arc-mode': UI.arc.mode = v; render(); break;
+      case 'arc-rm': UI.arc.dates = UI.arc.dates.filter(k => k !== v); render(); break;
       case 'sdtog': if (SD.open.has(v)) SD.open.delete(v); else SD.open.add(v); render(); break;
       case 'sdsm': SD.sm = { k: v, d: SD.sm.k === v ? -SD.sm.d : (v === 'k' ? 1 : -1) }; render(); break;
       case 'sdsi': SD.si = { k: v, d: SD.si.k === v ? -SD.si.d : (v === 'saldo' ? -1 : 1) }; render(); break;
@@ -4325,6 +4538,7 @@ function bind() {
     const t = e.target;
     if (t.id === 'sdSel') { SD.wa = t.value; render(); return; }
     if (t.dataset.cmp) { UI.cmp[t.dataset.cmp] = t.value; savePrefs(); render(); return; }
+    if (t.dataset.arc) { const k = t.dataset.arc; if (k === 'n') UI.arc.n = +t.value; else if (k === 'add' && t.value && !UI.arc.dates.includes(t.value)) UI.arc.dates.push(t.value); render(); return; }
     if (t.id === 'hrdayin') { hrDayAdd(t.value); return; }
     if (t.dataset.hr) { const v = serOfIso(t.value); if (v !== null) { UI.hr[t.dataset.hr] = v; UI.page = {}; render(); } return; }
     if (t.dataset.psize) { UI.psize[t.dataset.psize] = +t.value; UI.page[t.dataset.psize] = 0; render(); return; }
