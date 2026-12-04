@@ -4599,6 +4599,8 @@ function bind() {
       case 'oxfreset': OX.f = { q: '', lv: '', up: '', tp: '' }; render(); break;
       case 'oxcustom': { const f = (document.getElementById('oxf') || {}).value, t = (document.getElementById('oxt') || {}).value; if (!f || !t) { toast('Isi tanggal dari dan sampai.'); break; } OX.per = f <= t ? { t: 'c', f, to: t } : { t: 'c', f: t, to: f }; render(); break; }
       case 'oxapply': oxAutoSync(true, true); break;
+      case 'rsl-load': rslLoad(); break;
+      case 'rsl-x': rslExport(); break;
       case 'araudit': arAuditRun(false); break;
       case 'arfix': arAuditRun(true); break;
       case 'oxsrc': if (OX.src !== v) { delete UI.sort.oxkon; delete UI.cf.oxkon; delete UI.ord.oxkon; delete UI.sort.oxneg; delete UI.cf.oxneg; delete UI.ord.oxneg; OX.src = v; OX.d = null; OX.err = ''; OX.kon = null; OX.konErr = ''; OX.chk = null; OX.act = null; OX.sync = null; render(); } break;
@@ -4677,6 +4679,7 @@ function bind() {
     const t = e.target;
     if (t.id === 'sdSel') { SD.wa = t.value; render(); return; }
     if (t.dataset.cmp) { UI.cmp[t.dataset.cmp] = t.value; savePrefs(); render(); return; }
+    if (t.dataset.rsl) { RSL[t.dataset.rsl] = t.value; render(); return; }
     if (t.dataset.fin) { const k = t.dataset.fin, U = UI.fin; if (k === 'ym') U.ym = t.value; else { const v = serOfIso(t.value); if (v === null) return; if (k === 'from') { U.from = v; if (U.to === null || U.to < v) U.to = v; } else { U.to = v; if (U.from === null || U.from > v) U.from = v; } } render(); return; }
     if (t.dataset.cr) { const k = t.dataset.cr, U = UI.cr; if (k === 'step') U.step = t.value; else { const v = serOfIso(t.value); if (v === null) return; if (k === 'from') { U.from = v; if (U.to === null || U.to < v) U.to = v; } else { U.to = v; if (U.from === null || U.from > v) U.from = v; } } render(); return; }
     if (t.dataset.arc) { const k = t.dataset.arc; if (k === 'n') UI.arc.n = +t.value; else if (k === 'add' && t.value && !UI.arc.dates.includes(t.value)) UI.arc.dates.push(t.value); render(); return; }
@@ -5090,15 +5093,17 @@ function oxCheck(OXS, OXD) {
   const dm = D.mut || [], byK = new Map(); let d0 = Infinity, d1 = -Infinity;
   for (const m of dm) { if (!isNum(m[1])) continue; if (m[1] < d0) d0 = m[1]; if (m[1] > d1) d1 = m[1]; if (N(m[2]) <= 0) continue; const k = oxn(m[0]) + '|' + Math.round(N(m[2])); let a = byK.get(k); if (!a) byK.set(k, a = []); a.push({ s: m[1], u: false, row: m }); }
   let oxMin = Infinity; for (const m of OXD.mutasiMitra) { const s2 = oxSer(m.tgl); if (s2 != null && s2 < oxMin) oxMin = s2; }
-  const tol = 2 / 1440, lo = Math.max(Math.floor(isFinite(d0) ? d0 : 0), oxMin); let mIn = 0, mOk = 0, mGap = 0, mNew = 0; const fixMut = [], outside = new Map();
+  const tol = 2 / 1440, lo = oxMin, d0i = isFinite(d0) ? d0 : Infinity; let mIn = 0, mOk = 0, mGap = 0, mNew = 0, mOld = 0, mOldT = 0, mOldMin = Infinity; const fixMut = [], outside = new Map();   // lo = seluruh riwayat OtomaX: mutasi sebelum data mutasi dashboard ikut ditarik (isi mundur)
   for (const m of OXD.mutasiMitra) { const j = N(m.jml); if (j <= 0) continue; const s2 = oxSer(m.tgl); if (s2 == null || s2 < lo) continue; const id = oxn(m.k);
     if (!idsKeep.has(id)) { const o = outside.get(id) || { r: m, n: 0, t: 0 }; o.n++; o.t += j; outside.set(id, o); continue; }
     mIn++; const cand = byK.get(id + '|' + Math.round(j)); let hit = null; if (cand) for (const c of cand) if (!c.u && Math.abs(c.s - s2) <= tol) { hit = c; break; }
     if (hit) { hit.u = true; mOk++; continue; }
     fixMut.push([m.k, s2, j, m.sa, m.ket]);
     if (s2 > d1 + tol) { mNew++; add('Mutasi baru di OtomaX (lebih baru dari data terakhir)', m.k, nm.get(id), '', j, '', `${m.tgl} · ${m.ket || ''}`); }
+    else if (s2 < d0i - tol) { mOld++; mOldT += j; if (s2 < mOldMin) mOldMin = s2; }
     else { mGap++; add('Mutasi ADA di OtomaX, TIDAK ada di DATA MUTASI', m.k, nm.get(id), '', j, '', `${m.tgl} · ${m.ket || ''}`); }
   }
+  if (mOld) { mGap += mOld; add('Mutasi LAMA di OtomaX belum ada di DATA MUTASI (isi mundur sebelum ' + fLong(Math.floor(d0i)) + ')', '', '', '', mOldT, '', `${nf0.format(mOld)} mutasi masuk sejak ${fLong(Math.floor(mOldMin))}`); }
   let mDash = 0; for (const a of byK.values()) for (const c of a) if (!c.u && c.s >= lo) { mDash++; add('Mutasi ada di DATA MUTASI, tidak ada di OtomaX', c.row[0], nm.get(oxn(c.row[0])), c.row[2], '', '', c.row[4]); }
   for (const [id, o] of outside) add('Mitra MS/MSL bermutasi tapi tidak ada di DATA TRX/AR', o.r.k, nm.get(id) || (rs.get(id) || {}).n, '', o.t, '', `${o.n} mutasi masuk · kemungkinan akad baru belum diimpor`);
   // DATA TRX (akad)
@@ -5251,6 +5256,51 @@ async function arAuditRun(apply) {
   } catch (e) { OX.aud = { err: e.message || String(e) }; }
   render();
 }
+
+// ===== DATA RESELLER PER TANGGAL (saldo 00:00 s/d akhir hari) - file otomax_rsl*.json.gz dari skrip sinkron -ResellerDari =====
+const RSL = { busy: false, err: '', rows: null, meta: {}, lv: '', q: '', src: 'all' };
+async function rslLoad() {
+  RSL.busy = true; RSL.err = ''; RSL.rows = null; RSL.metas = []; render();
+  try {
+    const out = [], metas = [];
+    for (const k of ['mr1', 'mr2']) {
+      if (!S.data[k.toUpperCase()]) continue;
+      const u8 = await cDownload(oxFor(k, 'otomax_rsl', '.json.gz')); if (!u8) continue;
+      const j = JSON.parse(await gunzipText(u8)), t = oxObj(j.resellerHari); metas.push({ src: k.toUpperCase(), ...(j.meta || {}) });
+      for (const r of t) out.push({ src: k.toUpperCase(), tgl: r.tgl, k: r.k, n: r.n, lv: lvN(r.lv), up: r.up || '', sa: N(r.sa), trx: N(r.trx), om: N(r.om), masuk: N(r.masuk), keluar: N(r.keluar), nmut: N(r.nmut), se: N(r.se) });
+    }
+    if (!out.length) RSL.err = 'Belum ada file data reseller di cloud. Jalankan skrip sinkron di server dengan -ResellerDari dan -ResellerSampai (lihat contoh di atas), lalu klik Muat lagi.';
+    out.sort((a, b) => a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : a.src < b.src ? -1 : a.src > b.src ? 1 : a.lv < b.lv ? -1 : a.lv > b.lv ? 1 : a.n < b.n ? -1 : 1);
+    RSL.rows = out; RSL.metas = metas;
+  } catch (e) { console.error(e); RSL.err = 'Gagal memuat: ' + e.message; }
+  RSL.busy = false; if (UI.tab === 'otomax') render();
+}
+function rslFiltered() {
+  const q = RSL.q.toLowerCase(); return (RSL.rows || []).filter(r => (!RSL.lv || r.lv === RSL.lv) && (RSL.src === 'all' || r.src === RSL.src) && (!q || (r.k + ' ' + r.n).toLowerCase().includes(q)));
+}
+async function rslExport() {
+  const rs = rslFiltered(); if (!rs.length) { toast('Tidak ada data untuk diekspor.'); return; }
+  const header = ['TANGGAL', 'SUMBER', 'KODE', 'NAMA', 'LEVEL', 'UPLINE', 'SALDO 00:00', 'JML TRX SUKSES', 'OMSET TRX SUKSES', 'MUTASI MASUK', 'MUTASI KELUAR', 'JML MUTASI', 'SALDO 23:59'];
+  const rows = rs.map(r => [r.tgl, r.src, r.k, r.n, r.lv, r.up, r.sa, r.trx, r.om, r.masuk, r.keluar, r.nmut, r.se]);
+  const fmt = header.map((h, i) => i >= 6 ? '#,##0' : null);
+  const a = rs[0].tgl, b = rs[rs.length - 1].tgl;
+  download(await X.writeXlsx([{ name: 'RESELLER PER TANGGAL', header, rows, fmt, widths: header.map((h, i) => i === 3 ? 30 : i < 2 ? 12 : 16) }]), `DATA_RESELLER_${a}_${b}.xlsx`);
+}
+function rslCard() {
+  if (!(CLD && CROLE === 'admin')) return '';
+  const rs = RSL.rows ? rslFiltered() : [], lvs = RSL.rows ? [...new Set(RSL.rows.map(r => r.lv))].sort() : [], cap = 300;
+  const meta = (RSL.metas || []).map(m => `${m.src}: ${esc(m.dari || '')} s/d ${esc(m.sampai || '')} (dibuat ${esc(String(m.dibuat || '').slice(0, 16))})`).join(' · ');
+  let body = `<p class="cap">Saldo awal (00:00), transaksi sukses, mutasi masuk/keluar, dan saldo akhir (23:59) <b>per reseller per tanggal</b>. Datanya diambil dari OtomaX lewat skrip sinkron, mis. untuk 1–3 Desember: <code>powershell -File otomax_sync.ps1 -ResellerDari 2026-12-01 -ResellerSampai 2026-12-03 -Upload</code> (MR2 tambah <code>-Db "OtomaX" -Label mr2</code>). Setelah itu klik <b>Muat</b>.</p>`;
+  if (RSL.busy) body += '<p class="muted">Memuat…</p>';
+  if (RSL.err) body += `<p class="neg">${esc(RSL.err)}</p>`;
+  if (RSL.rows && RSL.rows.length) {
+    const sum = k => rs.reduce((x, r) => x + r[k], 0);
+    body += `<p class="cap">${esc(meta)}</p><div class="arcctl" style="margin-bottom:8px"><label>Level <select data-rsl="lv"><option value="">Semua</option>${lvs.map(l => `<option${l === RSL.lv ? ' selected' : ''}>${esc(l)}</option>`).join('')}</select></label><label>Sumber <select data-rsl="src">${['all', 'MR1', 'MR2'].map(x => `<option value="${x}"${RSL.src === x ? ' selected' : ''}>${x === 'all' ? 'Semua' : x}</option>`).join('')}</select></label><label>Cari <input type="text" data-rsl="q" value="${esc(RSL.q)}" placeholder="kode / nama"></label></div>`;
+    body += `<p><b>${nf0.format(rs.length)}</b> baris · Saldo 00:00 Rp ${nf0.format(sum('sa'))} · Omset trx Rp ${nf0.format(sum('om'))} · Mutasi masuk Rp ${nf0.format(sum('masuk'))} · Saldo 23:59 Rp ${nf0.format(sum('se'))}</p>`;
+    body += `<div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Tanggal</th><th>Sumber</th><th>Kode</th><th>Nama</th><th>Level</th><th class="n">Saldo 00:00</th><th class="n">Trx</th><th class="n">Omset trx</th><th class="n">Mutasi masuk</th><th class="n">Mutasi keluar</th><th class="n">Saldo 23:59</th></tr></thead><tbody>${rs.slice(0, cap).map(r => `<tr><td>${esc(r.tgl)}</td><td>${r.src}</td><td>${esc(r.k)}</td><td>${esc(r.n)}</td><td>${esc(r.lv)}</td><td class="n">${nf0.format(r.sa)}</td><td class="n">${nf0.format(r.trx)}</td><td class="n">${nf0.format(r.om)}</td><td class="n">${nf0.format(r.masuk)}</td><td class="n">${nf0.format(r.keluar)}</td><td class="n">${nf0.format(r.se)}</td></tr>`).join('')}</tbody></table></div>${rs.length > cap ? `<p class="cap">Menampilkan ${cap} baris pertama; ekspor Excel memuat semua ${nf0.format(rs.length)} baris.</p>` : ''}`;
+  }
+  return `<section class="card" style="margin-top:14px"><div class="cardhead"><h2>Data reseller per tanggal</h2><span class="tbr"><button class="btn sm" type="button" data-act="rsl-load"${RSL.busy ? ' disabled' : ''}>${RSL.rows ? 'Muat lagi' : 'Muat'}</button>${RSL.rows && RSL.rows.length ? '<button class="btn sm pri" type="button" data-act="rsl-x">Ekspor Excel</button>' : ''}</span></div>${body}</section>`;
+}
 function arAuditCard() {
   if (!(CLD && CROLE === 'admin')) return '';
   const a = OX.aud || {}, sum = r => r.out.reduce((x, o) => x + o.n, 0);
@@ -5351,7 +5401,7 @@ VIEWS.otomax = () => {
       kc = `<section class="card" style="margin-top:14px"><h2>Kontak WhatsApp mitra</h2><p class="cap">${nf0.format(OX.kon.map.size)} mitra, ${nf0.format(kr.length)} nomor. Nomor WhatsApp dibaca dari pesan masuk ${esc(OX.kon.note || '')} Hanya admin yang bisa melihat bagian ini. Satu mitra bisa punya lebih dari satu nomor.</p>${table('oxkon', [...(OX.src === 'all' ? [{ l: 'SUMBER', get: r => String(r.s || '').toUpperCase() }] : []), { l: 'KODE', get: r => r.k }, { l: 'NAMA', get: r => r.n, w: 1 }, { l: 'LEVEL', get: r => lvN(r.lv) }, { l: 'NOMOR WA', get: r => r.wa }, { l: 'JUMLAH PESAN', get: r => r.c, f: 'i', n: 1 }, { l: 'PESAN TERAKHIR', get: r => r.t }], kr, { title: 'Kontak WhatsApp mitra' })}</section>`;
     }
   }
-  return `${head}${kp}<div style="margin-bottom:14px">${c1}</div>${g2(c2, c3)}${g2(c4, c5)}<div style="margin-bottom:14px">${lt}</div>${g2(c6, c8)}<div style="margin-bottom:14px">${c7}</div>${tb}${kc}${arAuditCard()}`;
+  return `${head}${kp}<div style="margin-bottom:14px">${c1}</div>${g2(c2, c3)}${g2(c4, c5)}<div style="margin-bottom:14px">${lt}</div>${g2(c6, c8)}<div style="margin-bottom:14px">${c7}</div>${tb}${kc}${arAuditCard()}${rslCard()}`;
 };
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('oxfi')) { e.preventDefault(); const b = document.querySelector('[data-act="oxfapply"]'); if (b) b.click(); } });
 boot();
