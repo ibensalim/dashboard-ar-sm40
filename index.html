@@ -592,6 +592,8 @@ table.arc td.arc-r{background:#FFC7CE;color:#9C0006}
 .arcdates .chip .x{margin-left:6px;background:none;border:0;color:inherit;cursor:pointer;font-size:15px;line-height:1}
 .arcctl select{min-width:220px}
 table.arc thead th.arh-e{background:#7030A0}table.arc thead th.arh-f{background:#C00000}table.arc thead th.arh-g{background:#00827F}table.arc thead th.arh-h{background:#BF8F00}table.arc thead th.arh-i{background:#404040}
+table.arcp thead th.arh{color:#fff;text-align:center}
+table.arcp td.n,table.arcp th.n{white-space:nowrap}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -1563,7 +1565,7 @@ const MUT_FMT = { 'TANGGAL': 'dt', 'WAKTU': 'dt', 'JUMLAH': 'm', 'SISA SALDO': '
 
 /* ---------- state ---------- */
 let S = null, R = null, ORIGIN = 'file';
-const UI = { arc: { mode: 'w', n: 3, dates: [], det: false }, hr: { from: null, to: null, gr: 'd', g: 'CLUSTER', m: 'oc', mm: 'omset', lv: 'acc' }, cmp: { lay: 'side', mode: 'w', a: '', b: '', m: 'p', dim: 'CLUSTER', idf: 'naik', np: 8, dsort: 'd' }, fs: null, psize: {}, agOpen: new Set(), ck: null, ts: { k: 's', d: -1, n: 10 }, pv: { src: 'ar', cfg: {}, preset: 'ss1', fq: '' }, cf: {}, hide: {}, ord: {}, pcClosed: new Set(), rkHide: false, rkClosed: new Set(), tab: 'ringkasan', ex: {}, q: '', page: {}, sort: {}, heat: 'saldo', drop: { kat: ["G'Di atas 60 Hari"], ket: null }, open: new Set(), dbAll: false, tq: { trx: '', db: '' }, tsrc: { trx: [], db: [] } };
+const UI = { cr: { from: null, to: null, step: 'd' }, arc: { mode: 'w', n: 3, dates: [], det: false }, hr: { from: null, to: null, gr: 'd', g: 'CLUSTER', m: 'oc', mm: 'omset', lv: 'acc' }, cmp: { lay: 'side', mode: 'w', a: '', b: '', m: 'p', dim: 'CLUSTER', idf: 'naik', np: 8, dsort: 'd' }, fs: null, psize: {}, agOpen: new Set(), ck: null, ts: { k: 's', d: -1, n: 10 }, pv: { src: 'ar', cfg: {}, preset: 'ss1', fq: '' }, cf: {}, hide: {}, ord: {}, pcClosed: new Set(), rkHide: false, rkClosed: new Set(), tab: 'ringkasan', ex: {}, q: '', page: {}, sort: {}, heat: 'saldo', drop: { kat: ["G'Di atas 60 Hari"], ket: null }, open: new Set(), dbAll: false, tq: { trx: '', db: '' }, tsrc: { trx: [], db: [] } };
 const DEFAULT_EX = { LEVEL: ['MDP - DEPOSIT PLUS', 'H2H - X. H2H', 'KL - XIII. KOMISI TO LABA'] };
 const FF = [['SUMBER', 'Sumber', A.SUMBER], ['CLUSTER', 'Cluster', A.CLUSTER], ['LEVEL', 'Level', A.LEVEL], ['KATEGORI', 'Umur AR', A.KATEGORI], ['JADWAL TAGIHAN', 'Jadwal', A['JADWAL TAGIHAN']], ['TIM BATCH', 'Tim batch', A['TIM BATCH']], ['STATUS MITRA', 'Status', A['STATUS MITRA']], ['NAMA UPLINE SALES', 'Sales', A['NAMA UPLINE SALES']], ['ID UPLINE SALES', 'ID sales', A['ID UPLINE SALES'], A['NAMA UPLINE SALES']], ['ID CICILAN', 'Mitra (ID)', A['ID CICILAN'], A.NAMA], ['KETERANGAN', 'Keterangan', A.KETERANGAN]];
 const ID_FIELDS = new Set(['ID UPLINE SALES', 'ID CICILAN']);
@@ -2309,6 +2311,41 @@ VIEWS.pencapaian = () => {
   <p class="cap" style="margin-top:10px">RATA2 LABA AKRUAL = profit ÷ jumlah transaksi. % PROFIT ÷ HPP = markup. % CB ÷ PEMBAYARAN = porsi pembayaran yang sudah jadi laba cash basis.</p></section>`;
 };
 
+/* Format pivot "SS KE GRUP LAPORAN (3)" dengan rentang tanggal: satu kolom (Count + Sum SALDO) per tanggal */
+function crPick() {
+  const U = UI.cr; if (U.from === null) return null;
+  const to = U.to === null ? U.from : U.to;
+  let pts = cmpPoints().filter(p => p.ref >= U.from && p.ref <= to);
+  if (U.step === 'ae' && pts.length > 2) pts = [pts[0], pts[pts.length - 1]];
+  else if (U.step === 'w' && pts.length) { const out = new Map(); for (let t = pts[pts.length - 1].ref; t >= pts[0].ref; t -= 7) { const p = arcNear(pts, t); if (p) out.set(p.key, p); } pts = [...out.values()].sort((a, b) => a.ref - b.ref); }
+  return pts.slice(-31);
+}
+function crPivot(byC, rows, ref) {
+  const U = UI.cr, all = cmpPoints(), cov = all.length ? [all[0].ref, all[all.length - 1].ref] : [ref, ref];
+  const pts = crPick(), v0 = U.from === null ? ref : U.from, v1 = U.to === null ? v0 : U.to;
+  const ctl = `<div class="arcctl"><label>Dari tanggal <input type="date" data-cr="from" value="${isoOf(v0)}" min="${isoOf(cov[0])}" max="${isoOf(cov[1])}"></label>
+    <label>Sampai tanggal <input type="date" data-cr="to" value="${isoOf(v1)}" min="${isoOf(cov[0])}" max="${isoOf(cov[1])}"></label>
+    <label>Kolom tanggal <select data-cr="step"><option value="d"${U.step === 'd' ? ' selected' : ''}>Setiap tanggal yang ada datanya</option><option value="w"${U.step === 'w' ? ' selected' : ''}>Mingguan (tiap 7 hari)</option><option value="ae"${U.step === 'ae' ? ' selected' : ''}>Hanya tanggal awal &amp; akhir</option></select></label>
+    <button class="btn sm" type="button" data-act="cr-reset">Pakai tanggal laporan saja</button></div>`;
+  if (!pts) {   // default: satu tanggal (tanggal laporan) — tampilan lama
+    const list = [];
+    for (const x of byC) { let first = true; for (const k of E.KATEGORI) { const g = x.bk.get(k); if (!g) continue; list.push(`<tr><td>${first ? esc(x.c) : ''}</td><td>${esc(k)}</td><td class="n">${nf0.format(g.length)}</td><td class="n neg">${nf0.format(E.sumBy(g, A.SALDO))}</td></tr>`); first = false; } }
+    list.push(`<tr class="tot"><td>Grand Total</td><td></td><td class="n">${nf0.format(rows.length)}</td><td class="n">${nf0.format(E.sumBy(rows, A.SALDO))}</td></tr>`);
+    return `${ctl}<p class="cap">Per ${esc(fLong(ref))}. Pilih rentang tanggal di atas untuk melihat beberapa tanggal berdampingan.</p><div class="tblwrap" style="max-height:none"><table><thead><tr><th>CLUSTER</th><th>KATEGORI</th><th class="n">Count of ID CICILAN</th><th class="n">Sum of SALDO</th></tr></thead><tbody>${list.join('')}</tbody></table></div>`;
+  }
+  if (!pts.length) return `${ctl}<div class="empty">Tidak ada data riwayat pada rentang ${esc(fLong(v0))} – ${esc(fLong(v1))}. Tanggal yang tersedia: ${esc(fLong(cov[0]))} – ${esc(fLong(cov[1]))}.</div>`;
+  if (!ensureRows(pts.map(p => p.key))) return `${ctl}<div class="empty">Memuat data riwayat…</div>`;
+  const ag = pts.map(p => { const r = rowsOfKey(p.key); return r ? arcAgg(filteredAR(r)) : null; });
+  if (ag.some(a => !a)) return `${ctl}<div class="empty">Sebagian data riwayat gagal dimuat.</div>`;
+  const last = ag[ag.length - 1], names = new Set(); ag.forEach(a => a.m.forEach((_, c) => names.add(c)));
+  const order = [...names].sort((a, b) => { const sa = (last.m.get(a) || arcZero()).reduce((x, y) => x + y[1], 0), sb = (last.m.get(b) || arcZero()).reduce((x, y) => x + y[1], 0); return sa - sb; });
+  const head1 = pts.map(p => `<th colspan="2" class="arh arh-b" style="text-align:center">${esc(fLong(p.ref))}${p.key === 'now' ? ' (terkini)' : ''}</th>`).join('');
+  const head2 = pts.map(() => '<th class="n">Count of ID CICILAN</th><th class="n">Sum of SALDO</th>').join('');
+  const body = [];
+  for (const c of order) { let first = true; E.KATEGORI.forEach((k, ki) => { if (!ag.some(a => (a.m.get(c) || [])[ki] && a.m.get(c)[ki][0])) return; body.push(`<tr><td>${first ? esc(c) : ''}</td><td>${esc(k)}</td>${ag.map(a => { const v = (a.m.get(c) || arcZero())[ki]; return `<td class="n">${v[0] ? nf0.format(v[0]) : '–'}</td><td class="n neg">${v[0] ? nf0.format(Math.round(v[1])) : '–'}</td>`; }).join('')}</tr>`); first = false; }); }
+  body.push(`<tr class="tot"><td>Grand Total</td><td></td>${ag.map(a => { const t = arcTot(a.tot); return `<td class="n">${nf0.format(t[0])}</td><td class="n">${nf0.format(Math.round(t[1]))}</td>`; }).join('')}</tr>`);
+  return `${ctl}<p class="cap">${pts.length} tanggal: ${pts.map(p => esc(dShort(p.ref))).join(', ')}. Mengikuti filter di atas.</p><div class="tblwrap" style="max-height:none"><table class="arcp"><thead><tr><th rowspan="2">CLUSTER</th><th rowspan="2">KATEGORI</th>${head1}</tr><tr>${head2}</tr></thead><tbody>${body.join('')}</tbody></table></div>`;
+}
 VIEWS.cluster = () => {
   const rows = filteredAR(), ref = viewRef();
   const byC = [...groupBy(rows, A.CLUSTER).entries()].map(([c, g]) => ({ c, g, s: -E.sumBy(g, A.SALDO), bk: groupBy(g, A.KATEGORI) })).sort((a, b) => b.s - a.s);
@@ -2324,17 +2361,11 @@ VIEWS.cluster = () => {
     ${byC.map(x => `<tr><td><b>${esc(x.c)}</b></td>${E.KATEGORI.map(k => cell(x.bk.get(k))).join('')}<td class="c"><b>${nf0.format(x.g.length)}</b><small>${fShort(x.s)}</small></td></tr>`).join('')}
     <tr class="tot"><td>Total</td>${tk.map(g => `<td class="n">${nf0.format(g.length)}<br><small>${fShort(-E.sumBy(g, A.SALDO))}</small></td>`).join('')}<td class="n">${nf0.format(rows.length)}<br><small>${fShort(-E.sumBy(rows, A.SALDO))}</small></td></tr>
   </tbody></table></div>`;
-  const list = [];
-  for (const x of byC) {
-    let first = true;
-    for (const k of E.KATEGORI) { const g = x.bk.get(k); if (!g) continue; list.push(`<tr><td>${first ? esc(x.c) : ''}</td><td>${esc(k)}</td><td class="n">${nf0.format(g.length)}</td><td class="n neg">${nf0.format(E.sumBy(g, A.SALDO))}</td></tr>`); first = false; }
-  }
-  list.push(`<tr class="tot"><td>Grand Total</td><td></td><td class="n">${nf0.format(rows.length)}</td><td class="n">${nf0.format(E.sumBy(rows, A.SALDO))}</td></tr>`);
   return `<h2 class="headline">Rekap cluster × umur AR</h2><p class="sub">Jumlah akun dan saldo per cluster dan kategori umur, per ${fLong(ref)}. Warna sel makin pekat = ${UI.heat === 'saldo' ? 'saldo' : 'jumlah akun'} makin besar.</p>
   <section class="card fsbox${fsCls('cmx')}"><div class="cardhead"><div class="chips"><button class="chip" type="button" data-act="heat" data-v="saldo" aria-pressed="${UI.heat === 'saldo'}">Warna menurut saldo</button><button class="chip" type="button" data-act="heat" data-v="n" aria-pressed="${UI.heat !== 'saldo'}">Warna menurut jumlah akun</button></div>
   <span class="tbr"><button class="btn sm" type="button" data-act="gocmp" data-v="w" data-dim="CLUSTER">Bandingkan pekan ini vs pekan lalu →</button><button class="btn sm" type="button" data-act="wa-cluster">Salin untuk WhatsApp</button><button class="btn sm pri" type="button" data-act="wa-cluster-web">Kirim ke WhatsApp Web</button>${fsBtn('cmx')}</span></div>${matrix}</section>
-  <section class="card fsbox${fsCls('cpv')}"><div class="cardhead"><h2>Format pivot (seperti sheet "SS KE GRUP LAPORAN (3)")</h2>${fsBtn('cpv')}</div><p class="cap">Count of ID CICILAN dan Sum of SALDO, tanda minus sama seperti di Excel.</p>
-  <div class="tblwrap" style="max-height:none"><table><thead><tr><th>CLUSTER</th><th>KATEGORI</th><th class="n">Count of ID CICILAN</th><th class="n">Sum of SALDO</th></tr></thead><tbody>${list.join('')}</tbody></table></div></section>`;
+  <section class="card fsbox${fsCls('cpv')}"><div class="cardhead"><h2>Format pivot (seperti sheet "SS KE GRUP LAPORAN (3)")</h2>${fsBtn('cpv')}</div><p class="cap">Count of ID CICILAN dan Sum of SALDO, tanda minus sama seperti di Excel. Pilih rentang tanggal untuk membandingkan beberapa tanggal sekaligus.</p>
+  ${crPivot(byC, rows, ref)}</section>`;
 };
 
 function salesGroups(rows) {
@@ -3397,7 +3428,7 @@ function ensureRows(keys) {
     CMP_LOADING = (async () => {
       for (const k of miss) { try { CMP_ROWS.set(k, await loadSnapshot(k, true)); } catch (e) { CMP_ROWS.set(k, null); } }
       CMP_LOADING = null;
-      if (UI.tab === 'cmp' || UI.tab === 'ringkasan' || UI.tab === 'harian' || UI.tab === 'ar') render();
+      if (UI.tab === 'cmp' || UI.tab === 'ringkasan' || UI.tab === 'harian' || UI.tab === 'ar' || UI.tab === 'cluster') render();
     })();
   }
   return false;
@@ -4474,6 +4505,7 @@ function bind() {
       case 'gosales': UI.tab = 'sales'; UI.open = new Set([v]); savePrefs(); render(); scrollTo({ top: 0 }); break;
       case 'heat': UI.heat = v; render(); break;
       case 'arc-x': arcExport(); break;
+      case 'cr-reset': UI.cr.from = UI.cr.to = null; render(); break;
       case 'arc-det': UI.arc.det = !UI.arc.det; render(); break;
       case 'arc-mode': UI.arc.mode = v; render(); break;
       case 'arc-rm': UI.arc.dates = UI.arc.dates.filter(k => k !== v); render(); break;
@@ -4538,6 +4570,7 @@ function bind() {
     const t = e.target;
     if (t.id === 'sdSel') { SD.wa = t.value; render(); return; }
     if (t.dataset.cmp) { UI.cmp[t.dataset.cmp] = t.value; savePrefs(); render(); return; }
+    if (t.dataset.cr) { const k = t.dataset.cr, U = UI.cr; if (k === 'step') U.step = t.value; else { const v = serOfIso(t.value); if (v === null) return; if (k === 'from') { U.from = v; if (U.to === null || U.to < v) U.to = v; } else { U.to = v; if (U.from === null || U.from > v) U.from = v; } } render(); return; }
     if (t.dataset.arc) { const k = t.dataset.arc; if (k === 'n') UI.arc.n = +t.value; else if (k === 'add' && t.value && !UI.arc.dates.includes(t.value)) UI.arc.dates.push(t.value); render(); return; }
     if (t.id === 'hrdayin') { hrDayAdd(t.value); return; }
     if (t.dataset.hr) { const v = serOfIso(t.value); if (v !== null) { UI.hr[t.dataset.hr] = v; UI.page = {}; render(); } return; }
