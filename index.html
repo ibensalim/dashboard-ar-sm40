@@ -594,6 +594,7 @@ table.arc td.arc-r{background:#FFC7CE;color:#9C0006}
 table.arc thead th.arh-e{background:#7030A0}table.arc thead th.arh-f{background:#C00000}table.arc thead th.arh-g{background:#00827F}table.arc thead th.arh-h{background:#BF8F00}table.arc thead th.arh-i{background:#404040}
 table.arcp thead th.arh{color:#fff;text-align:center}
 table.arcp td.n,table.arcp th.n{white-space:nowrap}
+.fingrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -1565,12 +1566,12 @@ const MUT_FMT = { 'TANGGAL': 'dt', 'WAKTU': 'dt', 'JUMLAH': 'm', 'SISA SALDO': '
 
 /* ---------- state ---------- */
 let S = null, R = null, ORIGIN = 'file';
-const UI = { cr: { from: null, to: null, step: 'd' }, arc: { mode: 'w', n: 3, dates: [], det: false }, hr: { from: null, to: null, gr: 'd', g: 'CLUSTER', m: 'oc', mm: 'omset', lv: 'acc' }, cmp: { lay: 'side', mode: 'w', a: '', b: '', m: 'p', dim: 'CLUSTER', idf: 'naik', np: 8, dsort: 'd' }, fs: null, psize: {}, agOpen: new Set(), ck: null, ts: { k: 's', d: -1, n: 10 }, pv: { src: 'ar', cfg: {}, preset: 'ss1', fq: '' }, cf: {}, hide: {}, ord: {}, pcClosed: new Set(), rkHide: false, rkClosed: new Set(), tab: 'ringkasan', ex: {}, q: '', page: {}, sort: {}, heat: 'saldo', drop: { kat: ["G'Di atas 60 Hari"], ket: null }, open: new Set(), dbAll: false, tq: { trx: '', db: '' }, tsrc: { trx: [], db: [] } };
+const UI = { fin: { mode: 'm', ym: null, from: null, to: null, gr: 'a', merge: true }, cr: { from: null, to: null, step: 'd' }, arc: { mode: 'w', n: 3, dates: [], det: false }, hr: { from: null, to: null, gr: 'd', g: 'CLUSTER', m: 'oc', mm: 'omset', lv: 'acc' }, cmp: { lay: 'side', mode: 'w', a: '', b: '', m: 'p', dim: 'CLUSTER', idf: 'naik', np: 8, dsort: 'd' }, fs: null, psize: {}, agOpen: new Set(), ck: null, ts: { k: 's', d: -1, n: 10 }, pv: { src: 'ar', cfg: {}, preset: 'ss1', fq: '' }, cf: {}, hide: {}, ord: {}, pcClosed: new Set(), rkHide: false, rkClosed: new Set(), tab: 'ringkasan', ex: {}, q: '', page: {}, sort: {}, heat: 'saldo', drop: { kat: ["G'Di atas 60 Hari"], ket: null }, open: new Set(), dbAll: false, tq: { trx: '', db: '' }, tsrc: { trx: [], db: [] } };
 const DEFAULT_EX = { LEVEL: ['MDP - DEPOSIT PLUS', 'H2H - X. H2H', 'KL - XIII. KOMISI TO LABA'] };
 const FF = [['SUMBER', 'Sumber', A.SUMBER], ['CLUSTER', 'Cluster', A.CLUSTER], ['LEVEL', 'Level', A.LEVEL], ['KATEGORI', 'Umur AR', A.KATEGORI], ['JADWAL TAGIHAN', 'Jadwal', A['JADWAL TAGIHAN']], ['TIM BATCH', 'Tim batch', A['TIM BATCH']], ['STATUS MITRA', 'Status', A['STATUS MITRA']], ['NAMA UPLINE SALES', 'Sales', A['NAMA UPLINE SALES']], ['ID UPLINE SALES', 'ID sales', A['ID UPLINE SALES'], A['NAMA UPLINE SALES']], ['ID CICILAN', 'Mitra (ID)', A['ID CICILAN'], A.NAMA], ['KETERANGAN', 'Keterangan', A.KETERANGAN]];
 const ID_FIELDS = new Set(['ID UPLINE SALES', 'ID CICILAN']);
 const fk = (k, v) => ID_FIELDS.has(k) ? vkey(v).toUpperCase() : k === 'LEVEL' ? String(vkey(v)).replace(/SOLISI/gi, 'SOLUSI') : vkey(v);   // LEVEL: ejaan SOLISI (MR1) disamakan dengan SOLUSI   // ID: huruf besar/kecil dianggap sama
-const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['pencapaian', 'Pencapaian'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['mut', 'Data mutasi'], ['db', 'Database'], ['pulsa', 'PULSA'], ['otomax', 'DATA OTOMAX'], ['kwa', 'WhatsApp'], ['ktg', 'Telegram']];
+const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['pencapaian', 'Pencapaian'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['finance', 'LAPORAN FINANCE'], ['mut', 'Data mutasi'], ['db', 'Database'], ['pulsa', 'PULSA'], ['otomax', 'DATA OTOMAX'], ['kwa', 'WhatsApp'], ['ktg', 'Telegram']];
 const AR_TABS = new Set(['pencapaian', 'ringkasan', 'hist', 'cmp', 'cluster', 'sales', 'droping', 'ar', 'harian', 'lpcb', 'mut']);   // tab yang memakai bar filter
 const CBX = E.CB, MUX = E.MU;
 /* kolom filter per kumpulan data: kunci FF -> [kolom nilai, kolom label] */
@@ -1808,7 +1809,7 @@ function shell() {
 <main><div class="wrap" id="view"></div></main>
 </div></div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div><div id="tip"></div><div class="pop" id="pop" hidden></div><div class="pop menu" id="menu" hidden></div>`;
-  const TG = { ringkasan: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA', otomax: 'SERVER', kwa: 'KONTAK' }, TI = { ringkasan: 'M3 12l9-8 9 8M5 10v10h14V10', harian: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', lpcb: 'M5 20V10M12 20V4M19 20v-7', pivot: 'M4 4h16v16H4zM4 10h16M10 4v16', pencapaian: 'M4 17l5-5 4 4 7-8M15 8h5v5', cmp: 'M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4', cluster: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sales: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6', droping: 'M12 4v12m0 0l-4-4m4 4l4-4M5 20h14', ar: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4', mut: 'M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3', db: 'M4 6c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3zM4 6v12c0 2 4 3 8 3s8-1 8-3V6M4 12c0 2 4 3 8 3s8-1 8-3', otomax: 'M3 12h4l3-8 4 16 3-8h4', pulsa: 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2', kwa: 'M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.3A8.5 8.5 0 1 1 21 11.5z', ktg: 'M21 4L3 11l6 2m12-9l-4 16-6-7m10-9L9 13m0 0v6l3-3' };
+  const TG = { ringkasan: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA', otomax: 'SERVER', kwa: 'KONTAK' }, TI = { ringkasan: 'M3 12l9-8 9 8M5 10v10h14V10', harian: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', lpcb: 'M5 20V10M12 20V4M19 20v-7', pivot: 'M4 4h16v16H4zM4 10h16M10 4v16', pencapaian: 'M4 17l5-5 4 4 7-8M15 8h5v5', cmp: 'M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4', cluster: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sales: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6', droping: 'M12 4v12m0 0l-4-4m4 4l4-4M5 20h14', ar: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4', finance: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.7-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2M12 6v1.5M12 16.5V18', mut: 'M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3', db: 'M4 6c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3zM4 6v12c0 2 4 3 8 3s8-1 8-3V6M4 12c0 2 4 3 8 3s8-1 8-3', otomax: 'M3 12h4l3-8 4 16 3-8h4', pulsa: 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2', kwa: 'M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.3A8.5 8.5 0 1 1 21 11.5z', ktg: 'M21 4L3 11l6 2m12-9l-4 16-6-7m10-9L9 13m0 0v6l3-3' };
   { const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${TI[k] || 'M5 12h14'}"/></svg>`,
       btn = ([k, l]) => `<button class="tab" role="tab" type="button" data-tab="${k}" aria-selected="${UI.tab === k}">${ico(k)}<span>${l}</span></button>`,
       OUT = new Set(['ringkasan', 'otomax', 'kwa', 'ktg', 'pulsa']), MS = { harian: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA' },
@@ -2424,6 +2425,106 @@ VIEWS.droping = () => {
 };
 
 const AR_TABLE_COLS = [{ l: 'CLUSTER', get: r => r[A.CLUSTER] }].concat(E.AR_COLS.filter(c => c !== 'CLUSTER').map(c => c === 'KETERANGAN' ? arCol(c, { edit: r => r[A.SUMBER] + '|' + r[A._ROW] }) : arCol(c, c === 'NAMA' || c === 'NAMA UPLINE' ? { w: 1 } : null)));
+/* ===== LAPORAN FINANCE: omset (uang masuk mutasi mitra MS & MSL) dan CB per hari & per cluster ===== */
+const FIN_CL = { MR1: ['JAKTIM', 'BEKASI', 'KARAWANG'], MR2: ['BOGOR', 'DEPOK', 'JAKBAR', 'TANGKOT', 'TANGSEL'] };
+function finMonths() {
+  const cv = RCUR.cov; if (!cv) return [];
+  const a = sDate(cv[0]), b = sDate(cv[1]), out = [];
+  let y = a.getUTCFullYear(), m = a.getUTCMonth();
+  while (y * 12 + m <= b.getUTCFullYear() * 12 + b.getUTCMonth()) {
+    out.push({ ym: `${y}-${p2(m + 1)}`, a: E.ymdToSerial(y, m + 1, 1), b: E.ymdToSerial(m === 11 ? y + 1 : y, m === 11 ? 1 : m + 2, 1) - 1, label: `${MONTHS[m]} ${y}` });
+    if (++m > 11) { m = 0; y++; }
+  }
+  return out;
+}
+function finRange() {
+  const U = UI.fin, ms = finMonths(), mo = ms.find(x => x.ym === U.ym) || ms[ms.length - 1];
+  if (U.mode === 'x' && U.from !== null) { const t = U.to === null ? U.from : U.to; return [Math.min(U.from, t), Math.max(U.from, t)]; }
+  return mo ? [mo.a, mo.b] : [RCUR.cov[0], RCUR.cov[1]];
+}
+function finModel() {
+  const U = UI.fin, rg = finRange(), C = CBX, n = rg[1] - rg[0] + 1;
+  const gr = U.gr === 'a' ? (n > 62 ? 'm' : 'd') : U.gr;
+  const srcs = S.order.filter(k => S.data[k]);
+  const gk = d => gr === 'd' ? d : (() => { const x = sDate(d); return x.getUTCFullYear() * 12 + x.getUTCMonth(); })();
+  const cols = []; for (let d = rg[0]; d <= rg[1]; d++) { const k = gk(d); if (!cols.length || cols[cols.length - 1].k !== k) cols.push({ k, a: d, b: d, label: gr === 'd' ? dShort(d) : (() => { const x = sDate(d); return `${MON[x.getUTCMonth()]} ${x.getUTCFullYear()}`; })() }); else cols[cols.length - 1].b = d; }
+  const ci = new Map(cols.map((c, i) => [c.k, i]));
+  const om = {}, cb = {}, cl = {}; for (const k of srcs) { om[k] = cols.map(() => 0); cb[k] = cols.map(() => 0); cl[k] = new Map(); }
+  for (const r of RCUR.cb) {
+    const d = r[C.TANGGAL]; if (d < rg[0] || d > rg[1]) continue;
+    const k = r[C.SUMBER]; if (!om[k]) continue;
+    const i = ci.get(gk(d)), o = N(r[C.MUTASI]), c = N(r[C.CB]); om[k][i] += o; cb[k][i] += c;
+    let name = txt(r[C.CLUSTER]) || '(tanpa cluster)'; if (U.merge && name === 'BANDUNG') name = 'BOGOR';
+    let x = cl[k].get(name); if (!x) cl[k].set(name, x = { o: 0, c: 0 }); x.o += o; x.c += c;
+  }
+  const groups = srcs.map(k => {
+    const known = FIN_CL[k] || [], names = [...cl[k].keys()], ord = known.filter(c => cl[k].has(c) || true).concat(names.filter(c => !known.includes(c)).sort((a, b) => cl[k].get(b).o - cl[k].get(a).o));
+    const list = ord.filter(c => cl[k].has(c) || known.includes(c)).map(c => ({ c, o: (cl[k].get(c) || { o: 0 }).o, cb: (cl[k].get(c) || { c: 0 }).c }));
+    return { k, list, o: list.reduce((x, y) => x + y.o, 0), cb: list.reduce((x, y) => x + y.cb, 0) };
+  });
+  return { rg, gr, cols, srcs, om, cb, groups, o: groups.reduce((x, g) => x + g.o, 0), c: groups.reduce((x, g) => x + g.cb, 0) };
+}
+const finSum = a => a.reduce((x, y) => x + y, 0);
+VIEWS.finance = () => {
+  if (!RCUR.cov) return noMutasi();
+  const U = UI.fin, ms = finMonths(), M = finModel(), cv = RCUR.cov;
+  const mo = ms.find(x => x.ym === U.ym) || ms[ms.length - 1];
+  const chip = (act, v, l, on) => `<button class="chip" type="button" data-act="${act}" data-v="${v}" aria-pressed="${on}">${l}</button>`;
+  const per = U.mode === 'x'
+    ? `<label>Dari tanggal <input type="date" data-fin="from" value="${isoOf(M.rg[0])}"></label><label>Sampai tanggal <input type="date" data-fin="to" value="${isoOf(M.rg[1])}"></label>`
+    : `<label>Bulan <select data-fin="ym">${ms.slice().reverse().map(x => `<option value="${x.ym}"${mo && x.ym === mo.ym ? ' selected' : ''}>${esc(x.label)}</option>`).join('')}</select></label>`;
+  const ctl = `<section class="card"><div class="cardhead"><div><h2>Laporan Finance</h2><p class="cap">Omset = jumlah uang masuk (mutasi) mitra level MS dan MSL pada periode yang dipilih. CB = laba cash basis: untuk tiap akun per hari, (uang masuk − DP hari itu, minimal 0) × laba ÷ harga jual. Dihitung langsung dari data mutasi dan akad hasil sinkron OtomaX, tidak mengikuti filter di halaman lain.</p></div>
+    <span class="tbr"><button class="btn sm pri" type="button" data-act="fin-x">Ekspor Excel</button></span></div>
+    <div class="arcctl"><div class="chips">${chip('fin-mode', 'm', 'Per bulan', U.mode !== 'x')}${chip('fin-mode', 'x', 'Pilih tanggal sendiri', U.mode === 'x')}</div>${per}
+    <div class="chips"><span class="muted">Kolom:</span>${chip('fin-gr', 'a', 'Otomatis', U.gr === 'a')}${chip('fin-gr', 'd', 'Harian', U.gr === 'd')}${chip('fin-gr', 'm', 'Bulanan', U.gr === 'm')}</div>
+    <button class="chip" type="button" data-act="fin-merge" aria-pressed="${U.merge}">Gabungkan BANDUNG ke BOGOR (seperti Excel)</button></div>
+    <p class="cap" style="margin-top:8px">Periode ${esc(fLong(M.rg[0]))} – ${esc(fLong(M.rg[1]))} (${nf0.format(M.rg[1] - M.rg[0] + 1)} hari). Data mutasi di dashboard tersedia ${esc(fLong(cv[0]))} – ${esc(fLong(cv[1]))}${M.rg[1] > cv[1] || M.rg[0] < cv[0] ? ' · <b>sebagian periode belum ada datanya</b> (akan terisi setelah sinkron OtomaX berikutnya)' : ''}.</p></section>`;
+  const kp = `<div class="kpis" style="margin-bottom:12px"><div class="kpi"><div class="l">Omset (uang masuk MS + MSL)</div><div class="v">${fShort(M.o)}</div><div class="s muted">${fRp(Math.round(M.o))}</div></div><div class="kpi"><div class="l">CB</div><div class="v">${fShort(M.c)}</div><div class="s muted">${fRp(Math.round(M.c))}</div></div><div class="kpi"><div class="l">CB dari omset</div><div class="v">${M.o ? nf2.format(M.c / M.o * 100) : '0,00'}%</div></div>${M.groups.map(g => `<div class="kpi"><div class="l">${esc(g.k)}</div><div class="v">${fShort(g.cb)}</div><div class="s muted">omset ${fShort(g.o)}</div></div>`).join('')}</div>`;
+  const hdr = `<tr><th>${M.gr === 'd' ? 'TANGGAL' : 'BULAN'}</th>${M.cols.map(c => `<th class="n">${esc(c.label)}</th>`).join('')}<th class="n">TOTAL</th></tr>`;
+  const dayBlock = (title, arr) => {
+    const rows = M.srcs.map(k => `<tr><td class="arcl">${esc(title)} ${esc(k)}</td>${arr[k].map(v => `<td class="n">${arcN(v)}</td>`).join('')}<td class="n"><b>${arcN(finSum(arr[k]))}</b></td></tr>`).join('');
+    const tot = M.cols.map((_, i) => finSum(M.srcs.map(k => arr[k][i])));
+    return `<table class="arc"><thead>${hdr}</thead><tbody>${rows}<tr class="tot"><td class="arcl">TOTAL</td>${tot.map(v => `<td class="n">${arcN(v)}</td>`).join('')}<td class="n">${arcN(finSum(tot))}</td></tr></tbody></table>`;
+  };
+  const clBlock = g => `<table class="arc"><thead><tr><th>CLUSTER ${esc(g.k)}</th><th class="n">OMSET</th><th class="n">CB</th><th class="n">CB / OMSET</th></tr></thead><tbody>${g.list.map(x => `<tr><td class="arcl">${esc(x.c)}</td><td class="n">${arcN(x.o)}</td><td class="n">${arcN(x.cb)}</td><td class="n">${x.o ? nf2.format(x.cb / x.o * 100) + '%' : '–'}</td></tr>`).join('')}<tr class="tot"><td class="arcl">Grand Total</td><td class="n">${arcN(g.o)}</td><td class="n">${arcN(g.cb)}</td><td class="n">${g.o ? nf2.format(g.cb / g.o * 100) + '%' : '–'}</td></tr></tbody></table>`;
+  const grand = `<table class="arc"><thead><tr><th>GRAND TOTAL</th><th class="n">OMSET</th><th class="n">CB</th></tr></thead><tbody><tr class="tot"><td class="arcl">${M.srcs.map(esc).join(' + ')}</td><td class="n">${arcN(M.o)}</td><td class="n">${arcN(M.c)}</td></tr></tbody></table>`;
+  return `${ctl}${kp}
+  <section class="card"><div class="cardhead"><h2>CB per ${M.gr === 'd' ? 'hari' : 'bulan'}</h2></div><div class="tblwrap" style="max-height:none">${dayBlock('CB', M.cb)}</div></section>
+  <section class="card"><div class="cardhead"><h2>Omset per ${M.gr === 'd' ? 'hari' : 'bulan'}</h2></div><div class="tblwrap" style="max-height:none">${dayBlock('OMSET', M.om)}</div></section>
+  <section class="card"><div class="cardhead"><h2>Omset dan CB per cluster</h2></div><div class="fingrid">${M.groups.map(g => `<div class="tblwrap" style="max-height:none">${clBlock(g)}</div>`).join('')}<div class="tblwrap" style="max-height:none">${grand}</div></div></section>
+  <details class="note"><summary>Kenapa angka CB bisa beda dengan Excel?</summary><p>Omset di Excel Oktober cocok dengan dashboard (jumlah uang masuk mitra MS dan MSL). Selisih CB muncul karena dashboard menghitung FINAL = uang masuk − DP hari itu per akun, lalu CB = FINAL × laba ÷ harga jual, langsung dari data mutasi dan akad OtomaX, tanpa VLOOKUP ke nomor kolom pivot. Penjelasan rumus yang sama ada di menu LP-CB.</p></details>`;
+};
+async function finExport() {
+  const M = finModel(), ORG = 'FFE97132', F = 'FFFFFFFF', ACC = '#,##0;-#,##0;"-"', col = c => X.colName(c);
+  const hs = (fmt) => ({ b: 1, color: F, bg: ORG, h: 'center', fmt }), num = { fmt: ACC, h: 'right' };
+  const rows = [[], []], nC = M.cols.length, tc = 2 + nC;
+  const block = (title, arr) => {
+    const r0 = rows.length + 1;
+    rows.push([null, { v: M.gr === 'd' ? 'TANGGAL' : 'BULAN', s: hs() }].concat(M.cols.map(c => M.gr === 'd' ? { v: c.a, s: hs('d-mmm') } : { v: c.label, s: hs() }), [{ v: 'TOTAL', s: hs() }]));
+    M.srcs.forEach((k, i) => rows.push([null, { v: `${title} ${k}`, s: { b: 1 } }].concat(arr[k].map(v => ({ v, s: num })), [{ f: `SUM(${col(2)}${r0 + 1 + i}:${col(tc - 1)}${r0 + 1 + i})`, v: finSum(arr[k]), s: Object.assign({ b: 1 }, num) }])));
+    const a = r0 + 1, z = r0 + M.srcs.length, tot = M.cols.map((_, i) => finSum(M.srcs.map(k => arr[k][i])));
+    rows.push([null, { v: 'TOTAL', s: { b: 1 } }].concat(tot.map((v, i) => ({ f: `SUM(${col(2 + i)}${a}:${col(2 + i)}${z})`, v, s: Object.assign({ b: 1 }, num) })), [{ f: `SUM(${col(2)}${z + 1}:${col(tc - 1)}${z + 1})`, v: finSum(tot), s: Object.assign({ b: 1 }, num) }]));
+    rows.push([], []);
+  };
+  block('CB', M.cb); block('OMSET', M.om);
+  const gt = [];
+  for (const g of M.groups) {
+    const r0 = rows.length + 1;
+    rows.push([null, { v: 'CLUSTER', s: hs() }, { v: 'OMSET', s: hs() }, { v: 'CB', s: hs() }]);
+    g.list.forEach(x => rows.push([null, { v: x.c }, { v: x.o, s: num }, { v: x.cb, s: num }]));
+    const a = r0 + 1, z = r0 + g.list.length;
+    rows.push([null, { v: 'Grand Total', s: { b: 1 } }, { f: `SUM(C${a}:C${z})`, v: g.o, s: Object.assign({ b: 1 }, num) }, { f: `SUM(D${a}:D${z})`, v: g.cb, s: Object.assign({ b: 1 }, num) }]);
+    gt.push(rows.length); rows.push([], []);
+  }
+  rows.push([null, { v: 'Grand Total', s: { b: 1 } }, { f: gt.map(r => `C${r}`).join('+') || '0', v: M.o, s: Object.assign({ b: 1 }, num) }, { f: gt.map(r => `D${r}`).join('+') || '0', v: M.c, s: Object.assign({ b: 1 }, num) }]);
+  rows[0] = [null, { v: `LAPORAN FINANCE — ${fLong(M.rg[0])} s/d ${fLong(M.rg[1])}`, s: { b: 1, sz: 14 } }];
+  rows[1] = [null, { v: 'Omset = uang masuk mutasi mitra MS & MSL; CB = (uang masuk − DP) × laba ÷ harga jual. Sumber: data OtomaX di dashboard.', s: { i: 1, color: 'FF595959' } }];
+  const widths = [3, 20]; for (let i = 0; i < nC; i++) widths.push(14); widths.push(16);
+  const a = sDate(M.rg[0]), nm = `${MON[a.getUTCMonth()]} ${a.getUTCFullYear()}`;
+  download(await X.writeStyled([{ name: 'CB M-SOLUTION', widths, rows, showGrid: false }]), `LAPORAN_FINANCE_${isoOf(M.rg[0])}_${isoOf(M.rg[1])}.xlsx`);
+  toast(`Laporan Finance ${nm} diekspor.`);
+}
+
 /* ===== Laporan AR per cluster × umur (format sheet "27 nov"): banyak tanggal berdampingan + selisih antartanggal ===== */
 const ARC_ORDER = ['JAKTIM', 'BEKASI', 'KARAWANG', 'TANGSEL', 'TANGKOT', 'DEPOK', 'JAKBAR', 'BOGOR', 'BANDUNG'];
 const arcZero = () => E.KATEGORI.map(() => [0, 0]);
@@ -4508,6 +4609,10 @@ function bind() {
       case 'heat': UI.heat = v; render(); break;
       case 'arc-x': arcExport(); break;
       case 'cr-reset': UI.cr.from = UI.cr.to = null; render(); break;
+      case 'fin-x': finExport(); break;
+      case 'fin-mode': UI.fin.mode = v; if (v === 'x' && UI.fin.from === null) { const r = finRange(); UI.fin.from = r[0]; UI.fin.to = r[1]; } render(); break;
+      case 'fin-gr': UI.fin.gr = v; render(); break;
+      case 'fin-merge': UI.fin.merge = !UI.fin.merge; render(); break;
       case 'arc-det': UI.arc.det = !UI.arc.det; render(); break;
       case 'arc-mode': UI.arc.mode = v; render(); break;
       case 'arc-rm': UI.arc.dates = UI.arc.dates.filter(k => k !== v); render(); break;
@@ -4572,6 +4677,7 @@ function bind() {
     const t = e.target;
     if (t.id === 'sdSel') { SD.wa = t.value; render(); return; }
     if (t.dataset.cmp) { UI.cmp[t.dataset.cmp] = t.value; savePrefs(); render(); return; }
+    if (t.dataset.fin) { const k = t.dataset.fin, U = UI.fin; if (k === 'ym') U.ym = t.value; else { const v = serOfIso(t.value); if (v === null) return; if (k === 'from') { U.from = v; if (U.to === null || U.to < v) U.to = v; } else { U.to = v; if (U.from === null || U.from > v) U.from = v; } } render(); return; }
     if (t.dataset.cr) { const k = t.dataset.cr, U = UI.cr; if (k === 'step') U.step = t.value; else { const v = serOfIso(t.value); if (v === null) return; if (k === 'from') { U.from = v; if (U.to === null || U.to < v) U.to = v; } else { U.to = v; if (U.from === null || U.from > v) U.from = v; } } render(); return; }
     if (t.dataset.arc) { const k = t.dataset.arc; if (k === 'n') UI.arc.n = +t.value; else if (k === 'add' && t.value && !UI.arc.dates.includes(t.value)) UI.arc.dates.push(t.value); render(); return; }
     if (t.id === 'hrdayin') { hrDayAdd(t.value); return; }
