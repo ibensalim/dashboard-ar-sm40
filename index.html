@@ -4498,6 +4498,8 @@ function bind() {
       case 'oxfreset': OX.f = { q: '', lv: '', up: '', tp: '' }; render(); break;
       case 'oxcustom': { const f = (document.getElementById('oxf') || {}).value, t = (document.getElementById('oxt') || {}).value; if (!f || !t) { toast('Isi tanggal dari dan sampai.'); break; } OX.per = f <= t ? { t: 'c', f, to: t } : { t: 'c', f: t, to: f }; render(); break; }
       case 'oxapply': oxAutoSync(true, true); break;
+      case 'araudit': arAuditRun(false); break;
+      case 'arfix': arAuditRun(true); break;
       case 'oxsrc': if (OX.src !== v) { delete UI.sort.oxkon; delete UI.cf.oxkon; delete UI.ord.oxkon; delete UI.sort.oxneg; delete UI.cf.oxneg; delete UI.ord.oxneg; OX.src = v; OX.d = null; OX.err = ''; OX.kon = null; OX.konErr = ''; OX.chk = null; OX.act = null; OX.sync = null; render(); } break;
       case 'oxsync': oxSync(); break;
       case 'oxreload': OX.d = null; OX.err = ''; OX.kon = null; OX.konErr = ''; render(); break;
@@ -5020,6 +5022,8 @@ const oxDpGuess = (nama, hj) => {
   let c = parseFloat(String(mc[1]).replace(/[.,]/g, '')); if (!isFinite(c)) return null; if (mc[2]) c *= 1000;
   const dp = Math.round((hj - (+mn[1]) * c) / 1000) * 1000; return dp >= 0 && dp < hj ? dp : null;
 };
+/* syarat masuk Data AR untuk akun yang belum tercatat di laporan Excel: level MS dan saldo minus lebih dari Rp 10.000 */
+const AR_MIN = 10000, arMs = lv => /^MS\b/i.test(String(lv || '').trim()), arQual = (lv, sd) => arMs(lv) && sd < -AR_MIN;
 function oxApply(src, d) {
   const c = oxCheck(src, d); if (!c) return null;
   const f = c.dbFix, D = S.data[src], lb = l => c.lab.get(lvN(l).toUpperCase()) || lvN(l), rs = c.rs, st = { mut: 0, lv: 0, up: 0, add: 0, trx: 0, ar: 0, arNew: 0 };
@@ -5044,7 +5048,8 @@ function oxApply(src, d) {
   for (const a of D.ar || []) { const id = oxn(a[0]); arIds.add(id); const r = rs.get(id); if (!r) continue;
     const sv = N(r.s); if (Math.abs(N(a[2]) - sv) > 1) { a[2] = sv; st.ar++; }
     const ta = oxSer(r.ta); if (ta != null && (!isNum(a[3]) || ta > a[3])) a[3] = ta; }
-  for (const t of D.trx || []) { const id = oxn(t[0]); if (arIds.has(id)) continue; const r = rs.get(id); if (!r || !(N(r.s) < 0)) continue;
+  for (const t of D.trx || []) { const id = oxn(t[0]); if (arIds.has(id)) continue; const r = rs.get(id);   // akun beralamat akad yang belum ada di AR: masuk bila level MS dan saldo minus lebih dari Rp 10.000
+    if (!r || !arQual(lb(r.lv), N(r.s))) continue;
     arIds.add(id); D.ar.push([t[0], r.n, N(r.s), oxSer(r.ta), '']); st.arNew++; }
   if (st.arNew || st.ar) { D.meta = D.meta || {}; D.meta.ar = Object.assign({}, D.meta.ar || {}, { at: new Date().toISOString(), n: D.ar.length }); }
   if (f.lv.length + f.up.length + f.add.length) { D.meta = D.meta || {}; D.meta.db = Object.assign({}, D.meta.db || {}, { at: new Date().toISOString(), n: D.db.id.length }); }
@@ -5114,6 +5119,43 @@ function kontakView(ch) {
 VIEWS.pulsa = () => `<section class="card"><div class="cardhead"><div><h2>PULSA</h2><p class="cap">Menu PULSA sedang disiapkan. Halaman dan laporannya akan ditambahkan di sini.</p></div></div><div class="empty" style="padding:36px 8px">Belum ada menu.</div></section>`;
 VIEWS.kwa = () => kontakView('wa');
 VIEWS.ktg = () => kontakView('tg');
+/* Rapikan Data AR: buang akun yang ditambahkan otomatis oleh sinkron lama (tidak ada di data Excel hasil impor, akadnya lama, tanpa catatan) */
+async function arAudit(apply) {
+  const real = S.hist || []; if (!real.length) throw new Error('Belum ada snapshot hasil impor Excel sebagai acuan.');
+  const base = new Set(); let baseRef = 0;
+  for (const h of real) { const rows = await loadSnapshot(h.key, true); for (const r of rows || []) base.add(oxn(r[A['ID CICILAN']])); baseRef = Math.max(baseRef, h.ref); }
+  const out = [];
+  for (const src of S.order) {
+    const D = S.data[src]; if (!D || !D.ar) continue;
+    const baru = new Set((D.trx || []).filter(t => isNum(t[1]) && t[1] > baseRef).map(t => oxn(t[0])));
+    const lvOf = new Map(); (D.db ? D.db.id : []).forEach((id, i) => lvOf.set(oxn(id), D.db.level[i]));
+    const extra = D.ar.filter(a => !base.has(oxn(a[0])) && !baru.has(oxn(a[0])) && !String(a[4] || '').trim());
+    const del = extra.filter(a => !arQual(lvOf.get(oxn(a[0])), N(a[2])));
+    out.push({ src, total: D.ar.length, n: del.length, tetap: extra.length - del.length, saldo: del.reduce((x, a) => x + N(a[2]), 0), contoh: del.slice(0, 5).map(a => `${a[0]} ${a[1] || ''} (${nf0.format(N(a[2]))})`) });
+    if (apply && del.length) { const ds = new Set(del); D.ar = D.ar.filter(a => !ds.has(a)); D.meta = D.meta || {}; D.meta.ar = Object.assign({}, D.meta.ar || {}, { at: new Date().toISOString(), n: D.ar.length }); }
+  }
+  return { out, baseRef, nBase: base.size };
+}
+async function arAuditRun(apply) {
+  OX.aud = Object.assign({}, OX.aud, { busy: true, err: '' }); render();
+  try {
+    const r = await arAudit(apply);
+    if (apply) { recompute(); TREND.sig = null; CMP_ROWS.clear(); persist(); OX.aud = { done: r }; toast('Akun tambahan dibuang dari Data AR. Dashboard dihitung ulang.', 6000); }
+    else OX.aud = { res: r };
+  } catch (e) { OX.aud = { err: e.message || String(e) }; }
+  render();
+}
+function arAuditCard() {
+  if (!(CLD && CROLE === 'admin')) return '';
+  const a = OX.aud || {}, sum = r => r.out.reduce((x, o) => x + o.n, 0);
+  let body = `<p class="cap">Jika jumlah akun di Data AR jauh lebih banyak dari data Excel (akun lama ikut masuk), klik <b>Cek</b>. Dashboard membandingkan dengan data Excel terakhir yang pernah diimpor, dan hanya akun yang <b>tidak ada di data itu, akadnya lama, tanpa catatan keterangan, dan bukan level MS dengan saldo minus lebih dari Rp 10.000</b> yang dianggap tambahan. Belum ada yang dihapus sebelum Anda mengonfirmasi.</p>`;
+  if (a.busy) body += '<p class="muted">Memeriksa…</p>';
+  if (a.err) body += `<p class="neg">${esc(a.err)}</p>`;
+  if (a.res) body += `<div class="tblwrap" style="max-height:none"><table><thead><tr><th>Sumber</th><th class="n">Akun di Data AR</th><th class="n">Dibuang</th><th class="n">Dipertahankan (MS &gt; 10.000)</th><th class="n">Saldo dibuang</th><th>Contoh</th></tr></thead><tbody>${a.res.out.map(o => `<tr><td>${esc(o.src)}</td><td class="n">${nf0.format(o.total)}</td><td class="n">${nf0.format(o.n)}</td><td class="n">${nf0.format(o.tetap)}</td><td class="n neg">${nf0.format(Math.round(o.saldo))}</td><td>${o.contoh.map(esc).join('<br>')}</td></tr>`).join('')}</tbody></table></div><p class="cap">Acuan: data Excel terakhir (${esc(fLong(a.res.baseRef))}, ${nf0.format(a.res.nBase)} akun). ${sum(a.res) ? '' : 'Tidak ada akun tambahan.'}</p>`;
+  if (a.done) body += `<p>Selesai: ${nf0.format(sum(a.done))} akun tambahan dibuang.</p>`;
+  const can = a.res && sum(a.res) > 0;
+  return `<section class="card" style="margin-top:14px"><div class="cardhead"><h2>Rapikan Data AR</h2><span class="tbr"><button class="btn sm" type="button" data-act="araudit"${a.busy ? ' disabled' : ''}>Cek</button>${can ? `<button class="btn sm pri" type="button" data-act="arfix"${a.busy ? ' disabled' : ''}>Buang ${nf0.format(sum(a.res))} akun tambahan</button>` : ''}</span></div>${body}</section>`;
+}
 VIEWS.otomax = () => {
   if (!OX.d) {
     if (!OX.busy && !OX.err) oxLoad();
@@ -5203,7 +5245,7 @@ VIEWS.otomax = () => {
       kc = `<section class="card" style="margin-top:14px"><h2>Kontak WhatsApp mitra</h2><p class="cap">${nf0.format(OX.kon.map.size)} mitra, ${nf0.format(kr.length)} nomor. Nomor WhatsApp dibaca dari pesan masuk ${esc(OX.kon.note || '')} Hanya admin yang bisa melihat bagian ini. Satu mitra bisa punya lebih dari satu nomor.</p>${table('oxkon', [...(OX.src === 'all' ? [{ l: 'SUMBER', get: r => String(r.s || '').toUpperCase() }] : []), { l: 'KODE', get: r => r.k }, { l: 'NAMA', get: r => r.n, w: 1 }, { l: 'LEVEL', get: r => lvN(r.lv) }, { l: 'NOMOR WA', get: r => r.wa }, { l: 'JUMLAH PESAN', get: r => r.c, f: 'i', n: 1 }, { l: 'PESAN TERAKHIR', get: r => r.t }], kr, { title: 'Kontak WhatsApp mitra' })}</section>`;
     }
   }
-  return `${head}${kp}<div style="margin-bottom:14px">${c1}</div>${g2(c2, c3)}${g2(c4, c5)}<div style="margin-bottom:14px">${lt}</div>${g2(c6, c8)}<div style="margin-bottom:14px">${c7}</div>${tb}${kc}`;
+  return `${head}${kp}<div style="margin-bottom:14px">${c1}</div>${g2(c2, c3)}${g2(c4, c5)}<div style="margin-bottom:14px">${lt}</div>${g2(c6, c8)}<div style="margin-bottom:14px">${c7}</div>${tb}${kc}${arAuditCard()}`;
 };
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target && e.target.classList && e.target.classList.contains('oxfi')) { e.preventDefault(); const b = document.querySelector('[data-act="oxfapply"]'); if (b) b.click(); } });
 boot();
