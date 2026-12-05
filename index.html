@@ -595,6 +595,8 @@ table.arc thead th.arh-e{background:#7030A0}table.arc thead th.arh-f{background:
 table.arcp thead th.arh{color:#fff;text-align:center}
 table.arcp td.n,table.arcp th.n{white-space:nowrap}
 .fingrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px;align-items:start}
+
+.selneg{color:#C62828!important;font-weight:800}.selpos{color:#1B7F3B!important;font-weight:800}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -1897,7 +1899,7 @@ function table(id, cols, rows, opt) {
     const c = cols[i], v = c.get(r), f = fmt(v, c.f);
     const neg = isNum(v) && v < 0 && c.f === 'm' ? ' neg' : '';
     if (c.edit) return `<td class="edit" data-edit="${esc(c.edit(r))}" title="Klik untuk mengubah keterangan">${esc(f)}</td>`;
-    return `<td class="${c.n ? 'n' : ''}${c.w ? ' wrapcell' : ''}${neg}">${esc(f)}</td>`;
+    return `<td class="${c.n ? 'n' : ''}${c.w ? ' wrapcell' : ''}${neg}${c.cls ? ' ' + c.cls(v, r) : ''}">${esc(f)}</td>`;
   }).join('') + '</tr>').join('');
   const fa = typeof opt.foot === 'function' ? opt.foot(fr) : opt.foot;
   const foot = fa ? `<tr class="tot">${vis.map(i => `<td class="${cols[i].n ? 'n' : ''}">${esc(fa[i] == null ? '' : fa[i])}</td>`).join('')}</tr>` : '';
@@ -2372,7 +2374,29 @@ VIEWS.cluster = () => {
 function salesGroups(rows) {
   return [...groupBy(rows, A['NAMA UPLINE SALES']).entries()].map(([k, g]) => ({ k, g, t: totals(g) })).sort((a, b) => a.t.saldo - b.t.saldo);
 }
+
+/* ===== Per sales -> daftar mitra MS & MSL: harga beli, harga jual, laba, total bayar, selisih (H.JUAL - total bayar) ===== */
+const SM = { mode: 'mitra' };
+const MS_RE = /^MSL?\b/i;
+const selCls = v => !isNum(v) || v === 0 ? '' : v < 0 ? 'selneg' : 'selpos';
+const MITRA_COLS = [
+  arCol('CLUSTER'), arCol('ID CICILAN'), arCol('NAMA', { w: 1 }), arCol('LEVEL'), arCol('NAMA UPLINE SALES', { w: 1 }),
+  { l: 'HARGA BELI', get: r => r[A['HARGA BELI']], f: 'm', n: 1 }, { l: 'HARGA JUAL', get: r => r[A['HARGA JUAL']], f: 'm', n: 1 }, { l: 'LABA', get: r => r[A.LABA], f: 'm', n: 1 },
+  { l: 'TOTAL BAYAR', get: r => r[A['TOTAL UANG MASUK']], f: 'm', n: 1 },
+  { l: 'SELISIH (H.JUAL - BAYAR)', get: r => N(r[A['HARGA JUAL']]) - N(r[A['TOTAL UANG MASUK']]), f: 'm', n: 1, cls: selCls }];
+function mitraRows() { return filteredAR().filter(r => MS_RE.test(lvN(r[A.LEVEL]))); }
+function mitraView() {
+  const rows = mitraRows(), cc = MITRA_COLS.findIndex(c => c.l === 'CLUSTER');
+  if (!UI.sort.mitra) UI.sort.mitra = { c: cc, d: 1 };
+  const sm = i => rows.reduce((x, r) => x + N(MITRA_COLS[i].get(r)), 0), sel = sm(9);
+  const foot = fr => { const f = i => nf0.format(fr.reduce((x, r) => x + N(MITRA_COLS[i].get(r)), 0)); return ['Total', `${nf0.format(fr.length)} mitra`, '', '', '', f(5), f(6), f(7), f(8), f(9)]; };
+  const nMS = rows.filter(r => /^MS\b/i.test(lvN(r[A.LEVEL]))).length;
+  return `<p class="sub">Semua mitra <b>MS</b> dan <b>MSL</b> yang ada di Data AR (${nf0.format(nMS)} MS, ${nf0.format(rows.length - nMS)} MSL). Selisih = harga jual − total bayar: <b class="selneg">merah tebal</b> bila minus, <b class="selpos">hijau tebal</b> bila plus. Klik judul kolom <b>CLUSTER</b> (atau kolom lain) untuk mengurutkan.</p>
+  <section class="card"><div class="toolbar"><button class="btn sm pri" type="button" data-act="smode" data-v="mitra">Daftar mitra MS &amp; MSL</button><button class="btn sm" type="button" data-act="smode" data-v="sales">Rekap per sales (WhatsApp)</button><span class="muted" style="font-size:12.5px">Total selisih: <b class="${selCls(sel)}">${nf0.format(Math.round(sel))}</b></span></div>
+  ${table('mitra', MITRA_COLS, rows, { all: true, foot, title: 'Mitra MS & MSL' })}</section>`;
+}
 VIEWS.sales = () => {
+  if (SM.mode === 'mitra') return mitraView();
   const rows = filteredAR(), groups = salesGroups(rows), ref = viewRef();
   const out = [];
   for (const x of groups) {
@@ -2391,7 +2415,7 @@ VIEWS.sales = () => {
   const t = totals(rows);
   out.push(`<tr class="tot"><td colspan="3">Grand Total (${nf0.format(groups.length)} sales)</td><td class="n">${nf0.format(t.n)}</td><td class="n">${nf0.format(t.tum)}</td><td class="n">${nf0.format(Math.round(t.sel))}</td><td class="n">${nf0.format(t.saldo)}</td><td class="n">${pct(t.g60, t.saldo)}%</td></tr>`);
   return `${salesDash(rows, groups)}<p class="sub">Seperti sheet "SS KE GRUP LAPORAN": per NAMA UPLINE SALES → kategori umur → akun. Per ${fLong(ref)}. Klik baris sales untuk membuka rinciannya; tip: filter <b>Umur AR</b> untuk menyembunyikan 0–7 hari.</p>
-  <section class="card fsbox${fsCls('sales')}"><div class="toolbar">${UI.fs === 'sales' ? '<b class="fstitle">Rekap AR per sales</b>' : ''}<button class="btn sm" type="button" data-act="openall">Buka semua</button><button class="btn sm" type="button" data-act="closeall">Tutup semua</button><button class="btn sm" type="button" data-act="wa-sales">Salin yang terbuka untuk WhatsApp</button><button class="btn sm pri" type="button" data-act="wa-sales-web">Kirim ke WhatsApp Web</button><span class="tbr">${fsBtn('sales')}</span></div>
+  <section class="card fsbox${fsCls('sales')}"><div class="toolbar"><button class="btn sm" type="button" data-act="smode" data-v="mitra">Daftar mitra MS &amp; MSL</button><button class="btn sm pri" type="button" data-act="smode" data-v="sales">Rekap per sales (WhatsApp)</button>${UI.fs === 'sales' ? '<b class="fstitle">Rekap AR per sales</b>' : ''}<button class="btn sm" type="button" data-act="openall">Buka semua</button><button class="btn sm" type="button" data-act="closeall">Tutup semua</button><button class="btn sm" type="button" data-act="wa-sales">Salin yang terbuka untuk WhatsApp</button><button class="btn sm pri" type="button" data-act="wa-sales-web">Kirim ke WhatsApp Web</button><span class="tbr">${fsBtn('sales')}</span></div>
   <div class="tblwrap"><table><thead><tr><th>Sales / ID cicilan</th><th>Nama</th><th>Nama upline</th><th class="n">Akun</th><th class="n">Total uang masuk</th><th class="n">Selisih</th><th class="n">Saldo</th><th class="n">&gt;60 hr / umur</th></tr></thead><tbody>${out.join('')}</tbody></table></div></section>`;
 };
 
@@ -4601,6 +4625,7 @@ function bind() {
       case 'oxapply': oxAutoSync(true, true); break;
       case 'snap-load': snapLoad(); break;
       case 'snap-x': snapExport(); break;
+      case 'smode': SM.mode = v; render(); break;
       case 'rsl-load': rslLoad(); break;
       case 'rsl-x': rslExport(); break;
       case 'araudit': arAuditRun(false); break;
