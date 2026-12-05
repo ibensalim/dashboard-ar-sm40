@@ -2381,7 +2381,7 @@ const MS_RE = /^MSL?\b/i;
 const selCls = v => !isNum(v) || v === 0 ? '' : v < 0 ? 'selneg' : 'selpos';
 const MITRA_COLS = [
   arCol('CLUSTER'), arCol('ID CICILAN'), arCol('NAMA', { w: 1 }), arCol('LEVEL'), arCol('NAMA UPLINE SALES', { w: 1 }),
-  { l: 'HARGA BELI', get: r => r[A['HARGA BELI']], f: 'm', n: 1 }, { l: 'HARGA JUAL', get: r => r[A['HARGA JUAL']], f: 'm', n: 1 }, { l: 'LABA', get: r => r[A.LABA], f: 'm', n: 1 },
+  { l: 'HPP', get: r => r[A['HARGA BELI']], f: 'm', n: 1 }, { l: 'HARGA JUAL', get: r => r[A['HARGA JUAL']], f: 'm', n: 1 }, { l: 'LABA', get: r => r[A.LABA], f: 'm', n: 1 },
   { l: 'TOTAL BAYAR', get: r => r[A['TOTAL UANG MASUK']], f: 'm', n: 1 },
   { l: 'SELISIH (H.JUAL - BAYAR)', get: r => N(r[A['HARGA JUAL']]) - N(r[A['TOTAL UANG MASUK']]), f: 'm', n: 1, cls: selCls }];
 function mitraRows() { return filteredAR().filter(r => MS_RE.test(lvN(r[A.LEVEL]))); }
@@ -2398,25 +2398,25 @@ function mitraView() {
 VIEWS.sales = () => {
   if (SM.mode === 'mitra') return mitraView();
   const rows = filteredAR(), groups = salesGroups(rows), ref = viewRef();
-  const out = [];
+  const out = [], hh = g => { let b = 0, j = 0; for (const r of g) { b += N(r[A['HARGA BELI']]); j += N(r[A['HARGA JUAL']]); } return `<td class="n">${nf0.format(b)}</td><td class="n">${nf0.format(j)}</td>`; };
   for (const x of groups) {
     const open = UI.open.has(x.k);
-    out.push(`<tr class="grp${open ? ' open' : ''}" data-act="tog" data-v="${esc(x.k)}"><td colspan="3">${esc(x.k)}</td><td class="n">${nf0.format(x.t.n)}</td><td class="n">${nf0.format(x.t.tum)}</td><td class="n neg">${nf0.format(Math.round(x.t.sel))}</td><td class="n neg">${nf0.format(x.t.saldo)}</td><td class="n">${pct(x.t.g60, x.t.saldo)}%</td></tr>`);
+    out.push(`<tr class="grp${open ? ' open' : ''}" data-act="tog" data-v="${esc(x.k)}"><td colspan="3">${esc(x.k)}</td><td class="n">${nf0.format(x.t.n)}</td>${hh(x.g)}<td class="n">${nf0.format(x.t.tum)}</td><td class="n neg">${nf0.format(Math.round(x.t.sel))}</td><td class="n neg">${nf0.format(x.t.saldo)}</td></tr>`);
     if (!open) continue;
     const bk = groupBy(x.g, A.KATEGORI);
     for (const k of E.KATEGORI) {
       const g = bk.get(k); if (!g) continue;
       const tt = totals(g);
-      out.push(`<tr class="sub"><td colspan="3" style="padding-left:24px">${esc(k)}</td><td class="n">${nf0.format(tt.n)}</td><td class="n">${nf0.format(tt.tum)}</td><td class="n">${nf0.format(Math.round(tt.sel))}</td><td class="n">${nf0.format(tt.saldo)}</td><td></td></tr>`);
+      out.push(`<tr class="sub"><td colspan="3" style="padding-left:24px">${esc(k)}</td><td class="n">${nf0.format(tt.n)}</td>${hh(g)}<td class="n">${nf0.format(tt.tum)}</td><td class="n">${nf0.format(Math.round(tt.sel))}</td><td class="n">${nf0.format(tt.saldo)}</td></tr>`);
       for (const r of g.slice().sort((a, b) => N(a[A.SALDO]) - N(b[A.SALDO])))
-        out.push(`<tr><td style="padding-left:36px" class="num">${esc(txt(r[A['ID CICILAN']]))}</td><td class="wrapcell">${esc(txt(r[A.NAMA]))}${r[A.KETERANGAN] ? ` <span class="muted">· ${esc(txt(r[A.KETERANGAN]))}</span>` : ''}</td><td class="wrapcell">${esc(txt(r[A['NAMA UPLINE']]))}</td><td class="n">1</td><td class="n">${esc(fmt(r[A['TOTAL UANG MASUK']], 'm'))}</td><td class="n${N(r[A.SELISIH]) < 0 ? ' neg' : ''}">${esc(fmt(r[A.SELISIH], 'm'))}</td><td class="n neg">${esc(fmt(r[A.SALDO], 'm'))}</td><td class="n">${esc(fmt(r[A['UMUR AR']], 'd1'))} hr</td></tr>`);
+        out.push(`<tr><td style="padding-left:36px" class="num">${esc(txt(r[A['ID CICILAN']]))}</td><td class="wrapcell">${esc(txt(r[A.NAMA]))}${r[A.KETERANGAN] ? ` <span class="muted">· ${esc(txt(r[A.KETERANGAN]))}</span>` : ''}</td><td class="wrapcell">${esc(txt(r[A['NAMA UPLINE']]))}</td><td class="n">1</td><td class="n">${esc(fmt(r[A['HARGA BELI']], 'm'))}</td><td class="n">${esc(fmt(r[A['HARGA JUAL']], 'm'))}</td><td class="n">${esc(fmt(r[A['TOTAL UANG MASUK']], 'm'))}</td><td class="n${N(r[A.SELISIH]) < 0 ? ' neg' : ''}">${esc(fmt(r[A.SELISIH], 'm'))}</td><td class="n neg">${esc(fmt(r[A.SALDO], 'm'))}</td></tr>`);
     }
   }
   const t = totals(rows);
-  out.push(`<tr class="tot"><td colspan="3">Grand Total (${nf0.format(groups.length)} sales)</td><td class="n">${nf0.format(t.n)}</td><td class="n">${nf0.format(t.tum)}</td><td class="n">${nf0.format(Math.round(t.sel))}</td><td class="n">${nf0.format(t.saldo)}</td><td class="n">${pct(t.g60, t.saldo)}%</td></tr>`);
+  out.push(`<tr class="tot"><td colspan="3">Grand Total (${nf0.format(groups.length)} sales)</td><td class="n">${nf0.format(t.n)}</td>${hh(rows)}<td class="n">${nf0.format(t.tum)}</td><td class="n">${nf0.format(Math.round(t.sel))}</td><td class="n">${nf0.format(t.saldo)}</td></tr>`);
   return `${salesDash(rows, groups)}<p class="sub">Seperti sheet "SS KE GRUP LAPORAN": per NAMA UPLINE SALES → kategori umur → akun. Per ${fLong(ref)}. Klik baris sales untuk membuka rinciannya; tip: filter <b>Umur AR</b> untuk menyembunyikan 0–7 hari.</p>
   <section class="card fsbox${fsCls('sales')}"><div class="toolbar"><button class="btn sm" type="button" data-act="smode" data-v="mitra">Daftar mitra MS &amp; MSL</button><button class="btn sm pri" type="button" data-act="smode" data-v="sales">Rekap per sales (WhatsApp)</button>${UI.fs === 'sales' ? '<b class="fstitle">Rekap AR per sales</b>' : ''}<button class="btn sm" type="button" data-act="openall">Buka semua</button><button class="btn sm" type="button" data-act="closeall">Tutup semua</button><button class="btn sm" type="button" data-act="wa-sales">Salin yang terbuka untuk WhatsApp</button><button class="btn sm pri" type="button" data-act="wa-sales-web">Kirim ke WhatsApp Web</button><span class="tbr">${fsBtn('sales')}</span></div>
-  <div class="tblwrap"><table><thead><tr><th>Sales / ID cicilan</th><th>Nama</th><th>Nama upline</th><th class="n">Akun</th><th class="n">Total uang masuk</th><th class="n">Selisih</th><th class="n">Saldo</th><th class="n">&gt;60 hr / umur</th></tr></thead><tbody>${out.join('')}</tbody></table></div></section>`;
+  <div class="tblwrap"><table><thead><tr><th>Sales / ID cicilan</th><th>Nama</th><th>Nama upline</th><th class="n">Akun</th><th class="n">HPP</th><th class="n">Harga jual</th><th class="n">Total uang masuk</th><th class="n">Selisih</th><th class="n">Saldo</th></tr></thead><tbody>${out.join('')}</tbody></table></div></section>`;
 };
 
 function dropRows() {
