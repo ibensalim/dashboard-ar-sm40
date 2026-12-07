@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>DASHBOARD AR SM40</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet"><style id="css">/*
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow"><title>DASHBOARD SERVER</title><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600&display=swap" rel="stylesheet"><style id="css">/*
 VOICE  : meja grafis koran untuk tim penagihan — temuan dulu, angka kunci, lalu tabel kerja
 IDEA   : lembar rekap AR yang biasa di-screenshot ke grup, dibuat hidup dan bisa difilter
 PICTURE: batang umur piutang bertingkat (kuning = baru, merah tua = macet) per cluster
@@ -1480,7 +1480,7 @@ table.arcp td.n,table.arcp th.n{white-space:nowrap}
         const hb = isN(raw[4]) ? raw[4] : 0, hj = isN(raw[5]) ? raw[5] : 0, laba = isN(raw[6]) ? raw[6] : 0, dp = isN(raw[7]) ? raw[7] : 0;
         const po = hj ? laba / hj : 0, pm = hb ? laba / hb : 0;
         for (const [dd, e] of [...days.entries()].sort((a, b) => a[0] - b[0])) {
-          const dpd = dd === td ? dp : 0, fin = Math.max(0, e[0] - dpd), cb = po * fin;
+          const dpd = dd === td ? dp : 0, fin = e[0] >= dpd ? e[0] - dpd : e[0], cb = po * fin;   // uang masuk di hari akad: DP dipisah dari pembayaran (final = masuk - DP); bila masuk < DP, DP dianggap dibayar di luar mutasi hari itu sehingga seluruh masuk = pembayaran
           out.push([dd, s, raw[0], I.nm, I.lv, I.na.tim, I.na.cl, I.na.jd, I.na.st, tr ? tr[T['ID UPLINE']] : '', tr ? tr[T['NAMA UPLINE']] : '', tr ? tr[T['ID UPLINE SALES']] : '', tr ? tr[T['NAMA UPLINE SALES']] : '',
             tt, raw[3], hb, hj, laba, dp, po, pm, dpd, e[0], fin, cb, e[1], dd === td ? 1 : 0, I.kat, I.ket]);
         }
@@ -1797,7 +1797,7 @@ function shell() {
 <div class="content">
 <header class="top"><div class="wrap">
   <button class="btn iconbtn" id="sideBtn" type="button" aria-label="Sembunyikan / tampilkan menu samping" title="Sembunyikan / tampilkan menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
-  <div class="ptitle"><h1 id="ptitle">Ringkasan</h1><p id="psub">Dashboard AR SM40 · Rumah Scale-Up Indonesia</p></div>
+  <div class="ptitle"><h1 id="ptitle">Ringkasan</h1><p id="psub">Dashboard Server · Rumah Scale-Up Indonesia</p></div>
   <div class="actions">
     <div class="themes" role="group" aria-label="Pilihan tema">${THEMES.map(([k, l]) => `<button class="sw sw-${k}" type="button" data-theme-set="${k}" title="Tema ${l}" aria-label="Tema ${l}" aria-pressed="${curTheme() === k}"><i></i></button>`).join('')}</div>
     <label class="asof" title="Pilih tanggal data yang mau ditampilkan"><span>Data per</span><select id="asof" aria-label="Data per tanggal"></select></label>
@@ -3871,7 +3871,57 @@ function hrDayAdd(iso) {
   if (!UI.hr.days.includes(d)) UI.hr.days.push(d);   // pilihan pertama menggantikan tanggal bawaan, berikutnya ditambahkan
   UI.hr.days.sort((x, y) => x - y); UI.page = {}; render();
 }
+
+/* ---------- Laporan harian -> Per mitra: seluruh riwayat satu mitra / cluster / sales (akad, DP, bayar, CB, saldo minus) ---------- */
+const HRM = { mode: 'tgl', q: '', cl: '', sales: '', from: null, to: null };
+function hrmAgg() {
+  const rows = cbIn([RCUR.cov[0], RCUR.cov[1]]), m = new Map();
+  for (const r of rows) {
+    const k = r[CBX.SUMBER] + '|' + oxn(r[CBX['ID MITRA']]); let x = m.get(k);
+    if (!x) m.set(k, x = { k, src: r[CBX.SUMBER], id: r[CBX['ID MITRA']], nama: r[CBX['NAMA MITRA']], cl: txt(r[CBX.CLUSTER]) || '(tanpa cluster)', sales: txt(r[CBX['NAMA UPLINE SALES']]) || '(tanpa sales)', tgl: isNum(r[CBX['TGL TRX']]) ? Math.floor(r[CBX['TGL TRX']]) : null, hb: N(r[CBX['H.BELI']]), hj: N(r[CBX['H.JUAL']]), laba: N(r[CBX.LABA]), dp: N(r[CBX.DP]), masuk: 0, bayar: 0, cb: 0, hari: 0, last: null, rows: [] });
+    x.masuk += N(r[CBX.MUTASI]); x.bayar += N(r[CBX.FINAL]); x.cb += N(r[CBX.CB]);
+    if (N(r[CBX.MUTASI]) > 0) { x.hari++; const d = Math.floor(r[CBX.TANGGAL]); if (x.last === null || d > x.last) x.last = d; }
+    x.rows.push(r);
+  }
+  return [...m.values()];
+}
+function hrmExport(list, cols) {
+  const header = cols.map(c => c.l), rows = list.map(x => cols.map(c => c.get(x)));
+  X.writeXlsx([{ name: 'REKAP PER MITRA', header, rows, fmt: cols.map(c => xfmt(c.f)), widths: cols.map(c => c.w ? 34 : 16) }]).then(b => download(b, `${stamp()}_REKAP_PER_MITRA.xlsx`));
+}
+function hrmCard() {
+  if (!OX.sal) oxSalEnsure();
+  const all = hrmAgg(), arAll = new Map(); for (const r of R.ar) arAll.set(r[A.SUMBER] + '|' + oxn(r[A['ID CICILAN']]), r);
+  const sal = x => { const v = OX.sal ? OX.sal.get(String(x.src).toLowerCase() + '|' + oxn(x.id)) : undefined; if (v !== undefined) return v; const ar = arAll.get(x.k); return ar ? N(ar[A.SALDO]) : null; };
+  const q = HRM.q.trim().toLowerCase();
+  let list = all.filter(x => (!q || (txt(x.id) + ' ' + txt(x.nama)).toLowerCase().includes(q)) && (!HRM.cl || x.cl === HRM.cl) && (!HRM.sales || x.sales === HRM.sales) && (HRM.from === null || (x.tgl !== null && x.tgl >= HRM.from)) && (HRM.to === null || (x.tgl !== null && x.tgl <= HRM.to)));
+  const cols = [
+    { l: 'TGL AKAD', get: x => x.tgl, f: 'dt', d: 1 }, { l: 'ID MITRA', get: x => x.id }, { l: 'NAMA MITRA', get: x => x.nama, w: 1 }, { l: 'CLUSTER', get: x => x.cl }, { l: 'NAMA SALES', get: x => x.sales, w: 1 },
+    { l: 'H.BELI', get: x => x.hb, f: 'm', n: 1 }, { l: 'H.JUAL', get: x => x.hj, f: 'm', n: 1 }, { l: 'LABA', get: x => x.laba, f: 'm', n: 1 }, { l: 'DP', get: x => x.dp, f: 'm', n: 1 },
+    { l: 'TOTAL BAYAR (di luar DP)', get: x => x.bayar, f: 'm', n: 1 }, { l: 'CB', get: x => x.cb, f: 'm', n: 1, cls: () => 'cbblue', fcls: 'cbblue' },
+    { l: 'SALDO MINUS DI OTOMAX', get: x => sal(x), f: 'm', n: 1, cls: () => 'selneg', fcls: 'selneg' }, { l: 'BAYAR TERAKHIR', get: x => x.last, f: 'dt', d: 1 }, { l: 'JML HARI BAYAR', get: x => x.hari, f: 'i', n: 1 }];
+  HRM.last = { list, cols };
+  if (!UI.sort.hmitra) UI.sort.hmitra = { c: 0, d: 1 };
+  const sm = k => nf0.format(list.reduce((t, x) => t + N(typeof k === 'function' ? k(x) : x[k]), 0));
+  const foot = fr => cols.map((c, i) => i === 0 ? `Total ${nf0.format(fr.length)} mitra` : c.l === 'H.BELI' ? fr.reduce((t, x) => t + x.hb, 0) : c.l === 'H.JUAL' ? fr.reduce((t, x) => t + x.hj, 0) : c.l === 'LABA' ? fr.reduce((t, x) => t + x.laba, 0) : c.l === 'DP' ? fr.reduce((t, x) => t + x.dp, 0) : c.l.startsWith('TOTAL BAYAR') ? fr.reduce((t, x) => t + x.bayar, 0) : c.l === 'CB' ? fr.reduce((t, x) => t + x.cb, 0) : c.l.startsWith('SALDO MINUS') ? fr.reduce((t, x) => t + N(sal(x)), 0) : '').map(v => isNum(v) ? nf0.format(v) : v);
+  const opts = (vals, cur) => `<option value="">Semua</option>${vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('')}`;
+  const cls = [...new Set(all.map(x => x.cl))].sort((a, b) => a.localeCompare(b, 'id')), sls = [...new Set(all.map(x => x.sales))].sort((a, b) => a.localeCompare(b, 'id'));
+  const ctl = `<div class="hrctl" style="margin-bottom:8px"><label>Cari ID / nama mitra <input type="text" data-hrm="q" value="${esc(HRM.q)}" placeholder="mis. MR115654"></label><label>Cluster <select data-hrm="cl">${opts(cls, HRM.cl)}</select></label><label>Sales <select data-hrm="sales">${opts(sls, HRM.sales)}</select></label><label>Akad dari <input type="date" data-hrm="from" value="${HRM.from === null ? '' : isoOf(HRM.from)}"></label><label>sampai <input type="date" data-hrm="to" value="${HRM.to === null ? '' : isoOf(HRM.to)}"></label><button class="btn sm" type="button" data-act="hrm-reset">Reset</button><button class="btn sm pri" type="button" data-act="hrm-x">Ekspor Excel</button></div>`;
+  const kp = kgrid([kcard('Jumlah mitra', nf0.format(list.length), `dari ${nf0.format(all.length)} mitra`), kcard('DP', fShort(list.reduce((t, x) => t + x.dp, 0)), 'dari data akad'), kcard('Total bayar', fShort(list.reduce((t, x) => t + x.bayar, 0)), 'di luar DP'), kcard('CB', fShort(list.reduce((t, x) => t + x.cb, 0)), 'LABA ÷ H.JUAL × bayar', 'cbblue'), kcard('Saldo minus', fShort(list.reduce((t, x) => t + N(sal(x)), 0)), OX.sal ? 'dari sinkron OtomaX' : 'dari Data AR', 'selneg')]);
+  let det = '';
+  if (list.length === 1) {
+    const x = list[0]; let cumB = 0, cumC = 0;
+    const dr = x.rows.slice().sort((p, q2) => p[CBX.TANGGAL] - q2[CBX.TANGGAL]).map(r => { cumB += N(r[CBX.FINAL]); cumC += N(r[CBX.CB]); return { d: Math.floor(r[CBX.TANGGAL]), masuk: N(r[CBX.MUTASI]), dp: N(r[CBX['DP HARI INI']]), bayar: N(r[CBX.FINAL]), cb: N(r[CBX.CB]), cumB, cumC }; });
+    const dc = [{ l: 'TANGGAL', get: r => fLong(r.d) }, { l: 'UANG MASUK', get: r => r.masuk, f: 'm', n: 1 }, { l: 'DP', get: r => r.dp, f: 'm', n: 1 }, { l: 'BAYAR (di luar DP)', get: r => r.bayar, f: 'm', n: 1 }, { l: 'CB', get: r => r.cb, f: 'm', n: 1, cls: () => 'cbblue' }, { l: 'KUMULATIF BAYAR', get: r => r.cumB, f: 'm', n: 1 }, { l: 'KUMULATIF CB', get: r => r.cumC, f: 'm', n: 1, cls: () => 'cbblue' }];
+    det = `<h3 style="margin:16px 0 6px">Riwayat ${esc(txt(x.id))} · ${esc(txt(x.nama))}</h3>${table('hmdet', dc, dr, { all: true, title: 'Riwayat per hari' })}`;
+  }
+  return `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Akun bayar &amp; tidak bayar</h2></div><span class="tbr">${hrmToggle()}</span></div>
+  <p class="sub">Rekap <b>per mitra</b> sejak tanggal akad: DP, total bayar (di luar DP), CB, dan saldo minus. Pilih mitra lewat ID/nama, atau saring per cluster / sales (bisa digabung). Klik judul kolom untuk mengurutkan. Kalau hasilnya satu mitra, riwayat per harinya tampil di bawah.</p>
+  ${ctl}${kp}${table('hmitra', cols, list, { foot, title: 'Rekap per mitra', pageSize: 100 })}${det}</section>`;
+}
+const hrmToggle = () => `<button class="btn sm${HRM.mode === 'tgl' ? ' pri' : ''}" type="button" data-act="hrm-mode" data-v="tgl">Per tanggal</button><button class="btn sm${HRM.mode === 'mitra' ? ' pri' : ''}" type="button" data-act="hrm-mode" data-v="mitra">Per mitra</button>`;
 function harianBayar(last, rg) {
+  if (HRM.mode === 'mitra') return hrmCard();
   UI.hr.days = UI.hr.days || [];
   const days = UI.hr.days.length ? UI.hr.days.slice().sort((a, b) => a - b) : [last], dset = new Set(days);
   if (!OX.sal) oxSalEnsure();
@@ -3883,9 +3933,9 @@ function harianBayar(last, rg) {
     const d = Math.floor(r[CBX.TANGGAL]); if (!dset.has(d) || !(N(r[CBX.MUTASI]) > 0)) continue;
     const k = d + '|' + r[CBX.SUMBER] + '|' + oxn(r[CBX['ID MITRA']]); let x = pay.get(k);
     if (!x) { const ar = arAll.get(r[CBX.SUMBER] + '|' + oxn(r[CBX['ID MITRA']])); pay.set(k, x = { d, src: r[CBX.SUMBER], id: r[CBX['ID MITRA']], nama: r[CBX['NAMA MITRA']], sales: txt(r[CBX['NAMA UPLINE SALES']]) || '(tanpa sales)', up: r[CBX['NAMA UPLINE']], hb: N(r[CBX['H.BELI']]), hj: N(r[CBX['H.JUAL']]), laba: N(r[CBX.LABA]), bayar: 0, dp: 0, cb: 0, sel: ar ? N(ar[A.SELISIH]) : null }); }
-    x.bayar += N(r[CBX.MUTASI]); x.dp += N(r[CBX['DP HARI INI']]); x.cb += N(r[CBX.CB]);   // CB = LABA / H.JUAL x max(0, BAYAR - DP hari itu)
+    x.bayar += N(r[CBX.FINAL]); x.dp += N(r[CBX['DP HARI INI']]); x.cb += N(r[CBX.CB]);   // CB = LABA / H.JUAL x max(0, BAYAR - DP hari itu)
   }
-  const payRows = [...pay.values()];
+  const payRows = [...pay.values()].filter(x => x.bayar > 0);   // akun yang hanya setor DP tidak dihitung sebagai bayar
   // yang terjadwal tapi tidak bayar
   const non = []; let tagJ = 0, nJ = 0;
   for (const d of days) {
@@ -3910,8 +3960,8 @@ function harianBayar(last, rg) {
   const dayInfo = days.length === 1 ? (() => { const wd = sDate(days[0]).getUTCDay(); return `Hari ${DAYN[wd]}: jadwal ${wd === 0 ? 'HARIAN saja' : ['SENIN-KAMIS', 'SELASA-JUMAT', 'RABU-SABTU'].filter((_, i) => [[1, 4], [2, 5], [3, 6]][i].includes(wd)).join(' dan ') + ' dan HARIAN'}.`; })() : `${nf0.format(days.length)} tanggal dipilih; tiap tanggal memakai jadwalnya sendiri (SN = Senin & Kamis, SL = Selasa & Jumat, RB = Rabu & Sabtu, SH = harian).`;
   const ctl = `<div class="hrctl" style="margin-bottom:8px"><span class="muted">Tanggal:</span><div class="chips">${chips}</div><label>Pilih tanggal <input type="date" id="hrdayin" value="${isoOf(days[days.length - 1])}"></label><span class="muted">(tiap tanggal yang dipilih ditambahkan; hapus dengan ×)</span><button class="btn sm" type="button" data-act="hrdayrg">Pakai periode di bawah</button>${UI.hr.days.length ? '<button class="btn sm ghost" type="button" data-act="hrdayreset">Kembali ke hari terpilih</button>' : ''}</div><p class="cap">${dayInfo} Saldo minus di OtomaX ${OX.sal ? 'dari sinkron ' + (OX.salAt ? new Date(OX.salAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '') : 'sedang dimuat…'}. Klik ▾ pada kolom NAMA SALES untuk memilih satu atau beberapa sales.</p>`;
   const kp2 = kgrid([kcard('Terjadwal bayar', nf0.format(nJ) + ' akun', `estimasi jika semua bayar ${fShort(tagJ)}`), kcard('Sudah bayar', nf0.format(payRows.length) + ' akun', `uang masuk ${fShort(bayarT)}`), kcard('Tidak bayar', nf0.format(non.length) + ' akun', `tagihan jadwal ${fShort(tagN)}`, non.length ? 'neg' : ''), kcard('Tingkat bayar', nJ ? nf2.format((nJ - non.length) / nJ * 100) + '%' : '–', 'dari akun yang terjadwal')]);
-  return `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Akun bayar &amp; tidak bayar</h2></div></div>${ctl}${kp2}
-  <h3 style="margin:14px 0 6px">Yang bayar (${nf0.format(payRows.length)} akun · ${fRp(bayarT)} · CB ${fRp(sum(payRows, 'cb'))})</h3><p class="cap" style="margin:0 0 6px">CB = LABA ÷ H.JUAL × (BAYAR − DP HARI ITU). Kalau bayar hari itu sama dengan DP akad baru, CB = 0 (lihat kolom DP HARI ITU).</p>${payRows.length ? table('hbyr', cp, payRows, { foot: mkFoot(cp), title: 'Akun yang bayar', pageSize: 50 }) : '<p class="note">Belum ada pembayaran pada tanggal ini.</p>'}
+  return `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Akun bayar &amp; tidak bayar</h2></div><span class="tbr">${hrmToggle()}</span></div>${ctl}${kp2}
+  <h3 style="margin:14px 0 6px">Yang bayar (${nf0.format(payRows.length)} akun · ${fRp(bayarT)} · CB ${fRp(sum(payRows, 'cb'))})</h3><p class="cap" style="margin:0 0 6px">BAYAR = uang masuk − DP hari itu (DP akad baru dipisah). CB = LABA ÷ H.JUAL × BAYAR. Akun yang hari itu hanya setor DP tidak masuk daftar ini dan tidak menghasilkan CB, tetapi uang masuknya tetap dihitung di omset.</p>${payRows.length ? table('hbyr', cp, payRows, { foot: mkFoot(cp), title: 'Akun yang bayar', pageSize: 50 }) : '<p class="note">Belum ada pembayaran pada tanggal ini.</p>'}
   <h3 style="margin:18px 0 6px">Yang tidak bayar (${nf0.format(non.length)} akun · tagihan jadwal ${fRp(tagN)})</h3>${non.length ? table('htdk', cn, non, { foot: mkFoot(cn), title: 'Akun jadwal tapi tidak bayar', pageSize: 50 }) : '<p class="note">Semua akun terjadwal sudah bayar.</p>'}</section>`;
 }
 VIEWS.harian = () => {
@@ -3921,7 +3971,7 @@ VIEWS.harian = () => {
   const last = rg[1], prev = last - 1, tl = by.get(last) || zeroT();
   const tp = prev >= RCUR.cov[0] ? (sumDay(cbIn([prev, prev])).get(prev) || zeroT()) : null;
   const tot = zeroT(); for (const t of by.values()) for (const k in tot) tot[k] += t[k];
-  const akunPer = new Set(rows.filter(r => r[CBX.MUTASI] > 0).map(r => r[CBX.SUMBER] + '|' + r[CBX['ID MITRA']])).size;
+  const akunPer = new Set(rows.filter(r => r[CBX.FINAL] > 0).map(r => r[CBX.SUMBER] + '|' + r[CBX['ID MITRA']])).size;
   const a1 = arDay(last), a0 = arDay(prev);
   const piut = a1.t ? -a1.t.saldo : null, piut0 = a0.t ? -a0.t.saldo : null;
   const kp = (k, extra) => `<div class="kpi"><div class="l">${HM[k].l}</div><div class="v">${fM(k, tl[k])}</div><div class="d">${tp ? kpiD(k, tl[k], tp[k]) + ' vs ' + dShort(prev) : ''}${extra || ''}</div></div>`;
@@ -4627,6 +4677,9 @@ function bind() {
       case 'snap-load': snapLoad(); break;
       case 'snap-x': snapExport(); break;
       case 'smode': SM.mode = v; render(); break;
+      case 'hrm-mode': HRM.mode = v; render(); break;
+      case 'hrm-reset': Object.assign(HRM, { q: '', cl: '', sales: '', from: null, to: null }); UI.page.hmitra = 0; render(); break;
+      case 'hrm-x': if (HRM.last) hrmExport(HRM.last.list, HRM.last.cols); break;
       case 'rsl-load': rslLoad(); break;
       case 'rsl-x': rslExport(); break;
       case 'araudit': arAuditRun(false); break;
@@ -4707,6 +4760,7 @@ function bind() {
     const t = e.target;
     if (t.id === 'sdSel') { SD.wa = t.value; render(); return; }
     if (t.dataset.cmp) { UI.cmp[t.dataset.cmp] = t.value; savePrefs(); render(); return; }
+    if (t.dataset.hrm) { const k = t.dataset.hrm; if (k === 'from' || k === 'to') HRM[k] = t.value ? serOfIso(t.value) : null; else HRM[k] = t.value; UI.page.hmitra = 0; render(); return; }
     if (t.dataset.snap) { const k = t.dataset.snap; RSN[k] = t.value; if (k === 'd') { RSN.rows = null; RSN.err = ''; } render(); return; }
     if (t.dataset.rsl) { RSL[t.dataset.rsl] = t.value; render(); return; }
     if (t.dataset.fin) { const k = t.dataset.fin, U = UI.fin; if (k === 'ym') U.ym = t.value; else { const v = serOfIso(t.value); if (v === null) return; if (k === 'from') { U.from = v; if (U.to === null || U.to < v) U.to = v; } else { U.to = v; if (U.from === null || U.from > v) U.from = v; } } render(); return; }
@@ -4870,7 +4924,7 @@ async function cloudPush() {
 }
 let CLOUD_FORCE_SNAPS = false, CERR = '';
 function cloudLogout() { CSES = null; try { localStorage.removeItem(SB_KEY); } catch (e) { /* abaikan */ } location.reload(); }
-const loginCard = (inner) => `<div class="loginwrap"><div class="logincard"><img class="logo" src="${LOGO_ICON}" alt="" width="52" height="58"><div class="org">Rumah Scale-Up Indonesia</div><h1>DASHBOARD AR SM40</h1>${inner}</div></div>`;
+const loginCard = (inner) => `<div class="loginwrap"><div class="logincard"><img class="logo" src="${LOGO_ICON}" alt="" width="52" height="58"><div class="org">Rumah Scale-Up Indonesia</div><h1>DASHBOARD SERVER</h1>${inner}</div></div>`;
 function cloudLogin(msg) {
   return new Promise(res => {
     $('#app').innerHTML = loginCard(`<form id="lf" autocomplete="on" novalidate><label>Email<input id="lem" type="email" autocomplete="username"></label><label>Password<input id="lpw" type="password" autocomplete="current-password"></label><div class="lerr" id="lerr" role="alert">${esc(msg || '')}</div><button class="btn acc" id="lgo" type="button">Masuk</button></form><p class="lnote">Akun dibuat oleh admin. Hubungi admin bila belum punya akses.</p>`);
@@ -4981,7 +5035,7 @@ async function oxFetchOne(src) {
   if (!u8) return null;
   const j = JSON.parse(await gunzipText(u8)), d = { meta: j.meta || {} };
   for (const k of ['level', 'reseller', 'saldoHarian', 'trxHarian', 'trxLevel', 'mutasiHarian', 'depositHarian']) d[k] = oxObj(j[k]);
-  d.hasMit = !!(j.mutasiMitra && j.trxMitra); d.mutasiMitra = oxObj(j.mutasiMitra); d.trxMitra = oxObj(j.trxMitra); d.mitraAktif = j.mitraAktif ? j.mitraAktif.rows : null; d.trxJalur = j.trxJalur ? oxObj(j.trxJalur) : null; d.mitraJalur = j.mitraJalur ? j.mitraJalur.rows : null;
+  d.trxKet = j.trxKet ? oxObj(j.trxKet) : null; d.hasMit = !!(j.mutasiMitra && j.trxMitra); d.mutasiMitra = oxObj(j.mutasiMitra); d.trxMitra = oxObj(j.trxMitra); d.mitraAktif = j.mitraAktif ? j.mitraAktif.rows : null; d.trxJalur = j.trxJalur ? oxObj(j.trxJalur) : null; d.mitraJalur = j.mitraJalur ? j.mitraJalur.rows : null;
   d.trxHarian.sort((a, b) => a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : 0);
   return d;
 }
@@ -5138,10 +5192,11 @@ function oxCheck(OXS, OXD) {
   // DATA TRX (akad)
   const codes = new Set((D.trx || []).map(r => oxn(r[3])).filter(Boolean)), tk = new Map();
   for (const r of D.trx || []) { const k = oxn(r[0]) + '|' + oxn(r[3]) + '|' + Math.round(N(r[4])); let a = tk.get(k); if (!a) tk.set(k, a = []); a.push({ r, u: false }); }
-  let tOx = 0, tOk = 0, tHj = 0; const fixTrx = [];
-  for (const t of OXD.trxMitra) { const pc = oxn(t.p); if (!codes.has(pc)) continue; tOx++; const c = (tk.get(oxn(t.k) + '|' + pc + '|' + Math.round(N(t.hb))) || []).find(x => !x.u);
-    if (c) { c.u = true; tOk++; if (Math.abs(N(c.r[5]) - N(t.hj)) > 1) { tHj++; add('Transaksi: H.JUAL beda', t.k, nm.get(oxn(t.k)), N(c.r[5]), N(t.hj), N(t.hj) - N(c.r[5]), `${t.p} · ${t.tgl}`); } continue; }
-    { const s2 = oxSer(t.tgl); if (s2 != null && rs.has(oxn(t.k))) fixTrx.push([t.k, s2, null, t.p, N(t.hb), N(t.hj)]); }
+  let tOx = 0, tOk = 0, tHj = 0; const fixTrx = [], dpFix = [], ketMap = new Map();
+  for (const t of OXD.trxKet || []) { const v = oxKetDp(t.ket, N(t.hj)); if (v) ketMap.set(oxn(t.k) + '|' + oxn(t.p) + '|' + t.tgl, v); }   // DP asli = Keterangan transaksi di OtomaX
+  for (const t of OXD.trxMitra) { const pc = oxn(t.p); if (!codes.has(pc)) continue; tOx++; const c = (tk.get(oxn(t.k) + '|' + pc + '|' + Math.round(N(t.hb))) || []).find(x => !x.u), dpv = ketMap.get(oxn(t.k) + '|' + pc + '|' + t.tgl) || null;
+    if (c) { c.u = true; tOk++; if (dpv && Math.abs(N(c.r[7]) - dpv) > 0.5) dpFix.push([c.r, dpv]); if (Math.abs(N(c.r[5]) - N(t.hj)) > 1) { tHj++; add('Transaksi: H.JUAL beda', t.k, nm.get(oxn(t.k)), N(c.r[5]), N(t.hj), N(t.hj) - N(c.r[5]), `${t.p} · ${t.tgl}`); } continue; }
+    { const s2 = oxSer(t.tgl); if (s2 != null && rs.has(oxn(t.k))) fixTrx.push([t.k, s2, null, t.p, N(t.hb), N(t.hj), dpv]); }
     add('Transaksi akad ADA di OtomaX, TIDAK ada di DATA TRX', t.k, nm.get(oxn(t.k)) || (rs.get(oxn(t.k)) || {}).n, '', N(t.hb), '', `${t.tgl} · ${t.p} · H.JUAL ${nf0.format(N(t.hj))}`); }
   let tDash = 0; for (const a of tk.values()) for (const c of a) if (!c.u) { tDash++; add('Transaksi ada di DATA TRX, tidak ada di OtomaX', c.r[0], nm.get(oxn(c.r[0])), N(c.r[4]), '', '', `${c.r[3]} · H.JUAL ${nf0.format(N(c.r[5]))}`); }
   const sum = [
@@ -5151,7 +5206,7 @@ function oxCheck(OXS, OXD) {
     ['DATA TRX: transaksi akad', (D.trx || []).length, tOx, tOk, tDash + (tOx - tOk) + tHj],
     ['DASHBOARD (AR): saldo = saldo OtomaX', arN, arN, arOk, arAfter + arBad],
     ['DATA MUTASI: uang masuk', mIn - mNew - mGap + mDash, mIn, mOk, mGap + mNew + mDash]];
-  const res = { sum, issues, fixTrx, rs, fixMut, dbFix, lab, arBad, arAfter, mNew, mGap, outside: outside.size, lo, d1 };
+  const res = { sum, issues, fixTrx, dpFix, ketN: ketMap.size, rs, fixMut, dbFix, lab, arBad, arAfter, mNew, mGap, outside: outside.size, lo, d1 };
   OX.chk[OXS] = { sig, res }; return res;
 }
 
@@ -5164,9 +5219,10 @@ const oxDpGuess = (nama, hj) => {
 };
 /* syarat masuk Data AR untuk akun yang belum tercatat di laporan Excel: level MS dan saldo minus lebih dari Rp 10.000 */
 const AR_MIN = 10000, arMs = lv => /^MS\b/i.test(String(lv || '').trim()), arQual = (lv, sd) => arMs(lv) && sd < -AR_MIN;
+const oxKetDp = (ket, hj) => { const s = String(ket == null ? '' : ket).replace(/[.,\s]/g, ''); if (!/^\d+$/.test(s)) return 0; const v = +s; return v > 0 && (!hj || v <= hj + 1) ? v : 0; };
 function oxApply(src, d) {
   const c = oxCheck(src, d); if (!c) return null;
-  const f = c.dbFix, D = S.data[src], lb = l => c.lab.get(lvN(l).toUpperCase()) || lvN(l), rs = c.rs, st = { mut: 0, lv: 0, up: 0, add: 0, trx: 0, ar: 0, arNew: 0 };
+  const f = c.dbFix, D = S.data[src], lb = l => c.lab.get(lvN(l).toUpperCase()) || lvN(l), rs = c.rs, st = { mut: 0, lv: 0, up: 0, add: 0, trx: 0, ar: 0, arNew: 0, dp: 0 };
   for (const [i, code] of f.lv) { D.db.level[i] = lb(code); st.lv++; }
   for (const [i, up] of f.up) { D.db.upline[i] = up; st.up++; }
   for (const r of f.add) { D.db.id.push(r.k); D.db.name.push(r.n); D.db.level.push(lb(r.lv)); D.db.upline.push(r.up || ''); st.add++; }
@@ -5174,11 +5230,13 @@ function oxApply(src, d) {
     D.mut = (D.mut || []).concat(c.fixMut).sort((x, y) => x[1] - y[1]); st.mut = c.fixMut.length;
     D.meta = D.meta || {}; D.meta.mut = Object.assign({}, D.meta.mut || {}, { at: new Date().toISOString(), n: D.mut.length, d0: Math.floor(D.mut[0][1]), d1: Math.floor(D.mut[D.mut.length - 1][1]) });
   }
+  for (const [row, dpv] of c.dpFix || []) { row[7] = dpv; st.dp++; }
+  if (st.dp) { D.meta = D.meta || {}; D.meta.trx = Object.assign({}, D.meta.trx || {}, { at: new Date().toISOString(), n: D.trx.length }); }
   if (c.fixTrx.length) {
     const inByDay = new Map(); for (const m of D.mut || []) { if (N(m[2]) > 0) { const k = oxn(m[0]) + '|' + Math.floor(m[1]); inByDay.set(k, (inByDay.get(k) || 0) + N(m[2])); } }
     for (const r of c.fixTrx) {
       const rr = rs.get(oxn(r[0])), hb = r[4], hj = r[5];
-      let dp = oxDpGuess(rr && rr.n, hj); if (dp == null) dp = Math.round((inByDay.get(oxn(r[0]) + '|' + Math.floor(r[1])) || 0) / 1000) * 1000;
+      let dp = r[6] || oxDpGuess(rr && rr.n, hj); if (dp == null) dp = Math.round((inByDay.get(oxn(r[0]) + '|' + Math.floor(r[1])) || 0) / 1000) * 1000;
       D.trx.push([r[0], r[1], null, r[3], hb, hj, Math.floor((hj - hb) / 100) * 100, dp]); st.trx++;
     }
     D.meta = D.meta || {}; D.meta.trx = Object.assign({}, D.meta.trx || {}, { at: new Date().toISOString(), n: D.trx.length });
@@ -5207,9 +5265,9 @@ async function oxAutoSync(force, manual) {
       const sig = String(d.meta.dibuat); if (!force && OXDONE[k] === sig) continue;
       const st = oxApply(src, d); OXDONE[k] = sig; if (st) tot.push([src, st]);
     }
-    const ch = tot.filter(([, s]) => s.mut + s.lv + s.up + s.add + s.trx + s.ar + s.arNew > 0);
+    const ch = tot.filter(([, s]) => s.mut + s.lv + s.up + s.add + s.trx + s.ar + s.arNew + s.dp > 0);
     OX.autoBusy = false;
-    if (ch.length) { recompute(); TREND.sig = null; persist(); render(); toast('Otomatis disamakan dengan OtomaX — ' + ch.map(([s, x]) => `${s}: ${x.add} ID baru, ${x.lv + x.up} level/upline, ${x.trx} akad, ${x.mut} mutasi, ${x.ar + x.arNew} saldo AR`).join(' · '), 9000); }
+    if (ch.length) { recompute(); TREND.sig = null; persist(); render(); toast('Otomatis disamakan dengan OtomaX — ' + ch.map(([s, x]) => `${s}: ${x.add} ID baru, ${x.lv + x.up} level/upline, ${x.trx} akad, ${x.dp} DP, ${x.mut} mutasi, ${x.ar + x.arNew} saldo AR`).join(' · '), 9000); }
     if (!ch.length && manual) toast(tot.length ? 'Dashboard sudah sama dengan OtomaX (data ' + tot.map(([s]) => s).join(' + ') + ').' : 'Data OtomaX untuk penyamaan belum ada di cloud.', 6000);
     OX.autoRes = tot; OX.autoAt = Date.now();
   } catch (e) { console.error(e); if (manual) toast('Gagal menyamakan: ' + (e.message || e), 7000); }
