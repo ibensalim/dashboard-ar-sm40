@@ -612,6 +612,62 @@ table.pbm{width:100%;border-collapse:collapse;font-size:13px}table.pbm th{font-s
 .side .brand{flex-direction:row;align-items:center;gap:12px}
 :root:not([data-theme=dark]) .side .mgiw{background:none;padding:0}
 .side .brand .mgisym{width:46px;height:auto;flex:none;display:block}
+.logincard h1{text-align:center;margin-top:6px}.logincard .lnote,.logincard .lerr{text-align:center}
+.logincard form .btn,.logincard form button{display:block;margin-left:auto;margin-right:auto;text-align:center;justify-content:center}
+
+/* === Halaman login: animasi latar, logo berdenyut, dua logo unit === */
+.loginwrap{overflow:hidden;background:radial-gradient(120% 120% at 50% 0%,#F7FBFF 0%,var(--bg) 60%)}
+.lgsky{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+.lgsky i{position:absolute;border-radius:50%;filter:blur(64px);opacity:.5;display:block}
+.lgsky i:nth-child(1){width:46vmax;height:46vmax;left:-14vmax;top:-16vmax;background:radial-gradient(circle,#3FB8EA,transparent 66%);animation:lgA 19s ease-in-out infinite alternate}
+.lgsky i:nth-child(2){width:38vmax;height:38vmax;right:-12vmax;bottom:-14vmax;background:radial-gradient(circle,#E5352B,transparent 66%);animation:lgB 23s ease-in-out infinite alternate}
+.lgsky i:nth-child(3){width:30vmax;height:30vmax;right:14vmax;top:-12vmax;background:radial-gradient(circle,#F9B233,transparent 68%);animation:lgC 27s ease-in-out infinite alternate;opacity:.38}
+@keyframes lgA{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(13vmax,9vmax,0) scale(1.18)}}
+@keyframes lgB{from{transform:translate3d(0,0,0) scale(1.12)}to{transform:translate3d(-11vmax,-9vmax,0) scale(.9)}}
+@keyframes lgC{from{transform:translate3d(0,0,0) scale(.9)}to{transform:translate3d(-8vmax,10vmax,0) scale(1.15)}}
+.logincard{position:relative;z-index:1;animation:lgCard .7s cubic-bezier(.2,.8,.3,1) both}
+@keyframes lgCard{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+.lganim{position:relative;height:170px;display:grid;place-items:center;overflow:hidden;border-radius:14px}
+.lganim .mgi{width:178px;height:auto;position:relative;z-index:2;animation:lgFloat 4.8s ease-in-out infinite}
+@keyframes lgFloat{0%,100%{transform:translateY(-5px)}50%{transform:translateY(5px)}}
+.lgring{position:absolute;width:108px;height:108px;border-radius:50%;border:2px solid #3FB8EA;opacity:0;animation:lgPulse 3.6s cubic-bezier(.2,.6,.3,1) infinite}
+.lgring:nth-child(2){animation-delay:1.2s}.lgring:nth-child(3){animation-delay:2.4s;border-color:#E5352B}
+@keyframes lgPulse{0%{transform:scale(.45);opacity:.35}70%{opacity:.08}100%{transform:scale(2.3);opacity:0}}
+.lgshine{position:absolute;inset:0;z-index:3;pointer-events:none;background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.75) 50%,transparent 58%);transform:translateX(-120%);animation:lgShine 4.5s ease-in-out infinite}
+@keyframes lgShine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+.lglogos{display:flex;align-items:center;justify-content:center;gap:14px;margin:2px 0 8px}
+.lglogos img{height:34px;width:auto;animation:lgIn .8s ease both}
+.lglogos img:last-child{height:30px;animation-delay:.16s}
+.lgdot{width:4px;height:4px;border-radius:50%;background:var(--ink2);opacity:.45;animation:lgIn .8s ease .08s both}
+@keyframes lgIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.logincard h1{text-align:center;letter-spacing:.02em}
+@media (prefers-reduced-motion:reduce){.lgsky i,.lganim .mgi,.lgring,.lgshine,.lglogos img,.lgdot,.logincard{animation:none}.lgshine{display:none}}
+/* unduh per tabel */
+.dlb{display:inline-flex;align-items:center;gap:6px}.dlb .muted{font-size:12px}
+
+/* === Login gelap dengan kolom berbentuk pil (user & password) === */
+.loginwrap{background:radial-gradient(130% 110% at 50% -10%,#16304A 0%,#0C1726 45%,#070D16 100%)}
+.lgsky i{opacity:.42}
+.logincard{background:rgba(18,28,42,.72);border:1px solid rgba(255,255,255,.1);box-shadow:0 24px 70px rgba(0,0,0,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);color:#EAF0F7}
+.logincard h1{color:#fff}
+.logincard .lnote{color:#93A2B5}
+.logincard .lerr{color:#FF8A80}
+.lganim{background:rgba(255,255,255,.04)}
+.lgf{position:relative;display:block;margin:0 0 12px}
+.lgf input{width:100%;box-sizing:border-box;height:54px;border-radius:999px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.08);color:#fff;font:inherit;font-size:15px;padding:0 22px 0 66px;outline:none;transition:border-color .18s,background .18s}
+.lgf.r input{padding:0 66px 0 26px}
+.lgf input::placeholder{color:#93A2B5}
+.lgf input:focus{border-color:#3FB8EA;background:rgba(255,255,255,.13)}
+.lgi{position:absolute;top:4px;left:4px;width:46px;height:46px;border-radius:50%;background:#fff;color:#0C1726;display:grid;place-items:center;pointer-events:none;box-shadow:0 2px 10px rgba(0,0,0,.25)}
+.lgf.r .lgi{left:auto;right:4px}
+.lgbtn{display:block;width:100%;height:52px;margin-top:16px;border:0;border-radius:999px;background:#fff;color:#0C1726;font:inherit;font-size:15px;font-weight:800;letter-spacing:.08em;cursor:pointer;transition:transform .12s,box-shadow .18s,background .18s}
+.lgbtn:hover{background:#F3F7FB;box-shadow:0 10px 26px rgba(0,0,0,.35)}
+.lgbtn:active{transform:translateY(1px)}
+.lgbtn:disabled{opacity:.6;cursor:default}
+.logincard input:-webkit-autofill{-webkit-text-fill-color:#fff;-webkit-box-shadow:0 0 0 60px #1A2738 inset;caret-color:#fff}
+.logincard .lerr{min-height:14px;font-size:12.5px}
+.logincard .lgbtn{margin-top:6px}
+.logincard form{gap:0}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -1928,7 +1984,7 @@ function table(id, cols, rows, opt) {
       <button class="btn sm" type="button" data-pg="${id}:0" ${pg === 0 ? 'disabled' : ''}>« Awal</button><button class="btn sm" type="button" data-pg="${id}:${pg - 1}" ${pg === 0 ? 'disabled' : ''}>‹</button>
       <span style="align-self:center;padding:0 6px">Hal ${pg + 1} / ${pages}</span>
       <button class="btn sm" type="button" data-pg="${id}:${pg + 1}" ${pg >= pages - 1 ? 'disabled' : ''}>›</button><button class="btn sm" type="button" data-pg="${id}:${pages - 1}" ${pg >= pages - 1 ? 'disabled' : ''}>Akhir »</button></span></div>`;
-  return `<div class="fsbox${fsCls(fk2)}">${bar.replace('<div class="tbar">', '<div class="tbar">' + '<span class="tbr">' + fsBtn(fk2) + '</span>')}<div class="tblwrap"><table><thead><tr>${th}</tr></thead><tbody>${body}${foot}</tbody></table>${sorted.length ? '' : '<div class="empty">Tidak ada data yang cocok dengan filter.</div>'}</div>${pager}</div>`;
+  return `<div class="fsbox${fsCls(fk2)}" data-tid="${id}">${bar.replace('<div class="tbar">', '<div class="tbar">' + '<span class="tbr">' + fsBtn(fk2) + '</span>')}<div class="tblwrap"><table><thead><tr>${th}</tr></thead><tbody>${body}${foot}</tbody></table>${sorted.length ? '' : '<div class="empty">Tidak ada data yang cocok dengan filter.</div>'}</div>${pager}</div>`;
 }
 const FS_IC = { on: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg>', off: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg>' };
 const fsCls = key => UI.fs === key ? ' full' : '';
@@ -2455,6 +2511,94 @@ function pbExport(rows) {
   X.writeXlsx([{ name: 'PEMBAYARAN MITRA', header, rows: rows.map(x => [x.id, x.nama, x.sales, x.cl, x.lv, x.akun, x.kj === '-' ? 'BELUM DIJADWAL' : x.kj, x.saldo, x.lmt, x.tag, x.bayar, x.sel, x.st, x.last]), fmt: header.map((h, i) => i >= 7 && i <= 11 ? 'n' : ''), widths: header.map((h, i) => i === 1 || i === 2 ? 34 : 16) }]).then(b => download(b, `${stamp()}_PEMBAYARAN_MITRA_HARIAN.xlsx`));
 }
 
+/* ===== Unduh tabel apa adanya: Excel / PDF / JPG ===== */
+const dlBtns = (tid, title) => `<span class="dlb"><span class="muted">Unduh:</span><button class="btn sm" type="button" data-act="dl" data-v="xlsx" data-tid="${tid}" data-t="${esc(title)}">Excel</button><button class="btn sm" type="button" data-act="dl" data-v="pdf" data-tid="${tid}" data-t="${esc(title)}">PDF</button><button class="btn sm" type="button" data-act="dl" data-v="jpg" data-tid="${tid}" data-t="${esc(title)}">JPG</button></span>`;
+function dlLines(tid) {   // baca tabel yang sedang tampil (termasuk tabel mitra yang terbuka) menjadi baris-baris teks
+  const box = document.querySelector(`[data-tid="${tid}"]`); if (!box) return null;
+  const top = box.querySelector('table'); if (!top) return null;
+  const lines = [];
+  const emit = (tbl, tr, ind, kind) => lines.push({ tbl, ind, kind, cells: [...tr.children].map(td => ({ t: String(td.innerText || '').replace(/\s+/g, ' ').trim(), n: td.classList.contains('n'), cs: td.colSpan || 1 })) });
+  const walk = (tbl, ind) => {
+    const th = tbl.querySelector(':scope > thead'); if (th) [...th.rows].forEach(tr => emit(tbl, tr, ind, 'head'));
+    const tb = tbl.querySelector(':scope > tbody') || tbl;
+    [...tb.rows].forEach(tr => { const nest = tr.querySelector('table'); if (nest) { walk(nest, ind + 1); return; } emit(tbl, tr, ind, tr.classList.contains('tot') ? 'tot' : 'row'); });
+  };
+  walk(top, 0);
+  return lines.length ? lines : null;
+}
+function dlCanvas(lines, title, sub) {
+  const S = 2, fs = 13 * S, pad = 9 * S, rh = 25 * S, ind0 = 16 * S, hH = (sub ? 62 : 44) * S;
+  const cv = document.createElement('canvas'), x = cv.getContext('2d');
+  const F = b => `${b ? 700 : 400} ${fs}px system-ui,"Segoe UI",Arial,sans-serif`;
+  const T = new Map();   // lebar kolom dihitung per tabel, bukan per potongan, supaya semua baris tabel yang sama sejajar
+  for (const L of lines) { let t = T.get(L.tbl); if (!t) T.set(L.tbl, t = { w: [], ind: L.ind }); L.t = t; }
+  for (const L of lines) { x.font = F(L.kind !== 'row'); let i = 0; for (const c of L.cells) { if (c.cs === 1) { const m = Math.min(x.measureText(c.t).width + pad * 2, 300 * S); if (!(L.t.w[i] >= m)) L.t.w[i] = m; } i += c.cs; } }
+  for (const L of lines) { let i = 0; for (const c of L.cells) { if (c.cs > 1) { let have = 0; for (let k = i; k < i + c.cs; k++) have += L.t.w[k] || 0; const m = Math.min(x.measureText(c.t).width + pad * 2, 600 * S); if (have < m) L.t.w[i + c.cs - 1] = (L.t.w[i + c.cs - 1] || 0) + (m - have); } i += c.cs; } }
+  for (const t of T.values()) t.tot = t.w.reduce((a, v) => a + (v || 0), 0);
+  cv.width = Math.ceil(Math.max(420 * S, ...[...T.values()].map(t => t.ind * ind0 + t.tot)) + pad * 2);
+  cv.height = Math.ceil(hH + lines.length * rh + pad * 3);
+  x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height);
+  x.textBaseline = 'middle';
+  x.fillStyle = '#1B1A19'; x.font = `700 ${17 * S}px system-ui,"Segoe UI",Arial,sans-serif`; x.textAlign = 'left'; x.fillText(title, pad, 20 * S);
+  if (sub) { x.fillStyle = '#6B645D'; x.font = `400 ${11.5 * S}px system-ui,"Segoe UI",Arial,sans-serif`; x.fillText(sub, pad, 42 * S); }
+  let y = hH + pad;
+  for (const L of lines) {
+    const x0 = pad + L.t.ind * ind0, w0 = L.t.tot;
+    if (L.kind === 'head') { x.fillStyle = '#EFEAE3'; x.fillRect(x0, y, w0, rh); }
+    else if (L.kind === 'tot') { x.fillStyle = '#F7F4EF'; x.fillRect(x0, y, w0, rh); }
+    x.strokeStyle = '#E4DED6'; x.lineWidth = 1; x.beginPath(); x.moveTo(x0, y + rh - .5); x.lineTo(x0 + w0, y + rh - .5); x.stroke();
+    x.font = F(L.kind !== 'row');
+    let cx = x0, i = 0;
+    for (const c of L.cells) {
+      let w = 0; for (let k = i; k < i + c.cs; k++) w += L.t.w[k] || 0;
+      x.fillStyle = L.kind === 'head' ? '#4A433C' : /^-\s?[\d.]/.test(c.t) ? '#C62828' : '#1B1A19';
+      x.save(); x.beginPath(); x.rect(cx, y, w, rh); x.clip();
+      if (c.n) { x.textAlign = 'right'; x.fillText(c.t, cx + w - pad, y + rh / 2); } else { x.textAlign = 'left'; x.fillText(c.t, cx + pad, y + rh / 2); }
+      x.restore(); cx += w; i += c.cs;
+    }
+    y += rh;
+  }
+  return cv;
+}
+function dlPdf(jpg, w, h) {
+  const W = Math.round(w / 2), H = Math.round(h / 2), enc = new TextEncoder(), parts = [], offs = []; let len = 0;
+  const put = u => { parts.push(u); len += u.length; }, s = t => put(enc.encode(t));
+  s('%PDF-1.4\n');
+  const obj = (n, body, st) => { offs[n] = len; s(`${n} 0 obj\n${body}\n`); if (st) { s('stream\n'); put(st); s('\nendstream\n'); } s('endobj\n'); };
+  obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+  obj(2, '<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4, `<< /Type /XObject /Subtype /Image /Width ${w} /Height ${h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>`, jpg);
+  const cs = enc.encode(`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`);
+  obj(5, `<< /Length ${cs.length} >>`, cs);
+  const xr = len;
+  s(`xref\n0 6\n0000000000 65535 f \n` + [1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join(''));
+  s(`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xr}\n%%EOF`);
+  const out = new Uint8Array(len); let p = 0; for (const u of parts) { out.set(u, p); p += u.length; }
+  return out;
+}
+function dlDo(kind, tid, title) {
+  const lines = dlLines(tid); if (!lines) { toast('Tabel belum tampil, coba lagi setelah data termuat.'); return; }
+  const sub = `${title} · ${new Date().toLocaleString('id-ID', { dateStyle: 'long', timeStyle: 'short' })}`;
+  const nm = `${stamp()}_${title.replace(/[^A-Za-z0-9]+/g, '_').toUpperCase()}`;
+  if (kind === 'xlsx') {
+    const dnum = t => { const v = String(t).replace(/\./g, '').replace(',', '.'); return /^-?\d+(\.\d+)?$/.test(v) ? +v : null; };
+    const h0 = lines.find(L => L.kind === 'head');
+    const exp = L => { const a = []; for (const c of L.cells) { const v = L.kind === 'head' ? c.t : (dnum(c.t) === null ? c.t : dnum(c.t)); if (c.cs > 1 && c.n) { for (let k = 1; k < c.cs; k++) a.push(''); a.push(v); } else { a.push(v); for (let k = 1; k < c.cs; k++) a.push(''); } } if (L.ind && typeof a[0] === 'string') a[0] = '    '.repeat(L.ind) + a[0]; return a; };
+    const hd = h0 ? exp(h0) : [];
+    const body = lines.filter(L => L !== h0).map(exp);
+    const nc = Math.max(hd.length, ...body.map(r => r.length));
+    X.writeXlsx([{ name: title.slice(0, 28) || 'DATA', header: hd, rows: body.map(r => { const o = r.slice(); while (o.length < nc) o.push(''); return o; }), fmt: Array.from({ length: nc }, (_, i) => i ? 'n' : ''), widths: Array.from({ length: nc }, (_, i) => i < 2 ? 32 : 16) }]).then(b => download(b, nm + '.xlsx'));
+    return;
+  }
+  const cv = dlCanvas(lines, title, sub);
+  cv.toBlob(b => {
+    if (!b) { toast('Gagal membuat gambar tabel.'); return; }
+    if (kind === 'jpg') { download(b, nm + '.jpg'); return; }
+    b.arrayBuffer().then(ab => download(new Blob([dlPdf(new Uint8Array(ab), cv.width, cv.height)], { type: 'application/pdf' }), nm + '.pdf'));
+  }, 'image/jpeg', .92);
+}
+
 function pbClTable(M) {
   const f0 = nf0.format, g = new Map(PCL_CL.map(([k, n]) => [n, { n, k, sl: new Set(), total: 0, lim: 0, lmt: 0, due: 0, ok: 0, no: 0, pas: 0, kur: 0, leb: 0, tag: 0, by: 0 }]));
   for (const x of M.all) {
@@ -2463,7 +2607,7 @@ function pbClTable(M) {
   }
   const L = [...g.values()], T = k => f0(L.reduce((t, c) => t + (k === 'sl' ? c.sl.size : c[k]), 0));
   const row = c => `<tr class="grp${PB.cl === c.n ? ' open' : ''}" data-act="pb-cl" data-v="${esc(c.n)}" style="cursor:pointer"><td>${esc(c.k)} ${esc(c.n)}</td><td class="n">${f0(c.sl.size)}</td><td class="n">${f0(c.total)}</td><td class="n">${f0(c.lim)}</td><td class="n">${f0(c.lmt)}</td><td class="n">${f0(c.due)}</td><td class="n selpos">${f0(c.ok)}</td><td class="n${c.no > 0 ? ' selneg' : ''}">${f0(c.no)}</td><td class="n">${f0(c.pas)}</td><td class="n">${f0(c.kur)}</td><td class="n">${f0(c.leb)}</td><td class="n">${f0(c.tag)}</td><td class="n">${f0(c.by)}</td></tr>`;
-  return `<div class="tblwrap"><table><thead><tr><th>CLUSTER</th><th class="n">SALES</th><th class="n">TOTAL MITRA</th><th class="n">BERLIMIT</th><th class="n">TOTAL LIMIT</th><th class="n">TERJADWAL</th><th class="n">SUDAH BAYAR</th><th class="n">BELUM BAYAR</th><th class="n">PAS</th><th class="n">KURANG</th><th class="n">LEBIH</th><th class="n">TAGIHAN</th><th class="n">TERBAYAR</th></tr></thead><tbody>${L.map(row).join('')}<tr class="tot"><td>Total</td><td class="n">${T('sl')}</td><td class="n">${T('total')}</td><td class="n">${T('lim')}</td><td class="n">${T('lmt')}</td><td class="n">${T('due')}</td><td class="n">${T('ok')}</td><td class="n">${T('no')}</td><td class="n">${T('pas')}</td><td class="n">${T('kur')}</td><td class="n">${T('leb')}</td><td class="n">${T('tag')}</td><td class="n">${T('by')}</td></tr></tbody></table></div>`;
+  return `<div class="tblwrap" data-tid="pbcl"><table><thead><tr><th>CLUSTER</th><th class="n">SALES</th><th class="n">TOTAL MITRA</th><th class="n">BERLIMIT</th><th class="n">TOTAL LIMIT</th><th class="n">TERJADWAL</th><th class="n">SUDAH BAYAR</th><th class="n">BELUM BAYAR</th><th class="n">PAS</th><th class="n">KURANG</th><th class="n">LEBIH</th><th class="n">TAGIHAN</th><th class="n">TERBAYAR</th></tr></thead><tbody>${L.map(row).join('')}<tr class="tot"><td>Total</td><td class="n">${T('sl')}</td><td class="n">${T('total')}</td><td class="n">${T('lim')}</td><td class="n">${T('lmt')}</td><td class="n">${T('due')}</td><td class="n">${T('ok')}</td><td class="n">${T('no')}</td><td class="n">${T('pas')}</td><td class="n">${T('kur')}</td><td class="n">${T('leb')}</td><td class="n">${T('tag')}</td><td class="n">${T('by')}</td></tr></tbody></table></div>`;
 }
 function pbSumTable(sumRows, rows) {
   const f0 = nf0.format, by = new Map(); for (const x of rows) { if (!by.has(x.sales)) by.set(x.sales, []); by.get(x.sales).push(x); }
@@ -2478,7 +2622,7 @@ function pbSumTable(sumRows, rows) {
   }
   const T = k => f0(sumRows.reduce((t, s) => t + s[k], 0));
   out.push(`<tr class="tot"><td>Total ${f0(sumRows.length)} sales</td><td class="n">${T('total')}</td><td class="n">${T('lim')}</td><td class="n">${T('lmt')}</td><td class="n">${T('due')}</td><td class="n">${T('ok')}</td><td class="n">${T('no')}</td><td class="n">${T('pas')}</td><td class="n">${T('kur')}</td><td class="n">${T('leb')}</td><td class="n">${T('tag')}</td><td class="n">${T('by')}</td></tr>`);
-  return `<div class="hrctl" style="margin-bottom:8px"><button class="btn sm" type="button" data-act="pb-open-all">Buka semua</button><button class="btn sm" type="button" data-act="pb-close-all">Tutup semua</button><span class="muted">Klik nama sales untuk melihat mitranya.</span></div><div class="tblwrap"><table><thead><tr><th data-act="pb-sort" data-v="sales" style="cursor:pointer">SALES${PB.sort.c === 'sales' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="total" style="cursor:pointer">TOTAL MITRA${PB.sort.c === 'total' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="lim" style="cursor:pointer">BERLIMIT${PB.sort.c === 'lim' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="lmt" style="cursor:pointer">TOTAL LIMIT${PB.sort.c === 'lmt' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="due" style="cursor:pointer">TERJADWAL${PB.sort.c === 'due' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="ok" style="cursor:pointer">SUDAH BAYAR${PB.sort.c === 'ok' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="no" style="cursor:pointer">BELUM BAYAR${PB.sort.c === 'no' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="pas" style="cursor:pointer">PAS${PB.sort.c === 'pas' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="kur" style="cursor:pointer">KURANG${PB.sort.c === 'kur' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="leb" style="cursor:pointer">LEBIH${PB.sort.c === 'leb' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="tag" style="cursor:pointer">TAGIHAN${PB.sort.c === 'tag' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="by" style="cursor:pointer">TERBAYAR${PB.sort.c === 'by' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th></tr></thead><tbody>${out.join('')}</tbody></table></div>`;
+  return `<div class="hrctl" style="margin-bottom:8px"><button class="btn sm" type="button" data-act="pb-open-all">Buka semua</button><button class="btn sm" type="button" data-act="pb-close-all">Tutup semua</button><span class="muted">Klik nama sales untuk melihat mitranya.</span></div><div class="tblwrap" data-tid="pbsum"><table><thead><tr><th data-act="pb-sort" data-v="sales" style="cursor:pointer">SALES${PB.sort.c === 'sales' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="total" style="cursor:pointer">TOTAL MITRA${PB.sort.c === 'total' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="lim" style="cursor:pointer">BERLIMIT${PB.sort.c === 'lim' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="lmt" style="cursor:pointer">TOTAL LIMIT${PB.sort.c === 'lmt' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="due" style="cursor:pointer">TERJADWAL${PB.sort.c === 'due' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="ok" style="cursor:pointer">SUDAH BAYAR${PB.sort.c === 'ok' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="no" style="cursor:pointer">BELUM BAYAR${PB.sort.c === 'no' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="pas" style="cursor:pointer">PAS${PB.sort.c === 'pas' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="kur" style="cursor:pointer">KURANG${PB.sort.c === 'kur' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="leb" style="cursor:pointer">LEBIH${PB.sort.c === 'leb' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="tag" style="cursor:pointer">TAGIHAN${PB.sort.c === 'tag' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="by" style="cursor:pointer">TERBAYAR${PB.sort.c === 'by' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th></tr></thead><tbody>${out.join('')}</tbody></table></div>`;
 }
 VIEWS.bayar = () => {
   if (!CLD) return '<div class="card empty">Menu ini memakai data OtomaX dan hanya tersedia di versi online (setelah login).</div>';
@@ -2511,9 +2655,9 @@ VIEWS.bayar = () => {
   const dfoot = fr => dc.map((c, i) => i === 0 ? `Total ${f0(fr.length)} mitra` : c.l === 'SALDO MINUS DI OTOMAX' ? f0(fr.reduce((t, x) => t + x.saldo, 0)) : c.l === 'LIMIT' ? f0(fr.reduce((t, x) => t + (x.lmt || 0), 0)) : c.l === 'TAGIHAN' ? f0(fr.reduce((t, x) => t + x.tag, 0)) : c.l === 'JUMLAH BAYAR' ? f0(fr.reduce((t, x) => t + x.bayar, 0)) : c.l === 'SELISIH' ? f0(fr.reduce((t, x) => t + x.sel, 0)) : '');
   return `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>PEMBAYARAN MITRA HARIAN</h2><p class="cap">Data OtomaX per ${esc(made)} · pembayaran = uang masuk (mutasi) mitra pada ${esc(fLong(serOfIso(M.d)))} sampai jam ${esc(M.cut)} · pas = selisih dalam ±Rp ${f0(PB_TOL)} dari tagihan jadwal · memuat ulang otomatis tiap 5 menit.</p></div><span class="tbr"><button class="btn sm pri" type="button" data-act="pb-x">Ekspor Excel</button></span></div>
   ${ctl}${kp}</section>
-  <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan per cluster</h2><p class="cap">Urutan: jadwal → cluster → sales → mitra. Klik baris cluster untuk menyaring sales di bawahnya; klik lagi untuk kembali ke semua cluster.</p></div></div>${pbClTable(M)}</section>
-  <section class="card fsbox${fsCls('pbsum')}" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan per sales</h2></div>${fsBtn('pbsum')}</div>${pbSumTable(sumRows, PB.nd ? M.rowsAll : rows)}</section>
-  <section class="card"><div class="cardhead"><div><h2>Daftar mitra (${f0(list.length)})</h2></div></div><div class="hrctl" style="margin-bottom:8px">${stb}</div>${table('pbdet', dc, list, { foot: dfoot, title: 'Pembayaran mitra', pageSize: 100 })}</section>`;
+  <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan per cluster</h2><p class="cap">Urutan: jadwal → cluster → sales → mitra. Klik baris cluster untuk menyaring sales di bawahnya; klik lagi untuk kembali ke semua cluster.</p></div><span class="tbr">${dlBtns('pbcl', 'Ringkasan per cluster')}</span></div>${pbClTable(M)}</section>
+  <section class="card fsbox${fsCls('pbsum')}" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan per sales</h2></div><span class="tbr">${dlBtns('pbsum', 'Ringkasan per sales')}${fsBtn('pbsum')}</span></div>${pbSumTable(sumRows, PB.nd ? M.rowsAll : rows)}</section>
+  <section class="card"><div class="cardhead"><div><h2>Daftar mitra (${f0(list.length)})</h2></div><span class="tbr">${dlBtns('pbdet', 'Daftar mitra')}</span></div><div class="hrctl" style="margin-bottom:8px">${stb}</div>${table('pbdet', dc, list, { foot: dfoot, title: 'Pembayaran mitra', pageSize: 100 })}</section>`;
 };
 
 /* ===== PER CLUSTER (menu PULSA): sales per cluster — nama ada "SC", di bawah ID admin cluster, biasanya limit saldo >= Rp 10 juta ===== */
@@ -4820,6 +4964,7 @@ function bind() {
     const a = e.target.closest('[data-act]'); if (!a) return;
     const v = a.dataset.v;
     switch (a.dataset.act) {
+      case 'dl': dlDo(v, a.dataset.tid, a.dataset.t || 'Tabel'); break;
       case 'cmplay': UI.cmp.lay = v; savePrefs(); render(); break;
       case 'hrlive': hrLive(!UI.hr.live); break;
       case 'hrp': hrPreset(v); UI.page = {}; render(); break;
@@ -5124,10 +5269,16 @@ async function cloudPush() {
 }
 let CLOUD_FORCE_SNAPS = false, CERR = '';
 function cloudLogout() { CSES = null; try { localStorage.removeItem(SB_KEY); } catch (e) { /* abaikan */ } location.reload(); }
-const loginCard = (inner) => `<div class="loginwrap"><div class="logincard"><div class="mgiw"><img class="mgi mgi-l" src="${LOGO_MGI1}" alt="Madinah Group Indonesia"><img class="mgi mgi-d" src="${LOGO_MGI2}" alt=""></div><div class="org">Rumah Scale-Up Indonesia</div><h1>DASHBOARD SERVER</h1>${inner}</div></div>`;
+const loginCard = (inner) => `<div class="loginwrap"><div class="lgsky"><i></i><i></i><i></i></div><div class="logincard">
+  <div class="lganim"><span class="lgring"></span><span class="lgring"></span><span class="lgring"></span><img class="mgi" src="${LOGO_MGI2}" alt="Madinah Group Indonesia"><span class="lgshine"></span></div>
+  <div class="lglogos"><img src="${LOGO_RELOAD}" alt="Madinah Reload"><span class="lgdot"></span><img src="${LOGO_MSOL}" alt="M-SOLUTION"></div>
+  <h1>DASHBOARD SERVER</h1>${inner}</div></div>`;
 function cloudLogin(msg) {
   return new Promise(res => {
-    $('#app').innerHTML = loginCard(`<form id="lf" autocomplete="on" novalidate><label>Email<input id="lem" type="email" autocomplete="username"></label><label>Password<input id="lpw" type="password" autocomplete="current-password"></label><div class="lerr" id="lerr" role="alert">${esc(msg || '')}</div><button class="btn acc" id="lgo" type="button">Masuk</button></form><p class="lnote">Akun dibuat oleh admin. Hubungi admin bila belum punya akses.</p>`);
+    $('#app').innerHTML = loginCard(`<form id="lf" autocomplete="on" novalidate>
+      <label class="lgf"><span class="lgi"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="3.6"/><path d="M4.8 20c.9-3.6 3.8-5.4 7.2-5.4s6.3 1.8 7.2 5.4"/></svg></span><input id="lem" type="email" autocomplete="username" placeholder="Email" aria-label="Email"></label>
+      <label class="lgf r"><span class="lgi"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="9.5" rx="2.4"/><path d="M8.2 10.5V7.8a3.8 3.8 0 017.6 0v2.7"/></svg></span><input id="lpw" type="password" autocomplete="current-password" placeholder="Password" aria-label="Password"></label>
+      <div class="lerr" id="lerr" role="alert">${esc(msg || '')}</div><button class="lgbtn" id="lgo" type="button">MASUK</button></form><p class="lnote">Akun dibuat oleh admin. Hubungi admin bila belum punya akses.</p>`);
     const go = async () => {
       const b = $('#lgo'); if (!b || b.disabled) return;
       const em = $('#lem').value.trim(), pw = $('#lpw').value;
