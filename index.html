@@ -2484,7 +2484,7 @@ VIEWS.bayar = () => {
   const dfoot = fr => dc.map((c, i) => i === 0 ? `Total ${f0(fr.length)} mitra` : c.l === 'SALDO MINUS DI OTOMAX' ? f0(fr.reduce((t, x) => t + x.saldo, 0)) : c.l === 'TAGIHAN' ? f0(fr.reduce((t, x) => t + x.tag, 0)) : c.l === 'JUMLAH BAYAR' ? f0(fr.reduce((t, x) => t + x.bayar, 0)) : c.l === 'SELISIH' ? f0(fr.reduce((t, x) => t + x.sel, 0)) : '');
   return `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>PEMBAYARAN MITRA HARIAN</h2><p class="cap">Data OtomaX per ${esc(made)} · pembayaran = uang masuk (mutasi) mitra pada ${esc(fLong(serOfIso(M.d)))} sampai jam ${esc(M.cut)} · pas = selisih dalam ±Rp ${f0(PB_TOL)} dari tagihan jadwal · memuat ulang otomatis tiap 5 menit.</p></div><span class="tbr"><button class="btn sm pri" type="button" data-act="pb-x">Ekspor Excel</button></span></div>
   ${ctl}${kp}</section>
-  <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan per sales</h2></div></div>${pbSumTable(sumRows, PB.nd ? M.rowsAll : rows)}</section>
+  <section class="card fsbox${fsCls('pbsum')}" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan per sales</h2></div>${fsBtn('pbsum')}</div>${pbSumTable(sumRows, PB.nd ? M.rowsAll : rows)}</section>
   <section class="card"><div class="cardhead"><div><h2>Daftar mitra (${f0(list.length)})</h2></div></div><div class="hrctl" style="margin-bottom:8px">${stb}</div>${table('pbdet', dc, list, { foot: dfoot, title: 'Pembayaran mitra', pageSize: 100 })}</section>`;
 };
 
