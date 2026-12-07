@@ -4767,6 +4767,7 @@ function bind() {
       case 'hrm-reset': Object.assign(HRM, { q: '', cl: '', sales: '', from: null, to: null }); UI.page.hmitra = 0; render(); break;
       case 'hrm-x': if (HRM.last) hrmExport(HRM.last.list, HRM.last.cols); break;
       case 'rsl-load': rslLoad(); break;
+      case 'rsl-req': rslRequest(); break;
       case 'rsl-x': rslExport(); break;
       case 'araudit': arAuditRun(false); break;
       case 'arfix': arAuditRun(true); break;
@@ -4848,7 +4849,8 @@ function bind() {
     if (t.dataset.cmp) { UI.cmp[t.dataset.cmp] = t.value; savePrefs(); render(); return; }
     if (t.dataset.pb) { PB[t.dataset.pb] = t.value; UI.page.pbdet = 0; render(); return; }
     if (t.dataset.hrm) { const k = t.dataset.hrm; if (k === 'from' || k === 'to') HRM[k] = t.value ? serOfIso(t.value) : null; else HRM[k] = t.value; UI.page.hmitra = 0; render(); return; }
-    if (t.dataset.snap) { const k = t.dataset.snap; RSN[k] = t.value; if (k === 'd') { RSN.rows = null; RSN.err = ''; } render(); return; }
+    if (t.dataset.snap) { const k = t.dataset.snap; RSN[k] = t.value; if (k === 'd') { RSN.rows = null; RSN.err = ''; snapLoad(); return; } render(); return; }
+    if (t.dataset.rslf) { const k = t.dataset.rslf; RSL.f[k] = k === 'poin' ? t.checked : t.value; render(); return; }
     if (t.dataset.rsl) { RSL[t.dataset.rsl] = t.value; render(); return; }
     if (t.dataset.fin) { const k = t.dataset.fin, U = UI.fin; if (k === 'ym') U.ym = t.value; else { const v = serOfIso(t.value); if (v === null) return; if (k === 'from') { U.from = v; if (U.to === null || U.to < v) U.to = v; } else { U.to = v; if (U.from === null || U.from > v) U.from = v; } } render(); return; }
     if (t.dataset.cr) { const k = t.dataset.cr, U = UI.cr; if (k === 'step') U.step = t.value; else { const v = serOfIso(t.value); if (v === null) return; if (k === 'from') { U.from = v; if (U.to === null || U.to < v) U.to = v; } else { U.to = v; if (U.from === null || U.from > v) U.from = v; } } render(); return; }
@@ -5432,7 +5434,23 @@ async function arAuditRun(apply) {
 }
 
 // ===== DATA RESELLER PER TANGGAL (saldo 00:00 s/d akhir hari) - file otomax_rsl*.json.gz dari skrip sinkron -ResellerDari =====
-const RSL = { busy: false, err: '', rows: null, meta: {}, lv: '', q: '', src: 'all', tgl: '' };
+const RSL = { busy: false, err: '', rows: null, meta: {}, lv: '', q: '', src: 'all', tgl: '', f: { dari: '', sampai: '', poin: true, level: '' }, req: null, auto: false };
+async function rslRequest() {
+  const F = RSL.f; if (!F.dari || !F.sampai) { toast('Isi tanggal dari dan sampai.'); return; } if (F.dari > F.sampai) { toast('Tanggal dari harus sebelum sampai.'); return; }
+  if (RSL.req && RSL.req.on) return;
+  const srcs = ['mr1', 'mr2'].filter(k => S.data[k.toUpperCase()]), t = Date.now();
+  try { for (const x of srcs) await cUpload(oxFor(x, 'otomax_req', '.json'), new TextEncoder().encode(JSON.stringify({ t, rsl: { dari: F.dari, sampai: F.sampai, poin: !!F.poin, level: F.level || '' } }))); } catch (e) { toast(e.message || 'Gagal mengirim permintaan.'); return; }
+  RSL.req = { on: true, t, t0: Date.now(), done: new Set(), srcs }; RSL.err = ''; RSL.rows = null; render();
+  toast('Permintaan terkirim ke server MR1 dan MR2. Biasanya selesai dalam beberapa menit; halaman memuat sendiri hasilnya.', 7000);
+  const tick = async () => {
+    const q = RSL.req; if (!q || !q.on || q.t !== t) return;
+    try { for (const x of q.srcs) { if (q.done.has(x)) continue; const u8 = await cDownload(oxFor(x, 'otomax_rslstat', '.json')); if (!u8) continue; const j = JSON.parse(new TextDecoder().decode(u8)); if (String(j.req) === String(t)) q.done.add(x); } } catch (e) { /* coba lagi */ }
+    if (q.done.size >= q.srcs.length) { q.on = false; toast('Data reseller sudah siap.', 5000); await rslLoad(); return; }
+    if (Date.now() - q.t0 > 45 * 60000) { q.on = false; RSL.err = 'Server belum merespons dalam 45 menit. Pastikan tugas "OtomaX Watch" aktif di server (tiap 1 menit) dan sudah memakai otomax_watch.ps1 terbaru.'; if (UI.tab === 'otomax') render(); return; }
+    if (UI.tab === 'otomax') render(); setTimeout(tick, 12000);
+  };
+  setTimeout(tick, 8000);
+}
 async function rslLoad() {
   RSL.busy = true; RSL.err = ''; RSL.rows = null; RSL.metas = []; render();
   try {
@@ -5444,7 +5462,7 @@ async function rslLoad() {
       if (hp) for (const r of oxObj(j.poinKomisiHari)) pk.set(r.tgl + '|' + r.k, r);
       for (const r of t) { const x = pk.get(r.tgl + '|' + r.k); out.push({ src: k.toUpperCase(), tgl: r.tgl, k: r.k, n: r.n, lv: lvN(r.lv), up: r.up || '', sa: N(r.sa), trx: N(r.trx), om: N(r.om), masuk: N(r.masuk), keluar: N(r.keluar), nmut: N(r.nmut), se: N(r.se), hp, p0: x ? N(x.poin) : 0, k0: x ? N(x.kom) : 0 }); }
     }
-    if (!out.length) RSL.err = 'Belum ada file data reseller di cloud. Jalankan skrip sinkron di server dengan -ResellerDari dan -ResellerSampai (lihat contoh di atas), lalu klik Muat lagi.';
+    if (!out.length) RSL.err = 'Belum ada data reseller per tanggal di cloud. Klik Ambil dari OtomaX.';
     out.sort((a, b) => a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : a.src < b.src ? -1 : a.src > b.src ? 1 : a.lv < b.lv ? -1 : a.lv > b.lv ? 1 : a.n < b.n ? -1 : 1);
     RSL.rows = out; RSL.metas = metas;
   } catch (e) { console.error(e); RSL.err = 'Gagal memuat: ' + e.message; }
@@ -5463,9 +5481,13 @@ async function rslExport() {
 }
 function rslCard() {
   if (!(CLD && CROLE === 'admin')) return '';
+  if (!RSL.f.sampai) { const e = new Date(Date.now() + 8 * 3600e3), s = new Date(e.getTime() - 2 * 864e5); RSL.f.sampai = e.toISOString().slice(0, 10); RSL.f.dari = s.toISOString().slice(0, 10); }
   const rs = RSL.rows ? rslFiltered() : [], lvs = RSL.rows ? [...new Set(RSL.rows.map(r => r.lv))].sort() : [], tgls = RSL.rows ? [...new Set(RSL.rows.map(r => r.tgl))].sort() : [], cap = 300, anyP = rs.some(r => r.hp);
   const meta = (RSL.metas || []).map(m => `${m.src}: ${esc(m.dari || '')} s/d ${esc(m.sampai || '')} (dibuat ${esc(String(m.dibuat || '').slice(0, 16))})`).join(' · ');
-  let body = `<p class="cap">Saldo awal (00:00), transaksi sukses, mutasi masuk/keluar, dan saldo akhir (23:59) <b>per reseller per tanggal</b>. Datanya diambil dari OtomaX lewat skrip sinkron, mis. untuk 1–3 Desember: <code>powershell -File otomax_sync.ps1 -ResellerDari 2026-12-01 -ResellerSampai 2026-12-03 -Upload</code> (MR2 tambah <code>-Db "OtomaX" -Label mr2</code>). Setelah itu klik <b>Muat</b>.</p>`;
+  const F = RSL.f, rq = RSL.req && RSL.req.on;
+  let body = `<p class="cap">Saldo awal (00:00), transaksi sukses, mutasi masuk/keluar, dan saldo akhir (23:59) <b>per reseller per tanggal</b>. Pilih rentang tanggal lalu klik <b>Ambil dari OtomaX</b>: permintaan dikirim ke server MR1 dan MR2, diproses otomatis oleh tugas OtomaX Watch, dan hasilnya muncul di sini. Tidak perlu menjalankan perintah apa pun.</p>
+  <div class="arcctl" style="margin-bottom:8px"><label>Dari tanggal <input type="date" data-rslf="dari" value="${esc(F.dari)}"></label><label>Sampai tanggal <input type="date" data-rslf="sampai" value="${esc(F.sampai)}"></label><label>Level <select data-rslf="level"><option value=""${!F.level ? ' selected' : ''}>Semua level</option><option value="MS,MSL"${F.level === 'MS,MSL' ? ' selected' : ''}>MS dan MSL saja</option></select></label><label><input type="checkbox" data-rslf="poin"${F.poin ? ' checked' : ''}> Sertakan poin &amp; komisi</label><button class="btn sm pri" type="button" data-act="rsl-req"${rq ? ' disabled' : ''}>${rq ? 'Menunggu server…' : 'Ambil dari OtomaX'}</button></div>`;
+  if (rq) body += `<p class="muted">Menunggu server memproses (${RSL.req.done.size} dari ${RSL.req.srcs.length} server selesai). Rentang panjang dengan poin &amp; komisi bisa memakan belasan menit; halaman boleh ditinggal.</p>`;
   if (RSL.busy) body += '<p class="muted">Memuat…</p>';
   if (RSL.err) body += `<p class="neg">${esc(RSL.err)}</p>`;
   if (RSL.rows && RSL.rows.length) {
@@ -5475,11 +5497,22 @@ function rslCard() {
     body += `<div style="padding:8px 10px;border:1px solid var(--line,#ddd);border-radius:6px;margin-bottom:8px;font-size:13px"><b>${RSL.tgl ? 'Tanggal ' + esc(RSL.tgl) + ' pukul 00:00' : 'Semua tanggal terpilih (jumlahkan per tanggal untuk total harian: pilih satu tanggal)'}</b><br>Total Saldo: ${nf0.format(pos)} - ${nf0.format(-neg)} = <b>${nf0.format(pos + neg)}</b>${anyP ? `<br>Poin = ${nf0.format(sum('p0'))} &nbsp; Komisi = ${nf0.format(sum('k0'))}` : '<br><span class="cap">Poin/Komisi tidak ikut (jalankan skrip dengan -DenganPoin)</span>'}<br>Jumlah data: ${nf0.format(rs.length)} · Omset trx Rp ${nf0.format(sum('om'))} · Mutasi masuk Rp ${nf0.format(sum('masuk'))} · Saldo 23:59 Rp ${nf0.format(sum('se'))}</div>`;
     body += `<div class="tblwrap" style="max-height:420px"><table><thead><tr><th>Tanggal</th><th>Sumber</th><th>Kode</th><th>Nama</th><th>Level</th><th class="n">Saldo 00:00</th><th class="n">Trx</th><th class="n">Omset trx</th><th class="n">Mutasi masuk</th><th class="n">Mutasi keluar</th><th class="n">Saldo 23:59</th>${anyP ? '<th class="n">Poin 00:00</th><th class="n">Komisi 00:00</th>' : ''}</tr></thead><tbody>${rs.slice(0, cap).map(r => `<tr><td>${esc(r.tgl)}</td><td>${r.src}</td><td>${esc(r.k)}</td><td>${esc(r.n)}</td><td>${esc(r.lv)}</td><td class="n">${nf0.format(r.sa)}</td><td class="n">${nf0.format(r.trx)}</td><td class="n">${nf0.format(r.om)}</td><td class="n">${nf0.format(r.masuk)}</td><td class="n">${nf0.format(r.keluar)}</td><td class="n">${nf0.format(r.se)}</td>${anyP ? `<td class="n">${nf0.format(r.p0)}</td><td class="n">${nf0.format(r.k0)}</td>` : ''}</tr>`).join('')}</tbody></table></div>${rs.length > cap ? `<p class="cap">Menampilkan ${cap} baris pertama; ekspor Excel memuat semua ${nf0.format(rs.length)} baris.</p>` : ''}`;
   }
-  return `<section class="card" style="margin-top:14px"><div class="cardhead"><h2>Data reseller per tanggal</h2><span class="tbr"><button class="btn sm" type="button" data-act="rsl-load"${RSL.busy ? ' disabled' : ''}>${RSL.rows ? 'Muat lagi' : 'Muat'}</button>${RSL.rows && RSL.rows.length ? '<button class="btn sm pri" type="button" data-act="rsl-x">Ekspor Excel</button>' : ''}</span></div>${body}</section>`;
+  return `<section class="card" style="margin-top:14px"><div class="cardhead"><h2>Data reseller per tanggal</h2><span class="tbr"><button class="btn sm" type="button" data-act="rsl-load"${RSL.busy ? ' disabled' : ''}>${RSL.rows ? 'Muat hasil terakhir lagi' : 'Muat hasil terakhir'}</button>${RSL.rows && RSL.rows.length ? '<button class="btn sm pri" type="button" data-act="rsl-x">Ekspor Excel</button>' : ''}</span></div>${body}</section>`;
 }
 
 // ===== SNAPSHOT RESELLER 00:00 (seperti layar Reseller OtomaX + total di bawah) =====
-const RSN = { d: null, busy: false, err: '', rows: null, metas: [], q: '', lv: '' };
+const RSN = { d: null, busy: false, err: '', rows: null, metas: [], q: '', lv: '', auto: false };
+async function snapAuto() {
+  // cari snapshot terbaru otomatis: hari ini, lalu mundur sampai 10 hari
+  RSN.busy = true; RSN.err = ''; render();
+  const base = new Date(Date.now() + 8 * 3600e3);
+  for (let i = 0; i < 10; i++) {
+    const d = new Date(base.getTime() - i * 864e5).toISOString().slice(0, 10); let hit = false;
+    for (const k of ['mr1', 'mr2']) { if (!S.data[k.toUpperCase()]) continue; try { if (await cDownload(oxFor(k, 'otomax_snap', '_' + d + '.json.gz'))) { hit = true; break; } } catch (e) { /* lanjut */ } }
+    if (hit) { RSN.d = d; break; }
+  }
+  RSN.busy = false; await snapLoad();
+}
 async function snapLoad() {
   const d = RSN.d || isoOf(Math.floor(Date.now() / 864e5 + 25569 + 8 / 24)); RSN.d = d;
   RSN.busy = true; RSN.err = ''; RSN.rows = null; RSN.metas = []; render();
@@ -5491,7 +5524,7 @@ async function snapLoad() {
       const j = JSON.parse(await gunzipText(u8)); RSN.metas.push({ src: k.toUpperCase(), ...(j.meta || {}) });
       for (const r of oxObj(j.reseller)) out.push({ src: k.toUpperCase(), k: r.k, n: r.n, lv: lvN(r.lv), up: r.up || '', s: N(r.s), a: r.a, td: r.td || '', ta: r.ta || '', kom: N(r.kom), p: N(r.p) });
     }
-    if (!out.length) RSN.err = `Belum ada snapshot tanggal ${d} di cloud. Snapshot dibuat oleh tugas terjadwal 00:00 di server (lihat petunjuk di atas).`;
+    if (!out.length) RSN.err = `Belum ada snapshot tanggal ${d} di cloud. Snapshot dibuat otomatis tiap 00:00 oleh tugas OtomaX Watch di server; pastikan otomax_watch.ps1 dan otomax_sync.ps1 terbaru sudah terpasang, lalu tunggu lewat 00:15.`;
     else if (miss.length) RSN.err = 'Snapshot belum ada untuk: ' + miss.join(', ');
     RSN.rows = out;
   } catch (e) { console.error(e); RSN.err = 'Gagal memuat: ' + e.message; }
@@ -5511,7 +5544,8 @@ function snapCard() {
   if (!(CLD && CROLE === 'admin')) return '';
   if (!RSN.d) RSN.d = isoOf(Math.floor(Date.now() / 864e5 + 25569 + 8 / 24));
   const rs = RSN.rows ? snapFiltered() : [], lvs = RSN.rows ? [...new Set(RSN.rows.map(r => r.lv))].sort() : [], cap = 300, f = nf0.format;
-  let body = `<p class="cap">Foto seluruh daftar reseller (saldo, poin, komisi) yang diambil otomatis <b>tiap 00:00</b> oleh server, lengkap dengan total seperti di bawah layar Reseller OtomaX. Pasang sekali di tiap server (Command Prompt, Run as Administrator): <code>schtasks /Create /TN "OtomaX Snapshot 0000" /SC DAILY /ST 00:00 /RU SYSTEM /TR "powershell -NoProfile -ExecutionPolicy Bypass -File D:\\OtomaX\\sync\\otomax_sync.ps1 -Snapshot -Upload"</code> (di MR2 tambah <code>-Db OtomaX -Label mr2</code> sebelum <code>-Snapshot</code>). Pilih tanggal lalu klik <b>Muat</b>.</p>
+  if (!RSN.auto && !RSN.busy && !RSN.rows) { RSN.auto = true; setTimeout(snapAuto, 0); }
+  let body = `<p class="cap">Foto seluruh daftar reseller (saldo, poin, komisi) yang diambil otomatis <b>tiap 00:00</b> oleh server (tugas OtomaX Watch), lengkap dengan total seperti di bawah layar Reseller OtomaX. Yang tampil adalah snapshot terbaru; ganti tanggal untuk melihat hari lain.</p>
   <div class="arcctl" style="margin-bottom:8px"><label>Tanggal snapshot <input type="date" data-snap="d" value="${esc(RSN.d)}"></label></div>`;
   if (RSN.busy) body += '<p class="muted">Memuat…</p>';
   if (RSN.err) body += `<p class="neg">${esc(RSN.err)}</p>`;
