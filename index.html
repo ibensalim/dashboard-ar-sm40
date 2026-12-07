@@ -1550,25 +1550,43 @@ table.pbm{width:100%;border-collapse:collapse;font-size:13px}table.pbm th{font-s
     const cur = new Map(); for (const r of arNow || []) { const k = r[A.SUMBER] + '|' + key(r[0]); if (!cur.has(k)) cur.set(k, r); }
     for (const s of srcs) {
       const M = mi[s]; if (!M) continue;
-      const D = state.data[s], seen = new Set();
+      const D = state.data[s];
       const info = id => {
         const nm = nameOf(s, id), na = nameAttrs(nm), tr = lookT(s, id), ar = cur.get(s + '|' + key(id));
         return { nm, na, lv: levelOf(s, id), tr, kat: ar ? ar[A.KATEGORI] : NOT_AR, ket: ar ? ar[A.KETERANGAN] : null };
       };
-      for (const raw of D.trx) {
-        const k = key(raw[0]); if (k === null || seen.has(k)) continue; seen.add(k);
-        const tt = isN(raw[1]) ? raw[1] : null, td = tt === null ? null : Math.floor(tt);
+      /* semua akad per mitra (urut tanggal akad). Uang masuk per hari: di hari akad DP (dari Keterangan transaksi) dipisah dulu:
+         masuk = DP -> DP saja; masuk < DP -> seluruhnya pembayaran (CB); masuk > DP -> DP + pembayaran (selisihnya CB).
+         Pembayaran lalu dialokasikan berurutan ke akad terlama yang masih punya sisa (H.JUAL - DP); lebih bayar masuk ke akad terakhir.
+         CB tiap bagian = LABA / H.JUAL akad tersebut x pembayaran yang dialokasikan ke akad itu. */
+      const akadBy = new Map();
+      for (const raw of D.trx) { const k = key(raw[0]); if (k === null) continue; let a = akadBy.get(k); if (!a) akadBy.set(k, a = []); a.push(raw); }
+      for (const [k, list] of akadBy) {
+        const ak = list.map((raw, ix) => {
+          const tt = isN(raw[1]) ? raw[1] : null, hb = isN(raw[4]) ? raw[4] : 0, hj = isN(raw[5]) ? raw[5] : 0, laba = isN(raw[6]) ? raw[6] : 0, dp = isN(raw[7]) ? raw[7] : 0;
+          return { raw, ix, tt, td: tt === null ? null : Math.floor(tt), hb, hj, laba, dp, po: hj ? laba / hj : 0, pm: hb ? laba / hb : 0, full: Math.max(0, hj - dp), rest: Math.max(0, hj - dp) };
+        }).sort((a, b) => (a.tt === null ? Infinity : a.tt) - (b.tt === null ? Infinity : b.tt) || a.ix - b.ix);
         const ms = M.by.get(k), days = new Map();
         if (ms) for (const m of ms) { const dd = Math.floor(m[1]); if (dd < M.d0 || dd > M.d1) continue; let e = days.get(dd); if (!e) days.set(dd, e = [0, 0]); e[0] += isN(m[2]) ? m[2] : 0; e[1]++; }
-        if (td !== null && td >= M.d0 && td <= M.d1 && !days.has(td)) days.set(td, [0, 0]);
+        for (const a of ak) if (a.td !== null && a.td >= M.d0 && a.td <= M.d1 && !days.has(a.td)) days.set(a.td, [0, 0]);
         if (!days.size) continue;
-        const I = info(raw[0]), tr = I.tr;
-        const hb = isN(raw[4]) ? raw[4] : 0, hj = isN(raw[5]) ? raw[5] : 0, laba = isN(raw[6]) ? raw[6] : 0, dp = isN(raw[7]) ? raw[7] : 0;
-        const po = hj ? laba / hj : 0, pm = hb ? laba / hb : 0;
-        for (const [dd, e] of [...days.entries()].sort((a, b) => a[0] - b[0])) {
-          const dpd = dd === td ? dp : 0, fin = e[0] >= dpd ? e[0] - dpd : e[0], cb = po * fin;   // uang masuk di hari akad: DP dipisah dari pembayaran (final = masuk - DP); bila masuk < DP, DP dianggap dibayar di luar mutasi hari itu sehingga seluruh masuk = pembayaran
-          out.push([dd, s, raw[0], I.nm, I.lv, I.na.tim, I.na.cl, I.na.jd, I.na.st, tr ? tr[T['ID UPLINE']] : '', tr ? tr[T['NAMA UPLINE']] : '', tr ? tr[T['ID UPLINE SALES']] : '', tr ? tr[T['NAMA UPLINE SALES']] : '',
-            tt, raw[3], hb, hj, laba, dp, po, pm, dpd, e[0], fin, cb, e[1], dd === td ? 1 : 0, I.kat, I.ket]);
+        const I = info(list[0][0]), tr = I.tr;
+        const push = (dd, a, dpd, masuk, fin, n) => out.push([dd, s, a.raw[0], I.nm, I.lv, I.na.tim, I.na.cl, I.na.jd, I.na.st, tr ? tr[T['ID UPLINE']] : '', tr ? tr[T['NAMA UPLINE']] : '', tr ? tr[T['ID UPLINE SALES']] : '', tr ? tr[T['NAMA UPLINE SALES']] : '',
+          a.tt, a.raw[3], a.hb, a.hj, a.laba, a.dp, a.po, a.pm, dpd, masuk, fin, a.po * fin, n, dd === a.td ? 1 : 0, I.kat, I.ket]);
+        for (const [dd, e] of [...days.entries()].sort((x, y) => x[0] - y[0])) {
+          const start = ak.filter(a => a.td === dd), dpd = start.reduce((t, a) => t + a.dp, 0);
+          const fin = e[0] >= dpd ? e[0] - dpd : e[0], part = new Map();
+          if (fin > 0) {
+            let left = fin;
+            for (const a of ak) { if (left <= 0) break; if (a.rest <= 0) continue; const tk = Math.min(left, a.rest); a.rest -= tk; left -= tk; part.set(a, (part.get(a) || 0) + tk); }
+            if (left > 0) { const a = ak[ak.length - 1]; part.set(a, (part.get(a) || 0) + left); }
+          } else if (fin < 0) {   // koreksi minus: kembalikan ke akad terakhir yang sudah menerima pembayaran
+            const a = ak.slice().reverse().find(x => x.rest < x.full) || ak[0]; a.rest = Math.min(a.full, a.rest - fin); part.set(a, fin);
+          }
+          const rowsA = [...new Set([...start, ...part.keys()])].sort((x, y) => ak.indexOf(x) - ak.indexOf(y));
+          if (!rowsA.length) rowsA.push(ak[0]);
+          const prim = start[0] || rowsA[0];   // uang masuk & jumlah mutasi hari itu ditaruh di satu baris saja
+          for (const a of rowsA) push(dd, a, a.td === dd ? a.dp : 0, a === prim ? e[0] : 0, part.get(a) || 0, a === prim ? e[1] : 0);
         }
       }
       // baris mutasi (hanya akun cicilan yang tersimpan)
@@ -4233,7 +4251,8 @@ function hrmAgg() {
   const rows = cbIn([RCUR.cov[0], RCUR.cov[1]]), m = new Map();
   for (const r of rows) {
     const k = r[CBX.SUMBER] + '|' + oxn(r[CBX['ID MITRA']]); let x = m.get(k);
-    if (!x) m.set(k, x = { k, src: r[CBX.SUMBER], id: r[CBX['ID MITRA']], nama: r[CBX['NAMA MITRA']], cl: txt(r[CBX.CLUSTER]) || '(tanpa cluster)', sales: txt(r[CBX['NAMA UPLINE SALES']]) || '(tanpa sales)', tgl: isNum(r[CBX['TGL TRX']]) ? Math.floor(r[CBX['TGL TRX']]) : null, hb: N(r[CBX['H.BELI']]), hj: N(r[CBX['H.JUAL']]), laba: N(r[CBX.LABA]), dp: N(r[CBX.DP]), masuk: 0, bayar: 0, cb: 0, hari: 0, last: null, rows: [] });
+    if (!x) m.set(k, x = { k, src: r[CBX.SUMBER], id: r[CBX['ID MITRA']], nama: r[CBX['NAMA MITRA']], cl: txt(r[CBX.CLUSTER]) || '(tanpa cluster)', sales: txt(r[CBX['NAMA UPLINE SALES']]) || '(tanpa sales)', tgl: isNum(r[CBX['TGL TRX']]) ? Math.floor(r[CBX['TGL TRX']]) : null, hb: 0, hj: 0, laba: 0, dp: 0, akad: new Set(), masuk: 0, bayar: 0, cb: 0, hari: 0, last: null, rows: [] });
+    { const ak = (isNum(r[CBX['TGL TRX']]) ? r[CBX['TGL TRX']] : '') + '|' + txt(r[CBX.PRODUK]) + '|' + N(r[CBX['H.JUAL']]); if (!x.akad.has(ak)) { x.akad.add(ak); x.hb += N(r[CBX['H.BELI']]); x.hj += N(r[CBX['H.JUAL']]); x.laba += N(r[CBX.LABA]); x.dp += N(r[CBX.DP]); if (isNum(r[CBX['TGL TRX']]) && (x.tgl === null || Math.floor(r[CBX['TGL TRX']]) < x.tgl)) x.tgl = Math.floor(r[CBX['TGL TRX']]); } }
     x.masuk += N(r[CBX.MUTASI]); x.bayar += N(r[CBX.FINAL]); x.cb += N(r[CBX.CB]);
     if (N(r[CBX.MUTASI]) > 0) { x.hari++; const d = Math.floor(r[CBX.TANGGAL]); if (x.last === null || d > x.last) x.last = d; }
     x.rows.push(r);
@@ -4285,7 +4304,7 @@ function harianBayar(last, rg) {
   // yang bayar
   const lo = days[0], hi = days[days.length - 1], pay = new Map();
   for (const r of cbIn([lo, hi])) {
-    const d = Math.floor(r[CBX.TANGGAL]); if (!dset.has(d) || !(N(r[CBX.MUTASI]) > 0)) continue;
+    const d = Math.floor(r[CBX.TANGGAL]); if (!dset.has(d) || !(N(r[CBX.MUTASI]) > 0 || N(r[CBX.FINAL]) !== 0)) continue;
     const k = d + '|' + r[CBX.SUMBER] + '|' + oxn(r[CBX['ID MITRA']]); let x = pay.get(k);
     if (!x) { const ar = arAll.get(r[CBX.SUMBER] + '|' + oxn(r[CBX['ID MITRA']])); pay.set(k, x = { d, src: r[CBX.SUMBER], id: r[CBX['ID MITRA']], nama: r[CBX['NAMA MITRA']], sales: txt(r[CBX['NAMA UPLINE SALES']]) || '(tanpa sales)', up: r[CBX['NAMA UPLINE']], hb: N(r[CBX['H.BELI']]), hj: N(r[CBX['H.JUAL']]), laba: N(r[CBX.LABA]), bayar: 0, dp: 0, cb: 0, sel: ar ? N(ar[A.SELISIH]) : null }); }
     x.bayar += N(r[CBX.FINAL]); x.dp += N(r[CBX['DP HARI INI']]); x.cb += N(r[CBX.CB]);   // CB = LABA / H.JUAL x max(0, BAYAR - DP hari itu)
@@ -5615,10 +5634,9 @@ function oxApply(src, d) {
   for (const [row, dpv] of c.dpFix || []) { row[7] = dpv; st.dp++; }
   if (st.dp) { D.meta = D.meta || {}; D.meta.trx = Object.assign({}, D.meta.trx || {}, { at: new Date().toISOString(), n: D.trx.length }); }
   if (c.fixTrx.length) {
-    const inByDay = new Map(); for (const m of D.mut || []) { if (N(m[2]) > 0) { const k = oxn(m[0]) + '|' + Math.floor(m[1]); inByDay.set(k, (inByDay.get(k) || 0) + N(m[2])); } }
     for (const r of c.fixTrx) {
       const rr = rs.get(oxn(r[0])), hb = r[4], hj = r[5];
-      let dp = r[6] || oxDpGuess(rr && rr.n, hj); if (dp == null) dp = Math.round((inByDay.get(oxn(r[0]) + '|' + Math.floor(r[1])) || 0) / 1000) * 1000;
+      const dp = r[6] || 0;   // DP hanya dari Keterangan transaksi OtomaX (patokan pengguna); tanpa keterangan = tanpa DP
       D.trx.push([r[0], r[1], null, r[3], hb, hj, Math.floor((hj - hb) / 100) * 100, dp]); st.trx++;
     }
     D.meta = D.meta || {}; D.meta.trx = Object.assign({}, D.meta.trx || {}, { at: new Date().toISOString(), n: D.trx.length });
