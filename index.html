@@ -1972,6 +1972,7 @@ function render() {
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === UI.tab));
   { const pt = $('#ptitle'); if (pt) pt.textContent = (TABS.find(t => t[0] === UI.tab) || [, ''])[1]; const sd = $('#side'); if (sd) sd.classList.remove('open'); }
   renderFilters();
+  try { const pd = document.getElementById('pulDock'); if (pd) pd.hidden = UI.tab !== 'pulsa' || !PUL.rows; } catch (e) { /* abaikan */ }
   const v = $('#view');
   document.body.classList.toggle('noscroll', (UI.tab === 'pivot' && !!UI.pv.full) || !!UI.fs);
   renderStatus();
@@ -5152,6 +5153,7 @@ function bind() {
     const t = e.target;
     if (t.id === 'sdSel') { SD.wa = t.value; render(); return; }
     if (t.dataset.cmp) { UI.cmp[t.dataset.cmp] = t.value; savePrefs(); render(); return; }
+    if (t.dataset.pul) { PUL.det[t.dataset.pul] = t.value; UI.page.pulid = 0; UI.page.pulprod = 0; render(); return; }
     if (t.dataset.pb) { PB[t.dataset.pb] = t.value; if (t.dataset.pb === 'cl' && PB.sales && PB.data) { const m = pbModel(); if (!m.all.some(x => x.sales === PB.sales && (!PB.cl || x.cl === PB.cl))) PB.sales = ''; } UI.page.pbdet = 0; render(); return; }
     if (t.dataset.hrm) { const k = t.dataset.hrm; if (k === 'from' || k === 'to') HRM[k] = t.value ? serOfIso(t.value) : null; else HRM[k] = t.value; UI.page.hmitra = 0; render(); return; }
     if (t.dataset.snap) { const k = t.dataset.snap; RSN[k] = t.value; if (k === 'd') { RSN.rows = null; RSN.err = ''; snapLoad(); return; } render(); return; }
@@ -5436,7 +5438,7 @@ async function oxFetchOne(src) {
   if (!u8) return null;
   const j = JSON.parse(await gunzipText(u8)), d = { meta: j.meta || {} };
   for (const k of ['level', 'reseller', 'saldoHarian', 'trxHarian', 'trxLevel', 'mutasiHarian', 'depositHarian']) d[k] = oxObj(j[k]);
-  d.trxKet = j.trxKet ? oxObj(j.trxKet) : null; d.pulsaCluster = j.pulsaCluster ? oxObj(j.pulsaCluster) : null; d.resLimit = j.resLimit ? oxObj(j.resLimit) : null; d.hasMit = !!(j.mutasiMitra && j.trxMitra); d.mutasiMitra = oxObj(j.mutasiMitra); d.trxMitra = oxObj(j.trxMitra); d.mitraAktif = j.mitraAktif ? j.mitraAktif.rows : null; d.trxJalur = j.trxJalur ? oxObj(j.trxJalur) : null; d.mitraJalur = j.mitraJalur ? j.mitraJalur.rows : null;
+  d.trxKet = j.trxKet ? oxObj(j.trxKet) : null; d.resLimit = j.resLimit ? oxObj(j.resLimit) : null; d.hasMit = !!(j.mutasiMitra && j.trxMitra); d.mutasiMitra = oxObj(j.mutasiMitra); d.trxMitra = oxObj(j.trxMitra); d.mitraAktif = j.mitraAktif ? j.mitraAktif.rows : null; d.trxJalur = j.trxJalur ? oxObj(j.trxJalur) : null; d.mitraJalur = j.mitraJalur ? j.mitraJalur.rows : null;
   d.trxHarian.sort((a, b) => a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : 0);
   return d;
 }
@@ -5714,47 +5716,62 @@ function kontakView(ch) {
   <div class="toolbar"><input class="search" type="search" data-tq="k${ch}" placeholder="Cari nama atau ID sales…" value="${esc((UI.tq && UI.tq['k' + ch]) || '')}"></div>
   <div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>SALES</th><th>ID SALES</th><th class="n">MITRA</th><th>${nm.toUpperCase()}</th><th>AKSI</th></tr></thead><tbody>${body || '<tr><td colspan="5" class="empty">Tidak ada sales yang cocok.</td></tr>'}</tbody></table></div></section>`;
 }
-/* ===== BERANDA PULSA: laporan "Poin TRX CB Regional" + data realtime hari ini, semuanya dari OtomaX ===== */
-const PUL = { busy: false, err: '', data: null, at: 0, rows: null, timer: null, url: null };
+/* ===== BERANDA PULSA: laporan "Poin TRX CB Regional" + realtime hari ini. Sumber: transaksi sukses OtomaX per hari per ID reseller
+   (file otomax_pulsa[_mr2].json.gz). Cluster: ID admin cluster di rantai upline; bila tidak ada, 2 angka depan nama (reseller atau upline-nya). ===== */
+const PUL = { busy: false, err: '', data: null, at: 0, rows: null, timer: null, url: null, ver: 0, fver: -1, det: { d: '', cl: '', open: false } };
 const PUL_COL = { JAKTIM: [1, 2, 3, 34], BEKASI: [4, 5, 6, 35], KARAWANG: [7, 8, 9, 36], TANGSEL: [12, 13, 14, 41], TANGKOT: [15, 16, 17, 42], DEPOK: [18, 19, 20, 43], JAKBAR: [21, 22, 23, 44], BOGOR: [24, 25, 26, 45], BANDUNG: [29, 30, 31, 46] };
 const PUL_MD = { MR1: [10, 11], MR2: [27, 28] };
 const PUL_ORDER = ['JAKTIM', 'BEKASI', 'KARAWANG', 'MD MR1', 'TANGSEL', 'TANGKOT', 'DEPOK', 'JAKBAR', 'BOGOR', 'BANDUNG', 'MD MR2'];
-async function pulLoad(quiet) {
-  if (PUL.busy) return; PUL.busy = true; PUL.err = ''; if (!quiet && UI.tab === 'pulsa') render();
+const PUL_KC = { '01': 'JAKTIM', '02': 'BEKASI', '03': 'TANGSEL', '04': 'TANGKOT', '05': 'DEPOK', '06': 'JAKBAR', '07': 'KARAWANG', '08': 'BOGOR', '09': 'BANDUNG' };
+const pulIsMD = lv => { const l = String(lv || '').trim().toUpperCase(); return l.startsWith('MD') || l.includes('DIGITAL'); };
+const PUL_HOW = { upline: 'Upline ke ID admin', nama: 'Kode di nama', '-': 'Tidak masuk cluster', md: 'Mitra Digital' };
+function pulMapper(res) {   // ID reseller -> { cl, how, r }
+  const R = new Map(); for (const r of res) R.set(oxn(r.k), r);
+  const memo = new Map();
+  return k => {
+    k = oxn(k); if (memo.has(k)) return memo.get(k);
+    const r = R.get(k), o = { cl: '-', how: '-', r };
+    if (r && pulIsMD(r.lv)) { o.cl = 'MD'; o.how = 'md'; memo.set(k, o); return o; }
+    let cur = k, seen = new Set();
+    for (let i = 0; i < 40 && cur && !seen.has(cur); i++) { seen.add(cur); if (PCL_ADM[cur]) { o.cl = PCL_ADM[cur]; o.how = 'upline'; break; } const x = R.get(cur); cur = x ? oxn(x.up) : ''; }
+    if (o.cl === '-') { cur = k; seen = new Set(); for (let i = 0; i < 40 && cur && !seen.has(cur); i++) { seen.add(cur); const x = R.get(cur); if (!x) break; const m = /^\s*(0[1-9])(?=[\s.\-_])/.exec(String(x.n || '')); if (m) { o.cl = PUL_KC[m[1]]; o.how = 'nama'; break; } cur = oxn(x.up); } }
+    memo.set(k, o); return o;
+  };
+}
+async function pulLoad() {
+  if (PUL.busy) return; PUL.busy = true; PUL.err = ''; if (UI.tab === 'pulsa') render();
   try {
-    const out = {}; let any = false;
+    const out = {}; let main = false;
     for (const k of ['mr1', 'mr2']) {
-      let d = null; try { d = await oxFetchOne(k); } catch (e) { d = null; }
-      if (!d) continue; any = true;
-      if (d.pulsaCluster && d.pulsaCluster.length) out[k.toUpperCase()] = { made: String(d.meta.dibuat || ''), rows: d.pulsaCluster };
+      if (!S.data[k.toUpperCase()]) continue;
+      let u8 = null; try { u8 = await cDownload(oxFor(k, 'otomax_pulsa', '.json.gz')); } catch (e) { u8 = null; }
+      if (!u8) { try { main = main || !!(await cDownload(oxFor(k, 'otomax', '.json.gz'))); } catch (e) { /* abaikan */ } continue; }
+      const j = JSON.parse(await gunzipText(u8)), res = oxObj(j.resList), map = pulMapper(res);
+      const trx = oxObj(j.trxRes).map(r => { const m = map(r.k); return { tgl: String(r.tgl).slice(0, 10), k: r.k, n: N(r.n), laba: N(r.laba), om: N(r.om), cl: m.cl, how: m.how, r: m.r }; });
+      const prod = j.trxProduk ? oxObj(j.trxProduk).map(r => ({ tgl: String(r.tgl).slice(0, 10), k: r.k, p: r.p, n: N(r.n), laba: N(r.laba), om: N(r.om), cl: map(r.k).cl })) : [];
+      const rg = j.trxRentang ? oxObj(j.trxRentang)[0] : null;
+      out[k.toUpperCase()] = { made: String((j.meta || {}).dibuat || ''), trx, prod, rg, nres: res.length, map };
     }
-    if (!Object.keys(out).length) PUL.err = any ? 'Data laba pulsa per cluster belum ada di cloud. Ganti otomax_sync.ps1 di server MR1 dan MR2 dengan versi terbaru, lalu jalankan sinkron.' : 'Data OtomaX belum ada di cloud. Pastikan sinkron OtomaX berjalan.';
-    PUL.data = out;
+    if (!Object.keys(out).length) PUL.err = main ? 'Data transaksi pulsa belum ada di cloud. Ganti otomax_sync.ps1 di server MR1 dan MR2 dengan versi terbaru, lalu klik Sinkronkan sekarang di DATA OTOMAX.' : 'Data OtomaX belum ada di cloud. Pastikan sinkron OtomaX berjalan.';
+    PUL.data = out; PUL.ver++;
   } catch (e) { console.error(e); PUL.err = 'Gagal memuat data OtomaX: ' + e.message; }
   PUL.busy = false; PUL.at = Date.now();
-  if (UI.tab !== 'pulsa') return;
-  const f = window.__pulFrame;
-  if (quiet && f && f.isConnected && PUL.data && Object.keys(PUL.data).length) {   // perbarui tanpa memuat ulang laporan
-    const M = pulModel(), p = $('#pulRT'); if (p) p.outerHTML = pulPanel(M);
-    try { f.contentWindow.postMessage({ type: 'pulsa-data', rows: M.rows, srcName: M.src, at: M.atMs }, '*'); } catch (e) { /* abaikan */ }
-  } else render();
+  if (UI.tab === 'pulsa') render();
 }
 function pulModel() {
-  const day = new Map(), first = { v: null };
+  const day = new Map(); let first = null;
   const get = iso => { let x = day.get(iso); if (!x) day.set(iso, x = { cl: {}, md: { MR1: { l: 0, n: 0 }, MR2: { l: 0, n: 0 } }, out: { l: 0, n: 0 }, has: false }); return x; };
   const C = (x, c) => x.cl[c] || (x.cl[c] = { all: 0, trx: 0, cb: 0, ak: 0, akn: 0, p: false });
-  for (const src in PUL.data) for (const r of PUL.data[src].rows) {
-    const iso = String(r.tgl).slice(0, 10), x = get(iso), l = N(r.laba), n = N(r.n); x.has = true;
-    if (first.v === null || iso < first.v) first.v = iso;
-    if (r.g === 'D') { const m = x.md[src]; if (m) { m.l += l; m.n += n; } continue; }
-    const cl = PCL_ADM[String(r.a || '').trim().toUpperCase()];
-    if (!cl) { x.out.l += l; x.out.n += n; continue; }
-    const c = C(x, cl); c.all += l; c.trx += n; c.p = true;
+  for (const src in PUL.data) for (const r of PUL.data[src].trx) {
+    const x = get(r.tgl); x.has = true; if (first === null || r.tgl < first) first = r.tgl;
+    if (r.cl === 'MD') { const m = x.md[src]; if (m) { m.l += r.laba; m.n += r.n; } continue; }
+    if (r.cl === '-') { x.out.l += r.laba; x.out.n += r.n; continue; }
+    const c = C(x, r.cl); c.all += r.laba; c.trx += r.n; c.p = true;
   }
   const cov = RCUR && RCUR.cov;
   for (const r of (RCUR && RCUR.cb) || []) {   // Cash Basis & laba akad (akrual) M-Solution per cluster per hari
     const cl = txt(r[CBX.CLUSTER]); if (!PUL_COL[cl] || !isNum(r[CBX.TANGGAL])) continue;
-    const iso = isoOf(Math.floor(r[CBX.TANGGAL])); if (first.v === null || iso < first.v) continue;
+    const iso = isoOf(Math.floor(r[CBX.TANGGAL])); if (first === null || iso < first) continue;
     const c = C(get(iso), cl); c.cb += N(r[CBX.CB]);
     if (N(r[CBX['TRX BARU']]) === 1) { c.ak += N(r[CBX.LABA]); c.akn++; }
   }
@@ -5782,30 +5799,74 @@ function pulPanel(M) {
   const cbNote = M.cov && ser !== null && M.cov[1] < ser ? `CB hari ini belum ada: mutasi di dashboard baru sampai ${fLong(M.cov[1])}.` : 'CB dihitung dari mutasi mitra M-Solution yang sudah masuk dashboard.';
   const kemarin = (v, m) => P ? `kemarin (sehari penuh) ${m ? 'Rp ' : ''}${f0(v)}` : '';
   const kp = kgrid([kcard('CB + Pulsa hari ini', 'Rp ' + f0(T.cbp), kemarin(P && P.cbp, 1)), kcard('Pulsa profit', 'Rp ' + f0(T.pl), kemarin(P && P.pl, 1)), kcard('TRX', f0(T.trx), kemarin(P && P.trx)), kcard('CB M-Solution', 'Rp ' + f0(T.cb), kemarin(P && P.cb, 1))]);
-  const row = k => { const t = pulTot(X, k), y = Y ? pulTot(Y, k) : null; return `<tr${k.startsWith('MD') ? ' class="pbsub"' : ''}><td>${esc(k)}</td><td class="n">${f0(t.pl)}</td><td class="n">${f0(t.trx)}</td><td class="n cbblue">${k.startsWith('MD') ? '–' : f0(t.cb)}</td><td class="n"><b>${f0(t.cbp)}</b></td><td class="n muted">${y ? f0(y.cbp) : '–'}</td></tr>`; };
-  const out = X && X.out.n ? `<p class="cap" style="margin-top:8px">Di luar cluster (reseller tidak berada di bawah ID admin cluster): ${f0(X.out.n)} TRX · laba Rp ${f0(X.out.l)} — tidak dihitung.</p>` : '';
+  const row = k => { const t = pulTot(X, k), y = Y ? pulTot(Y, k) : null; return `<tr><td>${esc(k)}</td><td class="n">${f0(t.pl)}</td><td class="n">${f0(t.trx)}</td><td class="n cbblue">${k.startsWith('MD') ? '–' : f0(t.cb)}</td><td class="n"><b>${f0(t.cbp)}</b></td><td class="n muted">${y ? f0(y.cbp) : '–'}</td></tr>`; };
+  const out = X && X.out.n ? `<p class="cap" style="margin-top:8px"><b class="selneg">Tidak masuk cluster: ${f0(X.out.n)} TRX · laba Rp ${f0(X.out.l)}</b> — reseller ini tidak berada di bawah ID admin cluster dan namanya (atau nama upline-nya) tidak berawalan kode cluster. Lihat daftarnya di "Transaksi per ID" dengan pilihan cluster "Tidak masuk cluster".</p>` : '';
   return `<section class="card" id="pulRT" style="margin-bottom:14px"><div class="cardhead"><div><h2>Realtime hari ini — ${esc(fLong(ser))}</h2><p class="cap">Data OtomaX per ${esc(M.made)} WIB · laba pulsa = harga jual − harga beli transaksi sukses, di luar akad M-Solution · ${esc(cbNote)} Memuat ulang otomatis tiap 5 menit.</p></div><span class="tbr">${adm ? `<button class="btn sm pri" type="button" data-act="pul-sync"${OX.sync && OX.sync.on ? ' disabled' : ''}>${OX.sync && OX.sync.on ? 'Menyinkronkan…' : 'Sinkronkan sekarang'}</button>` : ''}<button class="btn sm" type="button" data-act="pul-load"${PUL.busy ? ' disabled' : ''}>${PUL.busy ? 'Memuat…' : 'Muat ulang'}</button></span></div>
   ${kp}<div class="tblwrap" style="margin-top:12px"><table><thead><tr><th>CLUSTER</th><th class="n">PULSA PROFIT</th><th class="n">TRX</th><th class="n">CB M-SOLUTION</th><th class="n">CB + PULSA</th><th class="n">KEMARIN CB + PULSA</th></tr></thead><tbody>${PUL_ORDER.map(row).join('')}<tr class="tot"><td>Total regional</td><td class="n">${f0(T.pl)}</td><td class="n">${f0(T.trx)}</td><td class="n cbblue">${f0(T.cb)}</td><td class="n"><b>${f0(T.cbp)}</b></td><td class="n">${P ? f0(P.cbp) : '–'}</td></tr></tbody></table></div>${out}</section>`;
 }
+function pulDetail(M) {
+  const f0 = nf0.format, dates = M.dates.slice().reverse(), D0 = PUL.det;
+  if (!D0.d || !dates.includes(D0.d)) D0.d = dates[0] || '';
+  const list = [], how = new Map(), rng = [];
+  for (const src in PUL.data) {
+    const P = PUL.data[src]; if (P.rg) rng.push(`${src}: ${String(P.rg.dari || '').slice(0, 10)} s/d ${String(P.rg.sampai || '').slice(0, 16)}`);
+    for (const r of P.trx) {
+      if (r.tgl !== D0.d) continue;
+      const h = how.get(r.how) || { n: 0, l: 0, id: 0 }; h.n += r.n; h.l += r.laba; h.id++; how.set(r.how, h);
+      if (D0.cl && (D0.cl === '-' ? r.cl !== '-' : D0.cl === 'MD' ? r.cl !== 'MD' : r.cl !== D0.cl)) continue;
+      const up = r.r ? oxn(r.r.up) : '', u = up ? P.map(up).r : null;
+      list.push({ src, id: r.k, nama: r.r ? r.r.n : '(tidak ada di daftar reseller)', lv: r.r ? r.r.lv : '', up, upn: u ? u.n : '', cl: r.cl === 'MD' ? 'Mitra Digital' : r.cl === '-' ? '(tidak masuk cluster)' : r.cl, how: PUL_HOW[r.how] || r.how, n: r.n, laba: r.laba, om: r.om });
+    }
+  }
+  const hw = ['upline', 'nama', 'md', '-'].filter(k => how.has(k)).map(k => { const h = how.get(k); return kcard(PUL_HOW[k], f0(h.n) + ' TRX', `${f0(h.id)} ID · laba Rp ${f0(h.l)}`, k === '-' && h.n ? 'neg' : ''); });
+  const clOpt = [['', 'Semua'], ...Object.keys(PUL_COL).map(c => [c, c]), ['MD', 'Mitra Digital'], ['-', 'Tidak masuk cluster']].map(([v, l]) => `<option value="${v}"${D0.cl === v ? ' selected' : ''}>${l}</option>`).join('');
+  const ctl = `<div class="hrctl" style="margin-bottom:8px"><label>Tanggal <select data-pul="d">${dates.map(d => `<option value="${d}"${d === D0.d ? ' selected' : ''}>${esc(fLong(serOfIso(d)))}</option>`).join('')}</select></label><label>Cluster <select data-pul="cl">${clOpt}</select></label></div>`;
+  const cols = [{ l: 'SUMBER', get: x => x.src }, { l: 'ID', get: x => x.id }, { l: 'NAMA', get: x => x.nama, w: 1 }, { l: 'LEVEL', get: x => x.lv }, { l: 'ID UPLINE', get: x => x.up }, { l: 'NAMA UPLINE', get: x => x.upn, w: 1 }, { l: 'CLUSTER', get: x => x.cl, cls: v => v === '(tidak masuk cluster)' ? 'selneg' : '' }, { l: 'DASAR CLUSTER', get: x => x.how },
+    { l: 'TRX', get: x => x.n, f: 'i', n: 1 }, { l: 'LABA', get: x => x.laba, f: 'm', n: 1 }, { l: 'OMZET', get: x => x.om, f: 'm', n: 1 }];
+  if (!UI.sort.pulid) UI.sort.pulid = { c: 8, d: -1 };
+  const foot = fr => cols.map((c, i) => i === 0 ? `Total ${f0(fr.length)} ID` : c.l === 'TRX' ? f0(fr.reduce((t, x) => t + x.n, 0)) : c.l === 'LABA' ? f0(fr.reduce((t, x) => t + x.laba, 0)) : c.l === 'OMZET' ? f0(fr.reduce((t, x) => t + x.om, 0)) : '');
+  // per produk (tersedia untuk hari ini & kemarin)
+  const pm = new Map();
+  for (const src in PUL.data) for (const r of PUL.data[src].prod) {
+    if (r.tgl !== D0.d || (D0.cl && (D0.cl === '-' ? r.cl !== '-' : D0.cl === 'MD' ? r.cl !== 'MD' : r.cl !== D0.cl))) continue;
+    let x = pm.get(r.p); if (!x) pm.set(r.p, x = { p: r.p, n: 0, laba: 0, om: 0, ids: new Set() }); x.n += r.n; x.laba += r.laba; x.om += r.om; x.ids.add(src + '|' + r.k);
+  }
+  const pl = [...pm.values()].map(x => ({ p: x.p, n: x.n, laba: x.laba, om: x.om, id: x.ids.size }));
+  const pc = [{ l: 'KODE PRODUK', get: x => x.p }, { l: 'TRX', get: x => x.n, f: 'i', n: 1 }, { l: 'ID UNIK', get: x => x.id, f: 'i', n: 1 }, { l: 'LABA', get: x => x.laba, f: 'm', n: 1 }, { l: 'OMZET', get: x => x.om, f: 'm', n: 1 }];
+  if (!UI.sort.pulprod) UI.sort.pulprod = { c: 1, d: -1 };
+  const pfoot = fr => pc.map((c, i) => i === 0 ? `Total ${f0(fr.length)} produk` : c.l === 'TRX' ? f0(fr.reduce((t, x) => t + x.n, 0)) : c.l === 'LABA' ? f0(fr.reduce((t, x) => t + x.laba, 0)) : c.l === 'OMZET' ? f0(fr.reduce((t, x) => t + x.om, 0)) : '');
+  return `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Transaksi per ID — ${esc(fLong(serOfIso(D0.d)))}</h2><p class="cap">Transaksi sukses OtomaX per ID reseller. Cluster ditentukan dari ID admin cluster di rantai upline; bila tidak ketemu, dari 2 angka depan nama reseller atau upline-nya. Data transaksi tersimpan di OtomaX: ${esc(rng.join(' · ') || '–')}.</p></div></div>
+  ${ctl}${kgrid(hw)}<div style="margin-top:12px">${table('pulid', cols, list, { foot, title: 'Transaksi per ID', pageSize: 100, tools: dlBtns('pulid', 'Transaksi per ID') })}</div>
+  ${pl.length ? `<h3 style="margin:18px 0 8px">Per produk</h3>${table('pulprod', pc, pl, { foot: pfoot, title: 'Transaksi per produk', pageSize: 50, tools: dlBtns('pulprod', 'Transaksi per produk') })}` : '<p class="cap" style="margin-top:12px">Rincian per produk tersedia untuk hari ini dan kemarin.</p>'}</section>`;
+}
 function pulAttach() {
-  const host = $('#pulHost'); if (!host || !PUL.rows) return;
-  const f = window.__pulFrame; if (f && f.isConnected && host.contains(f)) return;
+  const view = $('#view'); if (!view) return;
+  let dock = document.getElementById('pulDock');
+  if (!dock || !dock.isConnected) { dock = document.createElement('div'); dock.id = 'pulDock'; dock.className = 'wrap'; view.insertAdjacentElement('afterend', dock); }
+  dock.hidden = UI.tab !== 'pulsa' || !PUL.rows;
+  if (!PUL.rows) return;
+  const f = window.__pulFrame;
+  if (f && f.isConnected && dock.contains(f)) {   // laporan tetap hidup; kirim data baru tanpa memuat ulang
+    if (PUL.fver !== PUL.ver) { try { f.contentWindow.postMessage({ type: 'pulsa-data', rows: PUL.rows.rows, srcName: PUL.rows.src, at: PUL.rows.atMs }, '*'); } catch (e) { /* abaikan */ } PUL.fver = PUL.ver; }
+    return;
+  }
   const init = { rows: PUL.rows.rows, srcName: PUL.rows.src, at: PUL.rows.atMs, theme: curTheme() === 'dark' ? 'dark' : 'light',
     user: { u: (CUSER || 'pengguna').split('@')[0], name: (CUSER || '').split('@')[0], role: CROLE === 'admin' || CSCOPE === 'pulsa' ? 'admin' : 'viewer' } };
   const html = PULSA_HTML.replace('<head>', '<head><script>window.__PULSA=' + JSON.stringify(init).replace(/</g, '\\u003c') + ';<\/script>');
   if (PUL.url) URL.revokeObjectURL(PUL.url);
   PUL.url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
+  const sec = document.createElement('section'); sec.className = 'card'; sec.style.cssText = 'padding:0;overflow:hidden;margin-bottom:24px';
   const fr = document.createElement('iframe'); fr.className = 'pulsafr'; fr.title = 'Laporan Poin TRX CB Regional'; fr.src = PUL.url;
-  host.appendChild(fr); window.__pulFrame = fr;
+  sec.appendChild(fr); dock.innerHTML = ''; dock.appendChild(sec); window.__pulFrame = fr; PUL.fver = PUL.ver;
 }
 VIEWS.pulsa = () => {
+  setTimeout(pulAttach, 0);
   if (!CLD) return '<div class="card empty">Menu ini memakai data OtomaX dan hanya tersedia di versi online (setelah login).</div>';
   if (!PUL.data && !PUL.busy && !PUL.err) pulLoad();
-  if (!PUL.timer) PUL.timer = setInterval(() => { if (UI.tab === 'pulsa' && !PUL.busy && !document.hidden) pulLoad(true); }, 300000);
-  if (!PUL.data || !Object.keys(PUL.data).length) return `<div class="card empty">${PUL.err ? esc(PUL.err) + '<div style="margin-top:10px"><button class="btn sm" type="button" data-act="pul-load">Coba lagi</button></div>' : 'Memuat data OtomaX…'}</div>`;
+  if (!PUL.timer) PUL.timer = setInterval(() => { if (UI.tab === 'pulsa' && !PUL.busy && !document.hidden) pulLoad(); }, 300000);
+  if (!PUL.data || !Object.keys(PUL.data).length) { PUL.rows = null; return `<div class="card empty">${PUL.err ? esc(PUL.err) + '<div style="margin-top:10px"><button class="btn sm" type="button" data-act="pul-load">Coba lagi</button></div>' : 'Memuat data OtomaX…'}</div>`; }
   const M = pulModel(); PUL.rows = M;
-  setTimeout(pulAttach, 0);
-  return pulPanel(M) + '<section class="card" style="padding:0;overflow:hidden"><div id="pulHost"></div></section>';
+  return pulPanel(M) + pulDetail(M);
 };
 VIEWS.kwa = () => kontakView('wa');
 VIEWS.ktg = () => kontakView('tg');
