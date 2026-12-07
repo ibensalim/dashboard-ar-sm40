@@ -1574,7 +1574,7 @@ const DEFAULT_EX = { LEVEL: ['MDP - DEPOSIT PLUS', 'H2H - X. H2H', 'KL - XIII. K
 const FF = [['SUMBER', 'Sumber', A.SUMBER], ['CLUSTER', 'Cluster', A.CLUSTER], ['LEVEL', 'Level', A.LEVEL], ['KATEGORI', 'Umur AR', A.KATEGORI], ['JADWAL TAGIHAN', 'Jadwal', A['JADWAL TAGIHAN']], ['TIM BATCH', 'Tim batch', A['TIM BATCH']], ['STATUS MITRA', 'Status', A['STATUS MITRA']], ['NAMA UPLINE SALES', 'Sales', A['NAMA UPLINE SALES']], ['ID UPLINE SALES', 'ID sales', A['ID UPLINE SALES'], A['NAMA UPLINE SALES']], ['ID CICILAN', 'Mitra (ID)', A['ID CICILAN'], A.NAMA], ['KETERANGAN', 'Keterangan', A.KETERANGAN]];
 const ID_FIELDS = new Set(['ID UPLINE SALES', 'ID CICILAN']);
 const fk = (k, v) => ID_FIELDS.has(k) ? vkey(v).toUpperCase() : k === 'LEVEL' ? String(vkey(v)).replace(/SOLISI/gi, 'SOLUSI') : vkey(v);   // LEVEL: ejaan SOLISI (MR1) disamakan dengan SOLUSI   // ID: huruf besar/kecil dianggap sama
-const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['pencapaian', 'Pencapaian'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['finance', 'LAPORAN FINANCE'], ['mut', 'Data mutasi'], ['db', 'Database'], ['pulsa', 'PULSA'], ['otomax', 'DATA OTOMAX'], ['kwa', 'WhatsApp'], ['ktg', 'Telegram']];
+const TABS = [['ringkasan', 'Ringkasan'], ['harian', 'Laporan harian'], ['lpcb', 'LP-CB'], ['pivot', 'Pivot (seperti Excel)'], ['pencapaian', 'Pencapaian'], ['cmp', 'Perbandingan'], ['cluster', 'Cluster × umur'], ['sales', 'Per sales'], ['droping', 'Ditarik / droping'], ['ar', 'Data AR'], ['finance', 'LAPORAN FINANCE'], ['mut', 'Data mutasi'], ['db', 'Database'], ['pulsa', 'PULSA'], ['bayar', 'PEMBAYARAN MITRA HARIAN'], ['otomax', 'DATA OTOMAX'], ['kwa', 'WhatsApp'], ['ktg', 'Telegram']];
 const AR_TABS = new Set(['pencapaian', 'ringkasan', 'hist', 'cmp', 'cluster', 'sales', 'droping', 'ar', 'harian', 'lpcb', 'mut']);   // tab yang memakai bar filter
 const CBX = E.CB, MUX = E.MU;
 /* kolom filter per kumpulan data: kunci FF -> [kolom nilai, kolom label] */
@@ -1812,15 +1812,15 @@ function shell() {
 <main><div class="wrap" id="view"></div></main>
 </div></div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div><div id="tip"></div><div class="pop" id="pop" hidden></div><div class="pop menu" id="menu" hidden></div>`;
-  const TG = { ringkasan: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA', otomax: 'SERVER', kwa: 'KONTAK' }, TI = { ringkasan: 'M3 12l9-8 9 8M5 10v10h14V10', harian: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', lpcb: 'M5 20V10M12 20V4M19 20v-7', pivot: 'M4 4h16v16H4zM4 10h16M10 4v16', pencapaian: 'M4 17l5-5 4 4 7-8M15 8h5v5', cmp: 'M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4', cluster: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sales: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6', droping: 'M12 4v12m0 0l-4-4m4 4l4-4M5 20h14', ar: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4', finance: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.7-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2M12 6v1.5M12 16.5V18', mut: 'M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3', db: 'M4 6c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3zM4 6v12c0 2 4 3 8 3s8-1 8-3V6M4 12c0 2 4 3 8 3s8-1 8-3', otomax: 'M3 12h4l3-8 4 16 3-8h4', pulsa: 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2', kwa: 'M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.3A8.5 8.5 0 1 1 21 11.5z', ktg: 'M21 4L3 11l6 2m12-9l-4 16-6-7m10-9L9 13m0 0v6l3-3' };
+  const TG = { ringkasan: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA', otomax: 'SERVER', kwa: 'KONTAK' }, TI = { bayar: 'M12 3v18M17 7H9.5a2.5 2.5 0 000 5h5a2.5 2.5 0 010 5H6', ringkasan: 'M3 12l9-8 9 8M5 10v10h14V10', harian: 'M4 5h16v15H4zM4 10h16M9 3v4M15 3v4', lpcb: 'M5 20V10M12 20V4M19 20v-7', pivot: 'M4 4h16v16H4zM4 10h16M10 4v16', pencapaian: 'M4 17l5-5 4 4 7-8M15 8h5v5', cmp: 'M7 4v16M17 4v16M3 8l4-4 4 4M13 16l4 4 4-4', cluster: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z', sales: 'M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c1-4 4-6 8-6s7 2 8 6', droping: 'M12 4v12m0 0l-4-4m4 4l4-4M5 20h14', ar: 'M5 4h14v16H5zM9 9h6M9 13h6M9 17h4', finance: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM9.5 9.5c0-1.2 1.1-2 2.5-2s2.5.8 2.5 2-1.1 1.7-2.5 2-2.5.8-2.5 2 1.1 2 2.5 2 2.5-.8 2.5-2M12 6v1.5M12 16.5V18', mut: 'M7 4v16m0 0l-3-3m3 3l3-3M17 20V4m0 0l-3 3m3-3l3 3', db: 'M4 6c0-2 4-3 8-3s8 1 8 3-4 3-8 3-8-1-8-3zM4 6v12c0 2 4 3 8 3s8-1 8-3V6M4 12c0 2 4 3 8 3s8-1 8-3', otomax: 'M3 12h4l3-8 4 16 3-8h4', pulsa: 'M7 2h10a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H7a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1zM11 18h2', kwa: 'M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.3A8.5 8.5 0 1 1 21 11.5z', ktg: 'M21 4L3 11l6 2m12-9l-4 16-6-7m10-9L9 13m0 0v6l3-3' };
   { const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${TI[k] || 'M5 12h14'}"/></svg>`,
       btn = ([k, l]) => `<button class="tab" role="tab" type="button" data-tab="${k}" aria-selected="${UI.tab === k}">${ico(k)}<span>${l}</span></button>`,
-      OUT = new Set(['ringkasan', 'otomax', 'kwa', 'ktg', 'pulsa']), MS = { harian: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA' },
+      OUT = new Set(['ringkasan', 'otomax', 'kwa', 'ktg', 'pulsa', 'bayar']), MS = { harian: 'LAPORAN', cmp: 'ANALISA', ar: 'DATA' },
       sec = (id, title, inner) => { const off = lsGet('ar-sm40-sec-' + id) === '0'; return `<button class="secbtn" type="button" data-sec="${id}" aria-expanded="${!off}"><span>${title}</span><svg class="chev" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button><div class="secbody" data-secbody="${id}"${off ? ' hidden' : ''}>${inner}</div>`; };
     const first = TABS.find(([k]) => k === 'ringkasan' && tabOk(k)), ms = TABS.filter(([k]) => !OUT.has(k) && k !== 'pulsa' && tabOk(k)), rest = TABS.filter(([k]) => (k === 'otomax' || k === 'kwa' || k === 'ktg') && tabOk(k));
     $('#tabs').innerHTML = (first ? btn(first) : '')
       + (ms.length ? sec('msol', 'M-SOLUTION', ms.map(t => (MS[t[0]] ? `<div class="tgrp">${MS[t[0]]}</div>` : '') + btn(t)).join('')) : '')
-      + sec('pulsa', 'PULSA', btn(['pulsa', 'Beranda PULSA']))
+      + sec('pulsa', 'PULSA', btn(['pulsa', 'Beranda PULSA']) + (tabOk('bayar') ? btn(['bayar', 'PEMBAYARAN MITRA HARIAN']) : ''))
       + rest.map(t => (TG[t[0]] ? `<div class="tgrp">${TG[t[0]]}</div>` : '') + btn(t)).join('');
     $('#tabs').querySelectorAll('[data-sec]').forEach(bt => { bt.onclick = () => { const id = bt.dataset.sec, body = $('#tabs').querySelector(`[data-secbody="${id}"]`), off = !body.hidden; body.hidden = off; bt.setAttribute('aria-expanded', String(!off)); lsSet('ar-sm40-sec-' + id, off ? '0' : '1'); }; }); }
   document.body.classList.toggle('sideoff', lsGet('ar-sm40-side') === '0');
@@ -2375,6 +2375,86 @@ VIEWS.cluster = () => {
 function salesGroups(rows) {
   return [...groupBy(rows, A['NAMA UPLINE SALES']).entries()].map(([k, g]) => ({ k, g, t: totals(g) })).sort((a, b) => a.t.saldo - b.t.saldo);
 }
+
+
+/* ===== PEMBAYARAN MITRA HARIAN (menu PULSA): siapa sudah / belum bayar per sales & jadwal, sampai jam tertentu ===== */
+const PB = { busy: false, err: '', data: null, at: 0, made: '', d: '', t: '', jd: null, sales: '', cl: '', st: '', last: null };
+const PB_JD = ['SN', 'SL', 'RB', 'SH'], PB_TOL = 1000;
+const pbWd = iso => new Date(iso + 'T00:00:00Z').getUTCDay();
+const pbDef = d => PB_JD.filter(j => hrSched(j, pbWd(d)));
+async function pbLoad() {
+  if (PB.busy) return; PB.busy = true; PB.err = ''; if (UI.tab === 'bayar') render();
+  try {
+    const data = {}; let made = '';
+    for (const k of ['mr1', 'mr2']) {
+      if (!S.data[k.toUpperCase()]) continue;
+      const d = await oxFetchOne(k); if (!d) continue;
+      const dm = String(d.meta.dibuat || ''); if (dm > made) made = dm;
+      data[k.toUpperCase()] = { made: dm, rs: new Map((d.reseller || []).map(r => [oxn(r.k), r])), mut: d.mutasiMitra || [] };
+    }
+    if (!Object.keys(data).length) PB.err = 'Data OtomaX belum ada di cloud. Pastikan sinkron OtomaX berjalan.';
+    PB.data = data; PB.made = made;
+    if (made) { const lo = new Date(made.slice(0, 10) + 'T00:00:00Z'); lo.setUTCDate(lo.getUTCDate() - 45); const ls = lo.toISOString().slice(0, 10); for (const k in data) data[k].mut = data[k].mut.filter(m => String(m.tgl) >= ls && N(m.jml) > 0); }
+  } catch (e) { console.error(e); PB.err = 'Gagal memuat data OtomaX: ' + e.message; }
+  PB.busy = false; PB.at = Date.now(); if (UI.tab === 'bayar') render();
+}
+function pbModel() {
+  const d = PB.d || (PB.made || '').slice(0, 10) || new Date().toISOString().slice(0, 10), jd = PB.jd || new Set(pbDef(d)), cut = PB.t || '23:59', dser = serOfIso(d);
+  const pay = new Map();
+  for (const src in PB.data || {}) for (const m of PB.data[src].mut) {
+    const t = String(m.tgl); if (t.slice(0, 10) !== d || t.slice(11, 16) > cut) continue;
+    const k = src + '|' + oxn(m.k); let x = pay.get(k); if (!x) pay.set(k, x = { s: 0, last: '' }); x.s += N(m.jml); if (t.slice(11, 16) > x.last) x.last = t.slice(11, 16);
+  }
+  const all = [], rows = [];
+  for (const r of R.ar) {
+    const src = r[A.SUMBER], id = r[A['ID CICILAN']], k = src + '|' + oxn(id), kj = String(r[A['KODE JADWAL']] || '').trim().toUpperCase(), tt = r[A['TGL TRX']];
+    const py = pay.get(k), bayar = py ? py.s : 0, rs = PB.data && PB.data[src] ? PB.data[src].rs.get(oxn(id)) : null, saldo = rs ? N(rs.s) : N(r[A.SALDO]);
+    const x = { src, id, nama: r[A.NAMA], sales: txt(r[A['NAMA UPLINE SALES']]) || '(tanpa sales)', cl: txt(r[A.CLUSTER]) || '(tanpa cluster)', kj: kj || '-', saldo, tag: N(r[A['CICILAN PERTAGIHAN']]), bayar, last: py ? py.last : '' };
+    x.sel = x.bayar - x.tag;
+    x.st = x.bayar <= 0 ? 'Belum bayar' : !(x.tag > 0) ? 'Sudah bayar' : Math.abs(x.sel) <= PB_TOL ? 'Pas' : x.sel < 0 ? 'Kurang' : 'Lebih';
+    x.due = jd.has(kj) && !(isNum(tt) && dser !== null && Math.floor(tt) >= dser) && (saldo < 0 || bayar > 0);
+    all.push(x); if (x.due && (!PB.sales || x.sales === PB.sales) && (!PB.cl || x.cl === PB.cl)) rows.push(x);
+  }
+  return { d, jd, cut, all, rows };
+}
+function pbExport(rows) {
+  const header = ['ID MITRA', 'NAMA MITRA', 'SALES', 'CLUSTER', 'JADWAL', 'SALDO MINUS DI OTOMAX', 'TAGIHAN', 'JUMLAH BAYAR', 'SELISIH', 'STATUS', 'BAYAR TERAKHIR (JAM)'];
+  X.writeXlsx([{ name: 'PEMBAYARAN MITRA', header, rows: rows.map(x => [x.id, x.nama, x.sales, x.cl, x.kj, x.saldo, x.tag, x.bayar, x.sel, x.st, x.last]), fmt: header.map((h, i) => i >= 5 && i <= 8 ? 'n' : ''), widths: header.map((h, i) => i === 1 || i === 2 ? 34 : 16) }]).then(b => download(b, `${stamp()}_PEMBAYARAN_MITRA_HARIAN.xlsx`));
+}
+VIEWS.bayar = () => {
+  if (!CLD) return '<div class="card empty">Menu ini memakai data OtomaX dan hanya tersedia di versi online (setelah login).</div>';
+  if (!PB.data && !PB.busy && !PB.err) pbLoad(); else if (PB.data && !PB.busy && Date.now() - PB.at > 300000) pbLoad();
+  if (!PB.data) return `<div class="card empty">${PB.err ? esc(PB.err) + '<div style="margin-top:10px"><button class="btn sm" type="button" data-act="pb-load">Coba lagi</button></div>' : 'Memuat data OtomaX…'}</div>`;
+  const M = pbModel(), rows = M.rows, f0 = nf0.format, N0 = (a, p) => a.filter(p).length;
+  const sudah = rows.filter(x => x.bayar > 0), belum = rows.filter(x => x.bayar <= 0), tag = rows.reduce((t, x) => t + x.tag, 0), by = rows.reduce((t, x) => t + x.bayar, 0);
+  const cnt = s => N0(rows, x => x.st === s), tot = M.all.filter(x => (!PB.sales || x.sales === PB.sales) && (!PB.cl || x.cl === PB.cl)).length;
+  const list = PB.st ? rows.filter(x => PB.st === 'Sudah' ? x.bayar > 0 : PB.st === 'Belum' ? x.bayar <= 0 : x.st === PB.st) : rows;
+  PB.last = list;
+  const sls = [...new Set(M.all.map(x => x.sales))].sort((a, b) => a.localeCompare(b, 'id')), cls = [...new Set(M.all.map(x => x.cl))].sort((a, b) => a.localeCompare(b, 'id'));
+  const opt = (vals, cur) => `<option value="">Semua</option>${vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('')}`;
+  const chips = PB_JD.map(j => `<button class="btn sm${M.jd.has(j) ? ' pri' : ''}" type="button" data-act="pb-jd" data-v="${j}">${j}</button>`).join('');
+  const stb = [['', 'Semua'], ['Sudah', 'Sudah bayar'], ['Belum', 'Belum bayar'], ['Pas', 'Pas'], ['Kurang', 'Kurang'], ['Lebih', 'Lebih']].map(([k, l]) => `<button class="btn sm${PB.st === k ? ' pri' : ''}" type="button" data-act="pb-st" data-v="${k}">${l}</button>`).join('');
+  const made = Object.entries(PB.data).map(([s, x]) => `${s} ${esc(String(x.made).slice(11, 16))}`).join(' · ');
+  const ctl = `<div class="hrctl" style="margin-bottom:8px"><label>Tanggal <input type="date" data-pb="d" value="${esc(M.d)}"></label><label>Sampai jam <input type="time" data-pb="t" value="${esc(PB.t)}"></label><span class="muted">Jadwal:</span>${chips}<button class="btn sm" type="button" data-act="pb-jd-all">Semua jadwal</button><button class="btn sm" type="button" data-act="pb-jd-today">Jadwal hari ini</button><label>Sales <select data-pb="sales">${opt(sls, PB.sales)}</select></label><label>Cluster <select data-pb="cl">${opt(cls, PB.cl)}</select></label><button class="btn sm" type="button" data-act="pb-load"${PB.busy ? ' disabled' : ''}>${PB.busy ? 'Memuat…' : 'Muat ulang'}</button></div>`;
+  const kp = kgrid([kcard('Total mitra', f0(tot), PB.sales ? esc(PB.sales) : 'semua jadwal'), kcard('Terjadwal', f0(rows.length), `jadwal ${[...M.jd].join(', ') || '–'}`), kcard('Sudah bayar', f0(sudah.length) + ' akun', `Rp ${f0(by)} dari tagihan Rp ${f0(tag)}`), kcard('Belum bayar', f0(belum.length) + ' akun', `tagihan Rp ${f0(belum.reduce((t, x) => t + x.tag, 0))}`, belum.length ? 'neg' : ''), kcard('Tingkat bayar', rows.length ? nf2.format(sudah.length / rows.length * 100) + '%' : '–', `pas ${f0(cnt('Pas'))} · kurang ${f0(cnt('Kurang'))} · lebih ${f0(cnt('Lebih'))}`)]);
+  const g = new Map(); for (const x of M.all) { let s = g.get(x.sales); if (!s) g.set(x.sales, s = { sales: x.sales, total: 0, due: 0, ok: 0, no: 0, pas: 0, kur: 0, leb: 0, tag: 0, by: 0 }); s.total++; }
+  for (const x of M.all.filter(x => x.due && (!PB.cl || x.cl === PB.cl))) { const s = g.get(x.sales); s.due++; s.tag += x.tag; s.by += x.bayar; if (x.bayar > 0) s.ok++; else s.no++; if (x.st === 'Pas') s.pas++; else if (x.st === 'Kurang') s.kur++; else if (x.st === 'Lebih') s.leb++; }
+  const sumRows = [...g.values()].filter(s => !PB.sales || s.sales === PB.sales);
+  const sc = [{ l: 'SALES', get: s => s.sales, w: 1 }, { l: 'TOTAL MITRA', get: s => s.total, f: 'i', n: 1 }, { l: 'TERJADWAL', get: s => s.due, f: 'i', n: 1 }, { l: 'SUDAH BAYAR', get: s => s.ok, f: 'i', n: 1, cls: () => 'selpos' }, { l: 'BELUM BAYAR', get: s => s.no, f: 'i', n: 1, cls: v => v > 0 ? 'selneg' : '' },
+    { l: 'PAS', get: s => s.pas, f: 'i', n: 1 }, { l: 'KURANG', get: s => s.kur, f: 'i', n: 1 }, { l: 'LEBIH', get: s => s.leb, f: 'i', n: 1 }, { l: 'TAGIHAN', get: s => s.tag, f: 'm', n: 1 }, { l: 'TERBAYAR', get: s => s.by, f: 'm', n: 1 }, { l: '% BAYAR', get: s => s.due ? Math.round(s.ok / s.due * 1000) / 10 : null, f: 'd1', n: 1 }];
+  if (!UI.sort.pbsum) UI.sort.pbsum = { c: 4, d: -1 };
+  const sfoot = fr => ['Total ' + f0(fr.length) + ' sales'].concat(['total', 'due', 'ok', 'no', 'pas', 'kur', 'leb', 'tag', 'by'].map(k => f0(fr.reduce((t, s) => t + s[k], 0))), [fr.reduce((t, s) => t + s.due, 0) ? nf1.format(fr.reduce((t, s) => t + s.ok, 0) / fr.reduce((t, s) => t + s.due, 0) * 100) : '']);
+  const stCls = v => v === 'Belum bayar' || v === 'Kurang' ? 'selneg' : v === 'Pas' || v === 'Sudah bayar' ? 'selpos' : 'cbblue';
+  const dc = [{ l: 'ID MITRA', get: x => x.id }, { l: 'NAMA MITRA', get: x => x.nama, w: 1 }, { l: 'SALES', get: x => x.sales, w: 1 }, { l: 'CLUSTER', get: x => x.cl }, { l: 'JADWAL', get: x => x.kj },
+    { l: 'SALDO MINUS DI OTOMAX', get: x => x.saldo, f: 'm', n: 1, cls: () => 'selneg' }, { l: 'TAGIHAN', get: x => x.tag, f: 'm', n: 1 }, { l: 'JUMLAH BAYAR', get: x => x.bayar, f: 'm', n: 1 }, { l: 'SELISIH', get: x => x.sel, f: 'm', n: 1, cls: selCls },
+    { l: 'STATUS', get: x => x.st, cls: stCls }, { l: 'BAYAR TERAKHIR (JAM)', get: x => x.last }];
+  if (!UI.sort.pbdet) UI.sort.pbdet = { c: 9, d: -1 };
+  const dfoot = fr => dc.map((c, i) => i === 0 ? `Total ${f0(fr.length)} mitra` : c.l === 'SALDO MINUS DI OTOMAX' ? f0(fr.reduce((t, x) => t + x.saldo, 0)) : c.l === 'TAGIHAN' ? f0(fr.reduce((t, x) => t + x.tag, 0)) : c.l === 'JUMLAH BAYAR' ? f0(fr.reduce((t, x) => t + x.bayar, 0)) : c.l === 'SELISIH' ? f0(fr.reduce((t, x) => t + x.sel, 0)) : '');
+  return `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>PEMBAYARAN MITRA HARIAN</h2><p class="cap">Data OtomaX per ${esc(made)} · pembayaran = uang masuk (mutasi) mitra pada ${esc(fLong(serOfIso(M.d)))} sampai jam ${esc(M.cut)} · pas = selisih dalam ±Rp ${f0(PB_TOL)} dari tagihan jadwal · memuat ulang otomatis tiap 5 menit.</p></div><span class="tbr"><button class="btn sm pri" type="button" data-act="pb-x">Ekspor Excel</button></span></div>
+  ${ctl}${kp}</section>
+  <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan per sales</h2></div></div>${table('pbsum', sc, sumRows, { all: true, foot: sfoot, title: 'Ringkasan per sales' })}</section>
+  <section class="card"><div class="cardhead"><div><h2>Daftar mitra (${f0(list.length)})</h2></div></div><div class="hrctl" style="margin-bottom:8px">${stb}</div>${table('pbdet', dc, list, { foot: dfoot, title: 'Pembayaran mitra', pageSize: 100 })}</section>`;
+};
 
 /* ===== Per sales -> daftar mitra MS & MSL: harga beli, harga jual, laba, total bayar, selisih (H.JUAL - total bayar) ===== */
 const SM = { mode: 'mitra' };
@@ -4677,6 +4757,12 @@ function bind() {
       case 'snap-load': snapLoad(); break;
       case 'snap-x': snapExport(); break;
       case 'smode': SM.mode = v; render(); break;
+      case 'pb-load': PB.err = ''; PB.at = 0; pbLoad(); break;
+      case 'pb-st': PB.st = v; UI.page.pbdet = 0; render(); break;
+      case 'pb-jd': { const cur = PB.jd || new Set(pbDef(pbModel().d)); if (cur.has(v)) cur.delete(v); else cur.add(v); PB.jd = cur; UI.page.pbdet = 0; render(); break; }
+      case 'pb-jd-all': PB.jd = new Set(PB_JD); UI.page.pbdet = 0; render(); break;
+      case 'pb-jd-today': PB.jd = null; UI.page.pbdet = 0; render(); break;
+      case 'pb-x': if (PB.last) pbExport(PB.last); break;
       case 'hrm-mode': HRM.mode = v; render(); break;
       case 'hrm-reset': Object.assign(HRM, { q: '', cl: '', sales: '', from: null, to: null }); UI.page.hmitra = 0; render(); break;
       case 'hrm-x': if (HRM.last) hrmExport(HRM.last.list, HRM.last.cols); break;
@@ -4760,6 +4846,7 @@ function bind() {
     const t = e.target;
     if (t.id === 'sdSel') { SD.wa = t.value; render(); return; }
     if (t.dataset.cmp) { UI.cmp[t.dataset.cmp] = t.value; savePrefs(); render(); return; }
+    if (t.dataset.pb) { PB[t.dataset.pb] = t.value; UI.page.pbdet = 0; render(); return; }
     if (t.dataset.hrm) { const k = t.dataset.hrm; if (k === 'from' || k === 'to') HRM[k] = t.value ? serOfIso(t.value) : null; else HRM[k] = t.value; UI.page.hmitra = 0; render(); return; }
     if (t.dataset.snap) { const k = t.dataset.snap; RSN[k] = t.value; if (k === 'd') { RSN.rows = null; RSN.err = ''; } render(); return; }
     if (t.dataset.rsl) { RSL[t.dataset.rsl] = t.value; render(); return; }
@@ -4842,7 +4929,7 @@ function startEdit(td) {
 const ACC_SCOPE = { 'adminrsu@gmail.com': 'rsu', 'adminpulsa@gmail.com': 'pulsa' };
 const scopeOf = (role, email) => role === 'admin' ? 'full' : (role === 'pulsa' || ACC_SCOPE[String(email).toLowerCase()] === 'pulsa') ? 'pulsa' : (role === 'rsu' || ACC_SCOPE[String(email).toLowerCase()] === 'rsu') ? 'rsu' : 'full';
 let CSCOPE = 'full';
-const tabOk = k => CSCOPE === 'full' || (CSCOPE === 'rsu' ? !['otomax', 'kwa', 'ktg'].includes(k) : k === 'pulsa');
+const tabOk = k => CSCOPE === 'full' || (CSCOPE === 'rsu' ? !['otomax', 'kwa', 'ktg'].includes(k) : (k === 'pulsa' || k === 'bayar'));
 const firstTab = () => (TABS.find(t => tabOk(t[0])) || TABS[0])[0];
 let CSES = null, CROLE = null, CUSER = null, cloudTimer = null, cloudBusy = false, cloudSig = '', cloudDirty = false;
 const SB_KEY = 'ar-sm40-sb';
