@@ -1664,7 +1664,7 @@ async function gzipB64(obj) {
 function refDate() {
   const st = S.settings || {};
   if (st.refMode === 'manual' && isNum(st.refDate)) return st.refDate;
-  return E.todaySerial() - 1;   // = TODAY()-1 seperti sel B1 di Excel
+  return E.todaySerial();   // hari ini (realtime); sebelumnya TODAY()-1 seperti sel B1 di Excel
 }
 const THEMES = [['light', 'Terang'], ['soft', 'Lembut'], ['warm', 'Oranye'], ['dark', 'Gelap']];
 function curTheme() { const t = document.documentElement.dataset.theme; return THEMES.some(x => x[0] === t) ? t : 'light'; }
@@ -4679,7 +4679,7 @@ function openSettings() {
     <h3>Tema tampilan</h3>
     <div class="themepick">${THEMES.map(([k, l]) => `<button type="button" class="sw-${k}" data-theme-set="${k}" aria-pressed="${curTheme() === k}"><i></i>${l}</button>`).join('')}</div>
     <h3>Tanggal acuan (sel B1)</h3>
-    <div class="row"><label><input type="radio" name="refm" value="auto" ${st.refMode !== 'manual' ? 'checked' : ''}> Otomatis — kemarin (=TODAY()-1, sama seperti Excel)</label></div>
+    <div class="row"><label><input type="radio" name="refm" value="auto" ${st.refMode !== 'manual' ? 'checked' : ''}> Otomatis — hari ini (realtime, mengikuti tanggal komputer)</label></div>
     <div class="row" style="margin-top:6px"><label><input type="radio" name="refm" value="manual" ${st.refMode === 'manual' ? 'checked' : ''}> Tanggal tertentu</label><input type="date" id="refd" value="${iso}"></div>
     <h3>Tabel tenor</h3><p class="note" style="margin-top:0">Kode diambil dari nama cicilan (mis. "120X"). Pembagi = kolom "3 HARI" di Excel.</p>
     <div class="tblwrap" style="max-height:none"><table id="tenorT"><thead><tr><th>Kode</th><th>Tenor (kali)</th><th>Tenor harian (hari)</th><th>Pembagi</th><th></th></tr></thead><tbody>
