@@ -954,6 +954,26 @@ table.pbm{width:100%;border-collapse:collapse;font-size:13px}table.pbm th{font-s
 .rb .rb-popt{opacity:0;transform-box:view-box;transform-origin:88px 46px;animation:rbPopT 5.2s ease-out infinite}
 @keyframes rbPopT{0%,69.5%{opacity:0;transform:scale(.4) rotate(-8deg)}71.5%{opacity:1;transform:scale(1.15) rotate(-8deg)}80%{opacity:1;transform:translateY(-3px) scale(1) rotate(-8deg)}86%,100%{opacity:0;transform:translateY(-6px) scale(.9) rotate(-8deg)}}
 .rbreph .rb *{animation:none!important}.rbreph .rb .rb-gum{display:none}
+
+/* lampiran gambar di form Bantuan & Masukan */
+.rbopt{font-weight:500;color:var(--ink2);margin-left:4px}
+.rbatt{display:flex;flex-wrap:wrap;gap:8px}
+.rbth{position:relative;width:72px;height:72px;border-radius:12px;overflow:hidden;border:1.5px solid var(--line);background:var(--bg);animation:rbIn .3s cubic-bezier(.3,1.4,.5,1) both}
+.rbth img{width:100%;height:100%;object-fit:cover;display:block}
+.rbthx{position:absolute;top:4px;right:4px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(20,23,52,.78);color:#fff;display:grid;place-items:center;cursor:pointer;padding:0}
+.rbthx:hover{background:#E5352B}
+.rbadd{position:relative;width:72px;height:72px;border-radius:12px;border:1.5px dashed var(--ink2);color:var(--ink2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:10.5px;font-weight:600;line-height:1.15;text-align:center;cursor:pointer;transition:border-color .15s,color .15s,background .15s}
+.rbadd:hover,.rbadd:focus-within{border-color:var(--acc);color:var(--accInk);background:rgba(240,122,34,.06)}
+.rbadd input{position:absolute;inset:0;opacity:0;cursor:pointer;width:100%;height:100%}
+.rbatth{font-size:11.5px;color:var(--ink2);line-height:1.35}
+.rbform.drag{border-color:var(--acc);box-shadow:0 0 0 4px rgba(240,122,34,.18)}
+.rbform.drag .rbadd{border-color:var(--acc);color:var(--accInk);background:rgba(240,122,34,.08)}
+.rbimgs{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.rbimgs a,.rbimgph{display:block;width:84px;height:64px;border-radius:9px;overflow:hidden;border:1px solid var(--line);background:var(--line2)}
+.rbimgs img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .2s}
+.rbimgs a:hover img{transform:scale(1.06)}
+.rbimgph{animation:rbDot 1.2s ease-in-out infinite;opacity:.6}
+.tkimgs a,.tkimgs .rbimgph{width:132px;height:96px}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -6558,7 +6578,7 @@ const aksNode = (path) => { let n = { c: aksTree() }; for (const i of String(pat
 const AKU_SQL = `-- DASHBOARD SERVER: menu ADMINISTRASI (Pengguna, Pertanyaan & Masukan)
 --   * Login Terakhir & Aktivitas Terakhir
 --   * Tambah akun login + password, ganti password, ubah nama & hak data (role)
---   * Bantuan & Masukan: pesan dari robot CS Ricky Bawel dan balasan admin
+--   * Bantuan & Masukan: pesan dari robot CS Ricky Bawel (bisa dengan screenshot) dan balasan admin
 -- Jalankan di Supabase > SQL Editor > Run. Aman dijalankan ulang (versi lama ikut diperbarui).
 create table if not exists public.pengguna_aktivitas (
   email text primary key,
@@ -6658,11 +6678,27 @@ create table if not exists public.masukan (
   dibalas_oleh text,
   dibalas_pada timestamptz
 );
+alter table public.masukan add column if not exists lampiran text[];
 alter table public.masukan enable row level security;
 create index if not exists masukan_email_idx on public.masukan (email, dibuat desc);
 
--- kirim pesan (semua akun yang login)
-create or replace function public.kirim_masukan(p_nama text, p_pesan text, p_kategori text default 'pertanyaan', p_halaman text default null)
+-- tempat gambar lampiran (privat): pengirim hanya bisa mengunggah ke foldernya sendiri, admin bisa melihat semua
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('masukan', 'masukan', false, 3145728, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "masukan_unggah_sendiri" on storage.objects;
+create policy "masukan_unggah_sendiri" on storage.objects for insert to authenticated
+  with check (bucket_id = 'masukan' and (storage.foldername(name))[1] = lower(auth.jwt() ->> 'email'));
+drop policy if exists "masukan_lihat" on storage.objects;
+create policy "masukan_lihat" on storage.objects for select to authenticated
+  using (bucket_id = 'masukan' and ((storage.foldername(name))[1] = lower(auth.jwt() ->> 'email') or public.saya_admin()));
+drop policy if exists "masukan_hapus" on storage.objects;
+create policy "masukan_hapus" on storage.objects for delete to authenticated
+  using (bucket_id = 'masukan' and ((storage.foldername(name))[1] = lower(auth.jwt() ->> 'email') or public.saya_admin()));
+
+-- kirim pesan (semua akun yang login), boleh dengan sampai 3 gambar
+drop function if exists public.kirim_masukan(text, text, text, text);
+create or replace function public.kirim_masukan(p_nama text, p_pesan text, p_kategori text default 'pertanyaan', p_halaman text default null, p_lampiran text[] default null)
 returns bigint language plpgsql security definer set search_path = public as $$
 declare
   e text := lower(auth.jwt() ->> 'email');
@@ -6674,10 +6710,14 @@ begin
   if (select count(*) from public.masukan where email = e and dibuat > now() - interval '1 hour') >= 20 then
     raise exception 'Terlalu banyak pesan dalam 1 jam. Coba lagi nanti.';
   end if;
-  insert into public.masukan (email, nama, kategori, pesan, halaman)
+  if coalesce(array_length(p_lampiran, 1), 0) > 3 then raise exception 'Maksimal 3 gambar per pesan.'; end if;
+  if exists (select 1 from unnest(coalesce(p_lampiran, '{}'::text[])) x where x not like e || '/%' or x like '%..%') then
+    raise exception 'Lampiran tidak valid.';
+  end if;
+  insert into public.masukan (email, nama, kategori, pesan, halaman, lampiran)
   values (e, left(trim(p_nama), 80),
           case when p_kategori in ('pertanyaan', 'kendala', 'saran') then p_kategori else 'pertanyaan' end,
-          left(trim(p_pesan), 2000), left(p_halaman, 120))
+          left(trim(p_pesan), 2000), left(p_halaman, 120), nullif(p_lampiran, '{}'::text[]))
   returning id into nid;
   return nid;
 end;
@@ -6718,8 +6758,8 @@ revoke all on function public.daftar_pengguna() from public, anon;
 grant execute on function public.daftar_pengguna() to authenticated;
 revoke all on function public.simpan_pengguna(text, text, text, text) from public, anon;
 grant execute on function public.simpan_pengguna(text, text, text, text) to authenticated;
-revoke all on function public.kirim_masukan(text, text, text, text) from public, anon;
-grant execute on function public.kirim_masukan(text, text, text, text) to authenticated;
+revoke all on function public.kirim_masukan(text, text, text, text, text[]) from public, anon;
+grant execute on function public.kirim_masukan(text, text, text, text, text[]) to authenticated;
 revoke all on function public.masukan_saya() from public, anon;
 grant execute on function public.masukan_saya() to authenticated;
 revoke all on function public.daftar_masukan() from public, anon;
@@ -6958,7 +6998,7 @@ const RB_KAT = [['pertanyaan', 'Pertanyaan', 'Pertanyaan Anda', 'Contoh: Bagaima
   ['kendala', 'Kendala', 'Ceritakan kendalanya', 'Contoh: Sejak pagi data PEMBAYARAN MITRA HARIAN tidak muncul.'],
   ['saran', 'Saran', 'Saran Anda', 'Contoh: Tambahkan filter per sales di Laporan harian.']];
 const RB_ST = { baru: 'Terkirim', diproses: 'Diproses', selesai: 'Selesai' };
-const HELP = { open: false, tab: 'kirim', kat: 'pertanyaan', nama: '', pesan: '', busy: false, err: '', sent: null, mine: null, mineBusy: false, mineErr: '', intro: false, seq: 0, wave: false };
+const HELP = { files: [], open: false, tab: 'kirim', kat: 'pertanyaan', nama: '', pesan: '', busy: false, err: '', sent: null, mine: null, mineBusy: false, mineErr: '', intro: false, seq: 0, wave: false };
 let CNAMA = '';
 const helpOk = () => !!CLD && featOk('help');
 const helpMe = () => String(CUSER || '').toLowerCase();
@@ -6985,7 +7025,17 @@ function helpMount() {
       case 'kat': HELP.kat = v; helpForm2(); break;
       case 'lagi': HELP.sent = null; HELP.tab = 'kirim'; helpRender(); setTimeout(() => { const t = $('#rbPesan'); if (t) t.focus(); }, 30); break;
       case 'reload': helpMine(); break;
+      case 'unatt': { const i = HELP.files.findIndex(f => f.id === v); if (i >= 0) { try { URL.revokeObjectURL(HELP.files[i].url); } catch (e) { /* abaikan */ } HELP.files.splice(i, 1); helpAttRender(); const er = $('#rbAttErr'); if (er) er.hidden = true; } break; }
     }
+  });
+  w.addEventListener('change', e => { if (e.target.id === 'rbFile') { const fl = e.target.files; helpAddFiles(fl ? [...fl] : []); e.target.value = ''; } });
+  w.addEventListener('dragover', e => { const d = e.target.closest && e.target.closest('#rbform'); if (!d || !e.dataTransfer || ![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); d.classList.add('drag'); });
+  w.addEventListener('dragleave', e => { const d = e.target.closest && e.target.closest('#rbform'); if (d && !d.contains(e.relatedTarget)) d.classList.remove('drag'); });
+  w.addEventListener('drop', e => { const d = e.target.closest && e.target.closest('#rbform'); if (!d) return; e.preventDefault(); d.classList.remove('drag'); helpAddFiles(e.dataTransfer ? [...e.dataTransfer.files] : []); });
+  document.addEventListener('paste', e => {
+    if (!HELP.open || HELP.tab !== 'kirim' || HELP.sent || !$('#rbform')) return;
+    const fs = [...((e.clipboardData && e.clipboardData.items) || [])].filter(i => i.kind === 'file' && /^image\//.test(i.type)).map(i => i.getAsFile());
+    if (!fs.length) return; e.preventDefault(); helpAddFiles(fs);
   });
   w.addEventListener('submit', e => { if (e.target.id === 'rbform') { e.preventDefault(); helpSend(); } });
   let rdT = null;
@@ -7039,6 +7089,7 @@ function helpForm() {
     <div class="rbkat" role="radiogroup" aria-label="Jenis pesan">${RB_KAT.map(([v, l]) => `<button type="button" role="radio" class="rbk rbk-${v}" data-rb="kat" data-v="${v}" aria-checked="${HELP.kat === v}">${rbIco(v, 15)}${l}</button>`).join('')}</div>
     <label class="rbf"><span>Nama</span><input id="rbNama" maxlength="80" value="${esc(HELP.nama)}" placeholder="Nama Anda" autocomplete="name"></label>
     <label class="rbf"><span id="rbPl">${k[2]}</span><textarea id="rbPesan" rows="3" maxlength="2000" placeholder="${esc(k[3])}">${esc(HELP.pesan)}</textarea><small class="rbcnt"><span id="rbCnt">${HELP.pesan.length}</span>/2000</small></label>
+    <div class="rbf rbattw" id="rbDrop"><span>Lampiran gambar <small class="rbopt">opsional · <span id="rbAttN">${HELP.files.length ? HELP.files.length + '/' + RB_MAXF + ' gambar' : 'maks ' + RB_MAXF + ' gambar'}</span></small></span><div class="rbatt" id="rbAtt">${helpAttHtml()}</div><small class="rbatth">Tempel screenshot dengan <b>Ctrl + V</b>, atau seret gambar ke sini.</small><div class="rberr" id="rbAttErr" role="alert" hidden></div></div>
     ${HELP.err ? `<div class="rberr" role="alert">${esc(HELP.err)}</div>` : ''}
     <div class="rbsend"><span class="rbfrom">Dikirim dari<b>${esc(helpPage() || 'Dashboard')}</b></span><button class="rbbtn" id="rbKirim" type="submit"${HELP.busy || !HELP.nama.trim() || HELP.pesan.trim().length < 3 ? ' disabled' : ''}><span>${HELP.busy ? 'Mengirim…' : 'Kirim'}</span>${rbIco('send', 17)}</button></div>
     <p class="rbhint">Tekan Ctrl + Enter untuk kirim cepat.</p>
@@ -7078,7 +7129,7 @@ function helpRiwayat() {
   if (!HELP.mine.length) return `<div class="rbempty">${rbSvg(false)}<p><b>Belum ada pesan.</b><br>Pertanyaan, kendala, dan saran yang Anda kirim akan muncul di sini beserta balasan tim.</p><button class="rbbtn" type="button" data-rb="tab" data-v="kirim">Tulis pesan</button></div>`;
   const seen = helpSeen();
   return `<div class="rbhist">${HELP.mine.map(m => `<article class="rbh st-${esc(m.status)}"><div class="rbhh"><span class="rbkb rbk-${esc(m.kategori)}">${rbIco(m.kategori in RB_IC ? m.kategori : 'pertanyaan', 13)}${esc((RB_KAT.find(x => x[0] === m.kategori) || RB_KAT[0])[1])}</span><span class="rbst st-${esc(m.status)}">${esc(RB_ST[m.status] || m.status)}</span></div>
-    <p class="rbhm">${esc(m.pesan)}</p><div class="rbht">${esc(rbWhen(m.dibuat))}${m.halaman ? ' · dari ' + esc(m.halaman) : ''}</div>
+    <p class="rbhm">${esc(m.pesan)}</p>${rbImgs(m.lampiran, () => { if (HELP.open && HELP.tab === 'riwayat') helpRender(); })}<div class="rbht">${esc(rbWhen(m.dibuat))}${m.halaman ? ' · dari ' + esc(m.halaman) : ''}</div>
     ${m.balasan ? `<div class="rbrep${m.dibalas_pada > seen ? ' new' : ''}"><div class="rbreph">${rbSvg(false)}<b>Balasan tim</b><span>${esc(rbWhen(m.dibalas_pada))}</span></div><p>${esc(m.balasan)}</p></div>` : `<div class="rbwait"><i class="rbdots"><b></b><b></b><b></b></i>Menunggu balasan tim</div>`}</article>`).join('')}
     <button class="rbbtn ghost rbmore" type="button" data-rb="reload">⟳ Perbarui</button></div>`;
 }
@@ -7094,6 +7145,66 @@ async function helpMine(quiet) {
   if (HELP.open && HELP.tab === 'riwayat') helpRender();
   else if (HELP.open && !quiet) helpRender();
 }
+
+/* ---------- lampiran gambar (screenshot): unggah, tempel Ctrl+V, seret; maks 3, dikompres ---------- */
+const RB_MAXF = 3, RB_MAXB = 3 * 1048576, RB_OKT = /^image\/(jpeg|png|webp)$/;
+const RB_SIG = new Map();
+async function rbPrep(file) {
+  if (!file || !/^image\//.test(file.type)) throw new Error('Yang bisa dilampirkan hanya gambar (JPG, PNG, WEBP).');
+  let blob = file;
+  try {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    if (k < 1 || file.size > 900 * 1024 || !RB_OKT.test(file.type)) {
+      const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(bmp.width * k)); c.height = Math.max(1, Math.round(bmp.height * k));
+      c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+      let out = await new Promise(r => c.toBlob(r, 'image/webp', 0.9));
+      if (!out || !RB_OKT.test(out.type)) out = await new Promise(r => c.toBlob(r, 'image/jpeg', 0.88));
+      if (out && (out.size < blob.size || !RB_OKT.test(blob.type))) blob = out;
+    }
+    if (bmp.close) bmp.close();
+  } catch (e) { /* tidak bisa dibaca browser: pakai file aslinya */ }
+  if (!RB_OKT.test(blob.type)) throw new Error('Format gambar ini belum didukung. Pakai JPG, PNG atau WEBP.');
+  if (blob.size > RB_MAXB) throw new Error('Gambar terlalu besar (maksimal 3 MB).');
+  return blob;
+}
+const helpAttHtml = () => HELP.files.map(f => `<span class="rbth"><img src="${f.url}" alt="Lampiran gambar"><button type="button" class="rbthx" data-rb="unatt" data-v="${f.id}" aria-label="Hapus gambar ini">${rbIco('x', 12)}</button></span>`).join('')
+  + (HELP.files.length < RB_MAXF ? `<label class="rbadd" title="Tambah gambar"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg><span>Tambah<br>gambar</span><input type="file" id="rbFile" accept="image/png,image/jpeg,image/webp,image/*" multiple></label>` : '');
+function helpAttRender() { const box = $('#rbAtt'); if (box) box.innerHTML = helpAttHtml(); const n = $('#rbAttN'); if (n) n.textContent = HELP.files.length ? HELP.files.length + '/' + RB_MAXF + ' gambar' : 'maks ' + RB_MAXF + ' gambar'; }
+async function helpAddFiles(list) {
+  const fs = [...(list || [])].filter(Boolean); if (!fs.length) return;
+  let msg = '';
+  for (const f of fs) {
+    if (HELP.files.length >= RB_MAXF) { msg = 'Maksimal ' + RB_MAXF + ' gambar per pesan.'; break; }
+    try { const b = await rbPrep(f); HELP.files.push({ id: Math.random().toString(36).slice(2, 10), blob: b, url: URL.createObjectURL(b) }); }
+    catch (e) { msg = e.message; }
+  }
+  helpAttRender(); const er = $('#rbAttErr'); if (er) { er.textContent = msg; er.hidden = !msg; }
+}
+function helpAttClear() { HELP.files.forEach(f => { try { URL.revokeObjectURL(f.url); } catch (e) { /* abaikan */ } }); HELP.files = []; }
+const rbExt = t => t === 'image/png' ? 'png' : t === 'image/webp' ? 'webp' : 'jpg';
+async function rbUpload(f, i) {
+  const path = `${helpMe()}/${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}.${rbExt(f.blob.type)}`;
+  const r = await cFetch('/storage/v1/object/masukan/' + path.split('/').map(encodeURIComponent).join('/'), { method: 'POST', headers: { 'Content-Type': f.blob.type }, body: f.blob });
+  if (!r.ok) { let m = ''; try { const j = await r.json(); m = j.message || j.error || ''; } catch (e) { /* abaikan */ } const e = new Error(m || ('status ' + r.status)); e.code = r.status; e.missing = /bucket not found|not found/i.test(m) || r.status === 404; throw e; }
+  return path;
+}
+/* tautan sementara (1 jam) untuk menampilkan gambar privat */
+async function rbSign(paths, after) {
+  const need = [...new Set(paths)].filter(p => { const x = RB_SIG.get(p); return !x || x.exp < Date.now(); });
+  if (!need.length) return;
+  need.forEach(p => RB_SIG.set(p, { u: '', exp: Date.now() + 60e3 }));
+  try {
+    const r = await cFetch('/storage/v1/object/sign/masukan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ expiresIn: 3600, paths: need }) });
+    const j = r.ok ? await r.json() : [];
+    for (const x of Array.isArray(j) ? j : []) if (x && x.path && x.signedURL && !x.error) RB_SIG.set(x.path, { u: CLD.url + '/storage/v1' + x.signedURL, exp: Date.now() + 3300e3 });
+  } catch (e) { /* gambar tampil sebagai kotak kosong */ }
+  if (after) after();
+}
+function rbImgs(paths, after, cls) {
+  const L = (paths || []).filter(Boolean); if (!L.length) return '';
+  if (L.some(p => !RB_SIG.has(p) || RB_SIG.get(p).exp < Date.now())) setTimeout(() => rbSign(L, after), 0);
+  return `<div class="${cls || 'rbimgs'}">${L.map((p, i) => { const x = RB_SIG.get(p), u = x && x.u; return u ? `<a href="${esc(u)}" target="_blank" rel="noopener" title="Buka gambar ${i + 1} ukuran penuh"><img src="${esc(u)}" alt="Lampiran ${i + 1}" loading="lazy"></a>` : `<span class="rbimgph" title="Memuat gambar…"></span>`; }).join('')}</div>`;
+}
 async function helpSend() {
   if (HELP.busy) return;
   const nama = HELP.nama.trim(), pesan = HELP.pesan.trim();
@@ -7102,15 +7213,23 @@ async function helpSend() {
   if (pesan.length < 3) return fail('Tulis pesannya dulu, minimal 3 huruf.', '#rbPesan');
   HELP.busy = true; HELP.err = ''; const b = $('#rbKirim'); if (b) { b.disabled = true; b.classList.add('fly'); b.querySelector('span').textContent = 'Mengirim…'; }
   const er = $('#rbp .rberr'); if (er) er.remove();
+  const undo = () => { HELP.busy = false; if (b) { b.classList.remove('fly'); b.querySelector('span').textContent = 'Kirim'; } helpSendState(); };
+  let lamp = [];
+  if (HELP.files.length) {
+    try { if (b) b.querySelector('span').textContent = 'Mengunggah gambar…'; for (let i = 0; i < HELP.files.length; i++) lamp.push(await rbUpload(HELP.files[i], i)); if (b) b.querySelector('span').textContent = 'Mengirim…'; }
+    catch (e) { undo(); return fail(e.missing ? (CLEVEL === 'super' ? 'Gambar belum bisa diunggah: tempat penyimpanan gambar belum disiapkan. Jalankan SQL terbaru di Supabase (menu Pertanyaan & Masukan).' : 'Gambar belum bisa diunggah. Kirim tanpa gambar dulu, atau hubungi administrator.') : 'Gambar gagal diunggah: ' + e.message); }
+  }
   try {
-    const r = await cFetch('/rest/v1/rpc/kirim_masukan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ p_nama: nama, p_pesan: pesan, p_kategori: HELP.kat, p_halaman: helpPage() || null }) });
+    const body = { p_nama: nama, p_pesan: pesan, p_kategori: HELP.kat, p_halaman: helpPage() || null }; if (lamp.length) body.p_lampiran = lamp;
+    const r = await cFetch('/rest/v1/rpc/kirim_masukan', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) {
       HELP.busy = false; if (b) { b.classList.remove('fly'); b.querySelector('span').textContent = 'Kirim'; } helpSendState();
-      return fail(r.status === 404 || (j && j.code === 'PGRST202') ? (CLEVEL === 'super' ? 'Layanan pesan belum aktif: jalankan SQL terbaru di Supabase (lihat menu Pertanyaan & Masukan).' : 'Maaf, layanan pesan belum aktif. Silakan hubungi administrator.') : 'Gagal mengirim: ' + ((j && (j.message || j.hint)) || ('status ' + r.status)));
+      if (lamp.length) cFetch('/storage/v1/object/masukan', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: lamp }) }).catch(() => { /* abaikan */ });
+      return fail(r.status === 404 || (j && j.code === 'PGRST202') ? (CLEVEL === 'super' ? (lamp.length ? 'Pesan dengan gambar belum bisa dikirim: jalankan SQL terbaru di Supabase (lihat menu Pertanyaan & Masukan).' : 'Layanan pesan belum aktif: jalankan SQL terbaru di Supabase (lihat menu Pertanyaan & Masukan).') : (lamp.length ? 'Pesan dengan gambar belum bisa dikirim. Hapus gambarnya lalu kirim lagi, atau hubungi administrator.' : 'Maaf, layanan pesan belum aktif. Silakan hubungi administrator.')) : 'Gagal mengirim: ' + ((j && (j.message || j.hint)) || ('status ' + r.status)));
     }
     lsSet('rb-nama-' + helpMe(), nama);
-    HELP.sent = { nama }; HELP.pesan = ''; HELP.busy = false; HELP.mine = null; helpRender(); helpMine(true);
+    HELP.sent = { nama, n: lamp.length }; HELP.pesan = ''; helpAttClear(); HELP.busy = false; HELP.mine = null; helpRender(); helpMine(true);
     if (CLEVEL === 'super') mskLoad(true);
   } catch (e) { HELP.busy = false; if (b) { b.classList.remove('fly'); b.querySelector('span').textContent = 'Kirim'; } helpSendState(); fail('Gagal mengirim: ' + e.message); }
 }
@@ -7152,7 +7271,7 @@ VIEWS.masukan = () => {
   const card = x => { const op = MSK.open.has(String(x.id)), dr = MSK.draft[x.id] !== undefined ? MSK.draft[x.id] : (x.balasan || '');
     return `<article class="tk tk-${esc(x.status)}"><div class="tkh"><span class="rbkb rbk-${esc(x.kategori)}">${rbIco(x.kategori in RB_IC ? x.kategori : 'pertanyaan', 13)}${esc((RB_KAT.find(k => k[0] === x.kategori) || RB_KAT[0])[1])}</span><b class="tkn">${esc(x.nama)}</b><span class="muted">${esc(x.email)}</span><span class="muted tkw">${esc(rbWhen(x.dibuat))}</span>${x.halaman ? `<span class="tkpg">dari ${esc(x.halaman)}</span>` : ''}
       <label class="tksel"><span class="sr">Status</span><select data-msks="${x.id}">${MSK_ST.map(([k, l]) => `<option value="${k}"${x.status === k ? ' selected' : ''}>${l}</option>`).join('')}</select></label></div>
-      <p class="tkm">${esc(x.pesan)}</p>
+      <p class="tkm">${esc(x.pesan)}</p>${rbImgs(x.lampiran, () => { if (UI.tab === 'masukan') render(); }, 'rbimgs tkimgs')}
       ${x.balasan && !op ? `<div class="tkr"><div class="tkrh"><b>Balasan</b> <span class="muted">${esc(String(x.dibalas_oleh || '').split('@')[0])} · ${esc(rbWhen(x.dibalas_pada))}</span></div><p>${esc(x.balasan)}</p></div>` : ''}
       ${op ? `<div class="tkf"><textarea data-mskr="${x.id}" rows="3" maxlength="2000" placeholder="Tulis balasan untuk ${esc(x.nama)}…">${esc(dr)}</textarea><div class="tkfb"><button class="btn sm pri" type="button" data-act="msk-balas" data-v="${x.id}">${rbIco('send', 14)} Kirim balasan</button><button class="btn sm" type="button" data-act="msk-open" data-v="${x.id}">Batal</button><span class="muted">Balasan tampil di Riwayat pengirim. Pesan Baru otomatis ditandai Selesai.</span></div></div>`
         : `<div class="tka"><button class="btn sm" type="button" data-act="msk-open" data-v="${x.id}">${x.balasan ? 'Ubah balasan' : 'Balas'}</button><button class="btn sm akudel" type="button" data-act="msk-hapus" data-v="${x.id}">${rbIco('x', 13)}<span>Hapus</span></button></div>`}</article>`; };
@@ -7178,7 +7297,8 @@ function mskAct(act, v) {
     case 'msk-hapus': {
       const btn = document.querySelector(`[data-act="msk-hapus"][data-v="${v}"]`);
       if (armed !== 'msk:' + v) { armed = 'msk:' + v; if (btn) { btn.querySelector('span').textContent = 'Yakin hapus?'; btn.classList.add('armed'); } setTimeout(() => { if (armed === 'msk:' + v) { armed = null; if (UI.tab === 'masukan') render(); } }, 4000); return; }
-      armed = null; mskSet(v, { p_hapus: true }, 'Pesan dihapus.'); return;
+      armed = null; { const x = (MSK.rows || []).find(r => String(r.id) === String(v)); if (x && x.lampiran && x.lampiran.length) cFetch('/storage/v1/object/masukan', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prefixes: x.lampiran }) }).catch(() => { /* abaikan */ }); }
+      mskSet(v, { p_hapus: true }, 'Pesan dihapus.'); return;
     }
   }
   render();
