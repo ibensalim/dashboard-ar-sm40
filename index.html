@@ -2716,7 +2716,8 @@ VIEWS.bayar = () => {
 };
 
 /* ===== PER CLUSTER (menu PULSA): sales per cluster — nama ada "SC", di bawah ID admin cluster, biasanya limit saldo >= Rp 10 juta ===== */
-const PCL_ADM = { MT0606: 'JAKBAR', MT0117: 'DEPOK', MT0009: 'TANGKOT', MT0115: 'TANGSEL', MT0909: 'BANDUNG', MT0808: 'BOGOR', MT0707: 'KARAWANG', MT5757: 'JAKTIM', MT0002: 'BEKASI' };
+const PCL_ADM = { MT0606: 'JAKBAR', MT0117: 'DEPOK', MT0009: 'TANGKOT', MT0115: 'TANGSEL', MT0909: 'BANDUNG', MT0808: 'BOGOR', MT0707: 'KARAWANG', MT5757: 'JAKTIM', MT0002: 'BEKASI',
+  MR5757: 'JAKTIM', MR55565: 'BEKASI', MR550066: 'KARAWANG' };   // baris kedua: ID admin cluster di server MR1
 const PCL_CL = [['01', 'JAKTIM'], ['02', 'BEKASI'], ['03', 'TANGSEL'], ['04', 'TANGKOT'], ['05', 'DEPOK'], ['06', 'JAKBAR'], ['07', 'KARAWANG'], ['08', 'BOGOR'], ['09', 'BANDUNG']], PCL_MIN = 10000000;
 function pclModel() {
   const agg = new Map();
