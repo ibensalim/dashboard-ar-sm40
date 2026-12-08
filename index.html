@@ -1947,12 +1947,16 @@ function renderStatus() {
   const dm = v => { const x = sDate(v); return x.getUTCDate() + ' ' + MON[x.getUTCMonth()]; };
   const mo = [...lastM.values()].map(h => { const d = sDate(h.ref), eom = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
     return opt(h, `${MON[d.getUTCMonth()]} ${d.getUTCFullYear()} · 1–${dm(h.ref)}${d.getUTCDate() === eom ? '' : ' (berjalan)'}`, 'm:'); }).join('');
+  const lastY = new Map(); for (const h of hs) { const y = sDate(h.ref).getUTCFullYear(); if (!lastY.has(y)) lastY.set(y, h); }
+  const yr = [...lastY.entries()].map(([y, h]) => { const e = sDate(h.ref), full = e.getUTCMonth() === 11 && e.getUTCDate() === 31; return opt(h, `${y} · Jan – ${full ? 'Des' : dm(h.ref)}${full ? '' : ' (berjalan)'}`, 'y:'); }).join('');
   const wk = [...lastW.entries()].map(([w, h]) => opt(h, `Pekan ${isoWeek(w)} · ${dm(w)} – ${dm(Math.floor(h.ref))} ${sDate(h.ref).getUTCFullYear()}${Math.floor(h.ref) - w < 6 ? ' (berjalan)' : ''}`, 'w:')).join('');
-  sel.innerHTML = `<option value="">Terkini · ${fLong(refDate())}</option><option value="c:">Custom — atur Dari / s/d di Laporan harian</option>`
+  sel.innerHTML = `<option value="">Terkini · ${fLong(refDate())}</option><option value="c:">Custom tanggal — atur Dari / s/d di Laporan harian</option><option value="cm:">Custom beberapa bulan — atur Bulan di Laporan harian</option>`
+    + (yr ? `<optgroup label="Tahunan (Januari – Desember)">${yr}</optgroup>` : '')
     + (mo ? `<optgroup label="Bulanan (tanggal 1 – akhir bulan)">${mo}</optgroup>` : '')
     + (wk ? `<optgroup label="Pekanan (Senin – Minggu)">${wk}</optgroup>` : '')
     + `<optgroup label="Harian">${hs.map(h => opt(h)).join('')}</optgroup>`;
-  sel.value = UI.asofM === 'c:' ? 'c:' : UI.asofM && UI.asofM.slice(2) === UI.asof ? UI.asofM : (UI.asof || '');
+  const am = String(UI.asofM || ''), ak = am.slice(am.indexOf(':') + 1);
+  sel.value = am === 'c:' || am === 'cm:' ? am : am && ak === UI.asof ? am : (UI.asof || '');
 }
 const lsGet = k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) { /* abaikan */ } };
 function renderFilters() {
@@ -2566,9 +2570,9 @@ function pbExport(rows) {
 }
 
 /* ===== Unduh tabel apa adanya: Excel / PDF / JPG ===== */
-const dlBtns = (tid, title) => `<span class="dlb"><span class="muted">Unduh:</span><button class="btn sm" type="button" data-act="dl" data-v="xlsx" data-tid="${tid}" data-t="${esc(title)}">Excel</button><button class="btn sm" type="button" data-act="dl" data-v="pdf" data-tid="${tid}" data-t="${esc(title)}">PDF</button><button class="btn sm" type="button" data-act="dl" data-v="jpg" data-tid="${tid}" data-t="${esc(title)}">JPG</button></span>`;
+const dlBtns = (tid, title) => `<span class="dlb"><span class="muted">Unduh:</span><button class="btn sm" type="button" data-act="dl" data-v="xlsx" data-dlt="${tid}" data-t="${esc(title)}">Excel</button><button class="btn sm" type="button" data-act="dl" data-v="pdf" data-dlt="${tid}" data-t="${esc(title)}">PDF</button><button class="btn sm" type="button" data-act="dl" data-v="jpg" data-dlt="${tid}" data-t="${esc(title)}">JPG</button></span>`;
 function dlLines(tid) {   // baca tabel yang sedang tampil (termasuk tabel mitra yang terbuka) menjadi baris-baris teks
-  const box = document.querySelector(`[data-tid="${tid}"]`); if (!box) return null;
+  const box = [...document.querySelectorAll(`[data-tid="${tid}"]`)].find(el => el.querySelector('table')); if (!box) return null;
   const top = box.querySelector('table'); if (!top) return null;
   const lines = [];
   const emit = (tbl, tr, ind, kind) => lines.push({ tbl, ind, kind, cells: [...tr.children].map(td => ({ t: String(td.innerText || '').replace(/\s+/g, ' ').trim(), n: td.classList.contains('n'), cs: td.colSpan || 1 })) });
@@ -3765,8 +3769,13 @@ async function deleteSnapshot(key) {
   TREND.sig = null; persist();
 }
 async function viewAsOf(key) {
-  const pre = /^[mwc]:/.test(String(key || '')) ? String(key).slice(0, 2) : '', mon = pre === 'm:', wkp = pre === 'w:'; if (pre) key = String(key).slice(2);
-  UI.hr.from = null; UI.hr.to = null; UI.hr.days = []; UI.asofM = '';
+  const pm = /^(m|w|c|cm|y):/.exec(String(key || '')), pre = pm ? pm[1] + ':' : '', mon = pre === 'm:', wkp = pre === 'w:', yrp = pre === 'y:'; if (pre) key = String(key).slice(pre.length);
+  UI.hr.from = null; UI.hr.to = null; UI.hr.days = []; UI.hr.rgr = null; UI.asofM = '';
+  if (pre === 'cm:') {   // custom beberapa bulan: data terkini, rentang bulan diatur di Laporan harian (awal: 3 bulan terakhir)
+    R = RCUR; UI.asof = ''; UI.asofM = 'cm:'; const en = hrEnd(); if (en !== null) { const x = sDate(en); UI.hr.from = E.ymdToSerial(x.getUTCFullYear(), x.getUTCMonth() - 1, 1); UI.hr.to = en; }
+    UI.tab = 'harian'; computeOpts(); render(); toast('Atur Bulan (dari – s/d) di Laporan harian, di atas grafik.', 6000);
+    setTimeout(() => { const f = document.querySelector('input[data-hrmo="from"]'); if (f) { f.scrollIntoView({ block: 'center' }); f.focus(); } }, 50); return;
+  }
   if (pre === 'c:') {   // custom: tetap data terkini, rentang diatur di Laporan harian
     R = RCUR; UI.asof = ''; UI.asofM = 'c:'; const en = hrEnd(); if (en !== null) { UI.hr.from = en - 6; UI.hr.to = en; }
     UI.tab = 'harian'; computeOpts(); render(); toast('Atur tanggal Dari dan s/d di Laporan harian (di atas grafik).', 6000);
@@ -3779,8 +3788,9 @@ async function viewAsOf(key) {
     UI.asof = key;
     if (mon) { const x = sDate(R.refSerial); UI.hr.from = E.ymdToSerial(x.getUTCFullYear(), x.getUTCMonth() + 1, 1); UI.hr.to = Math.floor(R.refSerial); UI.asofM = 'm:' + key; }
     if (wkp) { UI.hr.from = weekStart(R.refSerial); UI.hr.to = Math.floor(R.refSerial); UI.asofM = 'w:' + key; }
+    if (yrp) { UI.hr.from = E.ymdToSerial(sDate(R.refSerial).getUTCFullYear(), 1, 1); UI.hr.to = Math.floor(R.refSerial); UI.asofM = 'y:' + key; }
     computeOpts(); render();
-    if (mon || wkp) toast(`Menampilkan total ${mon ? MON[sDate(R.refSerial).getUTCMonth()] + ' ' + sDate(R.refSerial).getUTCFullYear() : 'Pekan ' + isoWeek(R.refSerial)} (${fLong(UI.hr.from)} – ${fLong(UI.hr.to)}).`); else toast(`Menampilkan data riwayat per ${fLong(R.refSerial)}${h && h.virt ? ' (direkonstruksi dari DATA MUTASI)' : ''}.`);
+    if (mon || wkp || yrp) toast(`Menampilkan total ${yrp ? 'tahun ' + sDate(R.refSerial).getUTCFullYear() : mon ? MON[sDate(R.refSerial).getUTCMonth()] + ' ' + sDate(R.refSerial).getUTCFullYear() : 'Pekan ' + isoWeek(R.refSerial)} (${fLong(UI.hr.from)} – ${fLong(UI.hr.to)}).`); else toast(`Menampilkan data riwayat per ${fLong(R.refSerial)}${h && h.virt ? ' (direkonstruksi dari DATA MUTASI)' : ''}.`);
   } catch (e) { toast('Gagal memuat riwayat: ' + e.message, 6000); UI.asof = ''; renderStatus(); }
 }
 async function doRefresh() {
@@ -4153,19 +4163,22 @@ function hrLive(on) {
 function hrPreset(v) {
   const cov = RCUR.cov; if (!cov) return;
   const b = hrEnd(), d = sDate(b);
-  UI.hr.live = false; if (UI.asofM !== 'c:') UI.asofM = '';
+  UI.hr.live = false; UI.hr.rgr = null; UI.asofM = ''; try { renderStatus(); } catch (e) { /* abaikan */ }
   if (v === 'last') { UI.hr.from = b; UI.hr.to = b; }
   else if (v === 'all') { UI.hr.from = cov[0]; UI.hr.to = b; }
+  else if (v === 'ytd') { UI.hr.from = E.ymdToSerial(d.getUTCFullYear(), 1, 1); UI.hr.to = b; }
+  else if (v === 'py') { UI.hr.from = E.ymdToSerial(d.getUTCFullYear() - 1, 1, 1); UI.hr.to = E.ymdToSerial(d.getUTCFullYear(), 1, 1) - 1; }
   else if (v === 'mtd') { UI.hr.from = E.ymdToSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, 1); UI.hr.to = b; }
   else if (v === 'pm') { const y = d.getUTCMonth() === 0 ? d.getUTCFullYear() - 1 : d.getUTCFullYear(), m = d.getUTCMonth() === 0 ? 12 : d.getUTCMonth(); UI.hr.from = E.ymdToSerial(y, m, 1); UI.hr.to = E.ymdToSerial(d.getUTCFullYear(), d.getUTCMonth() + 1, 1) - 1; }
   else { UI.hr.from = b - (+v - 1); UI.hr.to = b; }
 }
 function hrCtl(withPreset) {
   const rg = hrRange(), cov = RCUR.cov, en = hrEnd();
-  const span = rg[1] - rg[0] + 1, ps = [['last', 'Hari terakhir'], ['7', '7 hari'], ['14', '14 hari'], ['30', '30 hari'], ['mtd', 'Bulan ini'], ['pm', 'Bulan lalu'], ['all', 'Semua']];
+  const span = rg[1] - rg[0] + 1, ps = [['last', 'Hari terakhir'], ['7', '7 hari'], ['14', '14 hari'], ['30', '30 hari'], ['mtd', 'Bulan ini'], ['pm', 'Bulan lalu'], ['ytd', 'Tahun ini'], ['py', 'Tahun lalu'], ['all', 'Semua']];
   const on = k => k === 'last' ? span === 1 && rg[1] === en : k === 'all' ? rg[0] === cov[0] && rg[1] === en : /^\d+$/.test(k) ? span === +k && rg[1] === en : false;
   return `<div class="hrctl"><span class="muted">Periode:</span><div class="chips">${ps.map(([k, l]) => `<button class="chip" type="button" data-act="hrp" data-v="${k}" aria-pressed="${on(k)}">${l}</button>`).join('')}</div>${CLD && CROLE === 'admin' ? `<button class="btn sm${UI.hr.live ? ' pri' : ''}" type="button" data-act="hrlive" title="Tampilkan data hari ini sampai saat ini dari OtomaX, diperbarui otomatis tiap 5 menit">● Realtime hari ini</button>` : ''}
     <label>Dari <input type="date" data-hr="from" value="${isoOf(rg[0])}" min="${isoOf(cov[0])}" max="${isoOf(cov[1])}"></label><label>s/d <input type="date" data-hr="to" value="${isoOf(rg[1])}" min="${isoOf(cov[0])}" max="${isoOf(cov[1])}"></label>
+    <label title="Pilih rentang bulan: tanggal 1 bulan awal s/d akhir bulan akhir">Bulan <input type="month" data-hrmo="from" value="${isoOf(rg[0]).slice(0, 7)}" min="${isoOf(cov[0]).slice(0, 7)}" max="${isoOf(cov[1]).slice(0, 7)}"></label><label>s/d <input type="month" data-hrmo="to" value="${isoOf(rg[1]).slice(0, 7)}" min="${isoOf(cov[0]).slice(0, 7)}" max="${isoOf(cov[1]).slice(0, 7)}"></label>
     <span class="muted">${nf0.format(span)} hari · data mutasi tersedia ${fLong(cov[0])} – ${fLong(cov[1])}</span>${withPreset || ''}</div>`;
 }
 const noMutasi = () => `<div class="card empty" style="text-align:left;line-height:1.6"><b>Belum ada DATA MUTASI.</b><br>Import file <i>TOOLS_TARIK_DATA_CB_SM40_MR1.xlsb</i> dan <i>…_MR2.xlsb</i> lewat <b>Import data</b>. Sheet DATA MUTASI, DATA TRX, DATABASE USER (dan DASHBOARD AR bila ada) dikenali otomatis; LP-CB, laporan harian dan riwayat AR harian langsung dihitung.</div>`;
@@ -4421,24 +4434,39 @@ VIEWS.harian = () => {
   const liveBar = UI.hr.live && last === E.todaySerial() ? `<div class="histbar"><span><b>Realtime hari ini</b> — data OtomaX per ${esc(String(OX.madeAt || '').slice(11, 16) || '–')} WIB, diperbarui otomatis tiap 5 menit. Angka hari ini belum final sampai hari berganti.</span></div>` : '';
   let topCard = `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Laporan hari ${fLong(last)}</h2><p class="cap">Omset dari DATA TRX · uang masuk & CB dari DATA MUTASI${tp ? ' · panah = selisih dibanding ' + fLong(prev) : ''}.</p></div></div>${kpis}</section>`;
   if (!one && UI.hr.from !== null) {   // rentang dipilih (bulanan / pekanan / custom / tombol periode): kartu teratas = total periode
-    const x0 = sDate(rg[0]), isMon = x0.getUTCDate() === 1 && (rg[1] === E.ymdToSerial(x0.getUTCFullYear(), x0.getUTCMonth() + 2, 1) - 1 || !!UI.asofM);
-    let p0, p1; if (isMon) { const y = x0.getUTCMonth() === 0 ? x0.getUTCFullYear() - 1 : x0.getUTCFullYear(), m = x0.getUTCMonth() === 0 ? 12 : x0.getUTCMonth(); p0 = E.ymdToSerial(y, m, 1); p1 = Math.min(rg[0] - 1, p0 + (rg[1] - rg[0])); } else { p0 = rg[0] - nd; p1 = rg[0] - 1; }
+    const x0 = sDate(rg[0]), x1 = sDate(rg[1]), y0 = x0.getUTCFullYear(), m0 = x0.getUTCMonth(), y1 = x1.getUTCFullYear(), m1 = x1.getUTCMonth(), am = String(UI.asofM || '');
+    const startM = x0.getUTCDate() === 1, nMon = (y1 - y0) * 12 + (m1 - m0) + 1, endM = rg[1] === E.ymdToSerial(y1, m1 + 2, 1) - 1;
+    const isYear = am.startsWith('y:') || (startM && m0 === 0 && y0 === y1 && m1 === 11 && endM), yY = am.startsWith('y:') && UI.hr.from !== null ? sDate(UI.hr.from).getUTCFullYear() : y0;
+    const isMon = !isYear && startM && (endM || am.startsWith('m:') || am.startsWith('cm:'));
+    let p0, p1;
+    if (isYear) { p0 = E.ymdToSerial(yY - 1, 1, 1); p1 = Math.min(rg[0] - 1, E.ymdToSerial(yY - 1, x1.getUTCMonth() + 1, x1.getUTCDate())); }
+    else if (isMon) { const q = m0 - nMon; p0 = E.ymdToSerial(y0 + Math.floor(q / 12), ((q % 12) + 12) % 12 + 1, 1); p1 = Math.min(rg[0] - 1, p0 + (rg[1] - rg[0])); }
+    else { p0 = rg[0] - nd; p1 = rg[0] - 1; }
+    const pTitle = isYear ? `Tahun ${yY} · ` : isMon ? (nMon === 1 ? `${MON[m0]} ${y0} · ` : `${MON[m0]} ${y0} – ${MON[m1]} ${y1} · `) : am.startsWith('w:') ? `Pekan ${isoWeek(rg[0])} · ` : '';
     const okp = p0 >= RCUR.cov[0], pr = okp ? cbIn([p0, p1]) : [], tq = zeroT(); for (const v of sumDay(pr).values()) for (const k in tq) tq[k] += v[k];
     const akQ = okp ? new Set(pr.filter(r => r[CBX.FINAL] > 0).map(r => r[CBX.SUMBER] + '|' + r[CBX['ID MITRA']])).size : null, plab = okp ? `${fLong(p0)} – ${fLong(p1)}` : '';
     const kq = (k, v, pv, extra, lab) => `<div class="kpi"><div class="l">${lab || HM[k].l}</div><div class="v">${fM(k, v)}</div><div class="d">${okp ? kpiD(k, v, pv) + ' vs periode lalu' : ''}${extra || ''}</div></div>`;
     const ap = arDay(rg[0] - 1), pz = ap.t ? -ap.t.saldo : null, dz = piut !== null && pz !== null ? piut - pz : null;
-    // rincian per hari dalam periode (sama dengan isi kartu total)
-    ensureRows(days.map(d => histOf(keyOfSerial(d))).filter(Boolean).map(h => h.key));
-    const dRows = days.map(d => { const t = by.get(d) || zeroT(), a = arDay(d); return { d, hari: DAYN[sDate(d).getUTCDay()], mut: t.mut, akun: t.akun, omset: t.omset, trx: t.trx, drop: t.drop, cb: t.cb, laba: t.laba, dp: t.dp, fin: t.fin, piut: a.loading ? '…' : a.t ? -a.t.saldo : null }; });
-    const dCols = [{ l: 'TANGGAL', get: x => x.d, f: 'dt' }, { l: 'HARI', get: x => x.hari }, { l: 'UANG MASUK', get: x => x.mut, f: 'm', n: 1 }, { l: 'AKUN BAYAR', get: x => x.akun, f: 'i', n: 1 }, { l: 'OMSET (HARGA JUAL)', get: x => x.omset, f: 'm', n: 1 },
+    // rincian periode: per hari / per pekan / per bulan (otomatis per bulan bila lebih dari 62 hari)
+    const grr = UI.hr.rgr || (isYear || (isMon && nMon > 1) || nd > 62 ? 'm' : 'd'), mStart = d => { const x = sDate(d); return E.ymdToSerial(x.getUTCFullYear(), x.getUTCMonth() + 1, 1); };
+    const bk2 = d => grr === 'd' ? d : grr === 'w' ? weekStart(d) : mStart(d), bmap = new Map();
+    for (const d of days) { const k = bk2(d); let b = bmap.get(k); if (!b) bmap.set(k, b = { k, d0: d, d1: d, t: zeroT(), ids: new Set() }); b.d1 = d; const t = by.get(d); if (t) for (const q in b.t) b.t[q] += t[q]; }
+    for (const r of rows) if (r[CBX.FINAL] > 0) { const b = bmap.get(bk2(Math.floor(r[CBX.TANGGAL]))); if (b) b.ids.add(r[CBX.SUMBER] + '|' + r[CBX['ID MITRA']]); }
+    const BB = [...bmap.values()], withP = BB.length <= 62;
+    if (withP) ensureRows(BB.map(b => histOf(keyOfSerial(b.d1))).filter(Boolean).map(h => h.key));
+    const dRows = BB.map(b => { const a = withP ? arDay(b.d1) : null, x = sDate(b.k), t = b.t;
+      return { d: b.k, hari: grr === 'd' ? DAYN[x.getUTCDay()] : grr === 'w' ? `Pekan ${isoWeek(b.k)} · ${dShort(b.d0)} – ${dShort(b.d1)}` : `${MON[x.getUTCMonth()]} ${x.getUTCFullYear()}${b.d1 - b.d0 + 1 < new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate() ? ` (${dShort(b.d0)} – ${dShort(b.d1)})` : ''}`,
+        nh: b.d1 - b.d0 + 1, mut: t.mut, akun: b.ids.size, omset: t.omset, trx: t.trx, drop: t.drop, cb: t.cb, laba: t.laba, dp: t.dp, fin: t.fin, piut: !withP ? null : a.loading ? '…' : a.t ? -a.t.saldo : null }; });
+    const dCols = [{ l: grr === 'd' ? 'TANGGAL' : grr === 'w' ? 'MULAI PEKAN' : 'MULAI BULAN', get: x => x.d, f: 'dt' }, { l: grr === 'd' ? 'HARI' : 'PERIODE', get: x => x.hari }, ...(grr === 'd' ? [] : [{ l: 'JUMLAH HARI', get: x => x.nh, f: 'i', n: 1 }]), { l: 'UANG MASUK', get: x => x.mut, f: 'm', n: 1 }, { l: 'AKUN BAYAR', get: x => x.akun, f: 'i', n: 1 }, { l: 'OMSET (HARGA JUAL)', get: x => x.omset, f: 'm', n: 1 },
       { l: 'TRANSAKSI BARU', get: x => x.trx, f: 'i', n: 1 }, { l: 'DROPING', get: x => x.drop, f: 'm', n: 1 }, { l: 'CB', get: x => x.cb, f: 'm', n: 1, cls: () => 'cbblue' }, { l: 'LABA AKRUAL', get: x => x.laba, f: 'm', n: 1 },
-      { l: 'DP MASUK', get: x => x.dp, f: 'm', n: 1 }, { l: 'FINAL (CICILAN)', get: x => x.fin, f: 'm', n: 1 }, { l: 'PIUTANG AKHIR HARI', get: x => x.piut, f: 'm', n: 1 }];
-    if (!UI.sort.hrday) UI.sort.hrday = { c: 0, d: 1 };
+      { l: 'DP MASUK', get: x => x.dp, f: 'm', n: 1 }, { l: 'FINAL (CICILAN)', get: x => x.fin, f: 'm', n: 1 }, { l: grr === 'd' ? 'PIUTANG AKHIR HARI' : 'PIUTANG AKHIR PERIODE', get: x => x.piut, f: 'm', n: 1 }];
+    if (!UI.sort.hrday || UI.sort.hrday.c >= dCols.length) UI.sort.hrday = { c: 0, d: 1 };
     const sumK = (fr, k) => nf0.format(fr.reduce((t, x) => t + N(x[k]), 0));
-    const dFoot = fr => dCols.map((c, i) => i === 0 ? `Total ${nf0.format(fr.length)} hari` : ({ 'UANG MASUK': 'mut', 'OMSET (HARGA JUAL)': 'omset', 'TRANSAKSI BARU': 'trx', 'DROPING': 'drop', 'CB': 'cb', 'LABA AKRUAL': 'laba', 'DP MASUK': 'dp', 'FINAL (CICILAN)': 'fin' })[c.l] ? sumK(fr, ({ 'UANG MASUK': 'mut', 'OMSET (HARGA JUAL)': 'omset', 'TRANSAKSI BARU': 'trx', 'DROPING': 'drop', 'CB': 'cb', 'LABA AKRUAL': 'laba', 'DP MASUK': 'dp', 'FINAL (CICILAN)': 'fin' })[c.l])
-      : c.l === 'AKUN BAYAR' ? nf0.format(akunPer) + ' unik' : c.l === 'PIUTANG AKHIR HARI' ? (piut === null ? '' : nf0.format(piut)) : '');
-    const dayTbl = `<div class="cardhead" style="margin-top:16px"><div><h2>Rincian per hari</h2><p class="cap">${fLong(rg[0])} – ${fLong(rg[1])} · baris Total = isi kartu di atas (akun bayar = jumlah akun unik; piutang = akhir periode).</p></div></div>${table('hrday', dCols, dRows, { foot: dFoot, title: 'Rincian per hari', pageSize: 40, tools: dlBtns('hrday', 'Rincian per hari') })}`;
-    topCard = `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Total ${isMon ? MON[x0.getUTCMonth()] + ' ' + x0.getUTCFullYear() + ' · ' : String(UI.asofM).startsWith('w:') ? 'Pekan ' + isoWeek(rg[0]) + ' · ' : ''}${fLong(rg[0])} – ${fLong(rg[1])}</h2><p class="cap">Jumlah ${nf0.format(nd)} hari · omset dari DATA TRX · uang masuk & CB dari DATA MUTASI${okp ? ' · panah = selisih dibanding ' + plab : ''}.</p></div></div>
+    const dFoot = fr => dCols.map((c, i) => i === 0 ? `Total ${nf0.format(nd)} hari` : c.l === 'JUMLAH HARI' ? nf0.format(nd) : ({ 'UANG MASUK': 'mut', 'OMSET (HARGA JUAL)': 'omset', 'TRANSAKSI BARU': 'trx', 'DROPING': 'drop', 'CB': 'cb', 'LABA AKRUAL': 'laba', 'DP MASUK': 'dp', 'FINAL (CICILAN)': 'fin' })[c.l] ? sumK(fr, ({ 'UANG MASUK': 'mut', 'OMSET (HARGA JUAL)': 'omset', 'TRANSAKSI BARU': 'trx', 'DROPING': 'drop', 'CB': 'cb', 'LABA AKRUAL': 'laba', 'DP MASUK': 'dp', 'FINAL (CICILAN)': 'fin' })[c.l])
+      : c.l === 'AKUN BAYAR' ? nf0.format(akunPer) + ' unik' : c.l.startsWith('PIUTANG') ? (piut === null ? '' : nf0.format(piut)) : '');
+    const gl = { d: 'hari', w: 'pekan', m: 'bulan' }[grr], gch = [['d', 'Per hari'], ['w', 'Per pekan'], ['m', 'Per bulan']].map(([k, l]) => `<button class="chip" type="button" data-act="hrrg" data-v="${k}" aria-pressed="${grr === k}">${l}</button>`).join('');
+    const dayTbl = `<div class="cardhead" style="margin-top:16px"><div><h2>Rincian per ${gl}</h2><p class="cap">${fLong(rg[0])} – ${fLong(rg[1])} · baris Total = isi kartu di atas (akun bayar = akun unik; piutang = akhir periode)${withP ? '' : ' · piutang per baris tidak dihitung untuk lebih dari 62 baris — pilih Per pekan atau Per bulan'}.</p></div><div class="chips">${gch}</div></div>${table('hrday', dCols, dRows, { foot: dFoot, title: 'Rincian per ' + gl, pageSize: 100, tools: dlBtns('hrday', 'Rincian per ' + gl) })}`;
+    topCard = `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Total ${pTitle}${fLong(rg[0])} – ${fLong(rg[1])}</h2><p class="cap">Jumlah ${nf0.format(nd)} hari · omset dari DATA TRX · uang masuk & CB dari DATA MUTASI${okp ? ' · panah = selisih dibanding ' + plab : ''}.</p></div></div>
     <div class="kpis">${kq('mut', tot.mut, tq.mut, ` · ${nf0.format(akunPer)} akun bayar`)}${kq('omset', tot.omset, tq.omset, ` · ${nf0.format(tot.trx)} transaksi, droping ${fShort(tot.drop)}`)}${kq('cb', tot.cb, tq.cb, ` · laba akrual ${fShort(tot.laba)}`)}${kq('dp', tot.dp, tq.dp, ` · final ${fShort(tot.fin)}`)}${kq('akun', akunPer, akQ, '', 'Akun bayar (unik)')}
     <div class="kpi"><div class="l">Piutang akhir periode</div><div class="v">${a1.loading ? '…' : piut === null ? '–' : fShort(piut)}</div><div class="d">${dz === null ? '' : `<span class="${dz > 0 ? 'neg' : dz < 0 ? 'pos' : 'z'}">${dz > 0 ? '▲ +' : dz < 0 ? '▼ −' : '= '}${fShort(Math.abs(dz))}</span> vs ${fLong(rg[0] - 1)}`}</div></div></div>${dayTbl}</section>`;
   }
@@ -5060,9 +5088,10 @@ function bind() {
     switch (a.dataset.act) {
       case 'pul-load': pulLoad(); break;
       case 'pul-sync': oxSync(); OX.after = async () => { await oxAutoSync(true, false); pulLoad(); }; render(); break;
-      case 'dl': dlDo(v, a.dataset.tid, a.dataset.t || 'Tabel'); break;
+      case 'dl': dlDo(v, a.dataset.dlt, a.dataset.t || 'Tabel'); break;
       case 'cmplay': UI.cmp.lay = v; savePrefs(); render(); break;
       case 'hrlive': hrLive(!UI.hr.live); break;
+      case 'hrrg': UI.hr.rgr = v; UI.page.hrday = 0; render(); break;
       case 'hrp': hrPreset(v); UI.page = {}; render(); break;
       case 'hrm': UI.hr.m = v; savePrefs(); render(); break;
       case 'hrgr': UI.hr.gr = v; if (UI.sort) UI.sort.lpX = undefined; if (UI.cf) UI.cf.lpX = {}; if (UI.page) UI.page.lpX = 0; UI.sort.hmx = undefined; UI.cf.hmx = {}; UI.page.hmx = 0; savePrefs(); render(); break;
@@ -5212,6 +5241,7 @@ function bind() {
     if (t.dataset.cr) { const k = t.dataset.cr, U = UI.cr; if (k === 'step') U.step = t.value; else { const v = serOfIso(t.value); if (v === null) return; if (k === 'from') { U.from = v; if (U.to === null || U.to < v) U.to = v; } else { U.to = v; if (U.from === null || U.from > v) U.from = v; } } render(); return; }
     if (t.dataset.arc) { const k = t.dataset.arc; if (k === 'n') UI.arc.n = +t.value; else if (k === 'add' && t.value && !UI.arc.dates.includes(t.value)) UI.arc.dates.push(t.value); render(); return; }
     if (t.id === 'hrdayin') { hrDayAdd(t.value); return; }
+    if (t.dataset.hrmo) { const m = /^(\d{4})-(\d{2})$/.exec(t.value); if (m) { const rg0 = hrRange(); if (rg0 && UI.hr.from === null) { UI.hr.from = rg0[0]; UI.hr.to = rg0[1]; } if (t.dataset.hrmo === 'from') UI.hr.from = E.ymdToSerial(+m[1], +m[2], 1); else UI.hr.to = Math.min(E.ymdToSerial(+m[1], +m[2] + 1, 1) - 1, hrEnd() === null ? Infinity : RCUR.cov[1]); UI.hr.rgr = null; UI.page = {}; if (!UI.asof) UI.asofM = 'cm:'; renderStatus(); render(); } return; }
     if (t.dataset.hr) { const v = serOfIso(t.value); if (v !== null) { if (UI.hr.from === null) { const rg0 = hrRange(); if (rg0) { UI.hr.from = rg0[0]; UI.hr.to = rg0[1]; } } UI.hr[t.dataset.hr] = v; UI.page = {}; if (!UI.asof) UI.asofM = 'c:'; renderStatus(); render(); } return; }
     if (t.dataset.psize) { UI.psize[t.dataset.psize] = +t.value; UI.page[t.dataset.psize] = 0; render(); return; }
     if (t.id === 'pvSrc') { UI.pv.src = t.value; UI.pv.preset = ''; closePop(); closeMenu(); savePv(); render(); }
