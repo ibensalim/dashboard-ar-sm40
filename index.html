@@ -1143,6 +1143,45 @@ td.pbsubc{padding:0 0 8px 24px !important}
   .pbptw{overflow:visible}
 }
 .pblast .pbpay{text-decoration:none}
+
+/* ===== Ringkasan per cluster / per sales memakai tabel umum (sama dengan Daftar mitra) ===== */
+[data-tid=pbsales] tr.tpar>td{background:var(--line2);font-weight:600}
+[data-tid=pbsales] tr.tpar.open>td{background:var(--hi)}
+[data-tid=pbcl] tr.tpar.open>td{background:var(--hi);font-weight:600}
+tr.tkid.pbnd>td{opacity:.75}
+tr.tkid.pbhit>td{background:var(--hi)}
+tr.tkid.pbhit>td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
+.pbpay.pblastb{flex-direction:column;align-items:flex-start;gap:0;line-height:1.25;padding:3px 8px;text-decoration:none}
+[data-tid=pbsales] tr.pbpayrow>td{padding:2px 0 10px 24px!important}
+@media (max-width:700px){
+  [data-tid=pbsales] .tblwrap,[data-tid=pbcl] .tblwrap{max-height:none;overflow:visible;border:0;background:transparent}
+  [data-tid=pbsales] table,[data-tid=pbsales] table>tbody,[data-tid=pbcl] table,[data-tid=pbcl] table>tbody{display:block;width:100%}
+  [data-tid=pbsales] table>thead,[data-tid=pbcl] table>thead{display:none}
+  [data-tid=pbsales] table>tbody>tr,[data-tid=pbcl] table>tbody>tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px 10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--panel)}
+  [data-tid=pbsales] table>tbody>tr>td,[data-tid=pbcl] table>tbody>tr>td{display:block;padding:0!important;border:0!important;text-align:left!important;white-space:normal;background:transparent!important;min-width:0;font-variant-numeric:tabular-nums}
+  [data-tid=pbsales] table>tbody>tr>td::before,[data-tid=pbcl] table>tbody>tr>td::before{content:attr(data-l);display:block;font-size:10px;letter-spacing:.02em;color:var(--ink2);font-weight:500}
+  [data-tid=pbsales] table>tbody>tr>td:nth-child(-n+2)::before,[data-tid=pbcl] table>tbody>tr>td:first-child::before{display:none}
+  [data-tid=pbsales] table>tbody>tr>td:first-child{grid-column:1/2;font-weight:700}
+  [data-tid=pbsales] table>tbody>tr>td:nth-child(2){grid-column:2/-1;font-weight:600}
+  [data-tid=pbcl] table>tbody>tr>td:first-child{grid-column:1/-1;font-weight:700;font-size:14px}
+  [data-tid=pbsales] table>tbody>tr>td:empty,[data-tid=pbcl] table>tbody>tr>td:empty{display:none}
+  [data-tid=pbsales] table>tbody>tr.tpar,[data-tid=pbcl] table>tbody>tr.tpar{background:var(--line2)}
+  [data-tid=pbsales] table>tbody>tr.tpar.open,[data-tid=pbcl] table>tbody>tr.tpar.open{border-color:var(--acc)}
+  [data-tid=pbsales] table>tbody>tr.tkid{margin-left:12px;border-color:var(--line2)}
+  [data-tid=pbsales] table>tbody>tr.tkid .tind{display:none}
+  [data-tid=pbsales] table>tbody>tr.pbpayrow{display:block;padding:0;border:0;margin:-4px 0 8px 12px;background:transparent}
+  [data-tid=pbsales] table>tbody>tr.pbpayrow>td{padding:0!important}
+  [data-tid=pbsales] table>tbody>tr.tot>td:first-child,[data-tid=pbcl] table>tbody>tr.tot>td:first-child{grid-column:1/-1}
+  [data-tid=pbsales] .pbpd{margin-left:0}
+  [data-tid=pbsales] .sidchip{margin:0 4px 0 0}
+  .pbpay.pblastb{width:100%}
+}
+.msday{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.msday span{font-weight:500;font-size:12px}
+.msrow.idle{cursor:default;color:var(--ink2);padding-top:6px;padding-bottom:6px}
+.msrow.idle:hover{background:transparent}
+.msrow.idle .msidle{grid-column:2/-1;font-style:italic;font-size:12.5px;color:var(--bad)}
+@media (max-width:760px){.msrow.idle{grid-template-columns:1fr}.msrow.idle .msidle{grid-column:1/-1}}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -2555,16 +2594,17 @@ function table(id, cols, rows, opt) {
   const tree = opt.tree;   // { key(r), kids(r), open:Set, act, label } — baris induk yang bisa dibuka menjadi baris anak
   const rowH = (r, kid) => {
     const k = tree && !kid ? String(tree.key(r)) : '', op = tree && !kid && tree.open.has(k);
-    const tr = !tree ? '<tr>' : kid ? '<tr class="tkid">' : `<tr class="tpar${op ? ' open' : ''}" data-act="${tree.act}" data-v="${esc(k)}" title="Klik untuk ${op ? 'menutup' : 'membuka'} ${esc(tree.label || 'rincian')}">`;
+    const rc = opt.rowCls ? opt.rowCls(r, kid) || '' : '';
+    const tr = !tree ? (rc ? `<tr class="${rc}">` : '<tr>') : kid ? `<tr class="tkid${rc ? ' ' + rc : ''}">` : `<tr class="tpar${op ? ' open' : ''}${rc ? ' ' + rc : ''}" data-act="${tree.act}" data-v="${esc(k)}" title="Klik untuk ${op ? 'menutup' : 'membuka'} ${esc(tree.label || 'rincian')}">`;
     return tr + vis.map((i, j) => {
       const c = cols[i], v = c.get(r), f = c.d ? c.d(v, r) : fmt(v, c.f);
       const neg = isNum(v) && v < 0 && c.f === 'm' ? ' neg' : '';
       const pre = !tree || j ? '' : kid ? '<span class="tind" aria-hidden="true"></span>' : `<button class="tcar" type="button" data-act="${tree.act}" data-v="${esc(k)}" aria-expanded="${op}" aria-label="${op ? 'Tutup' : 'Buka'} ${esc(tree.label || 'rincian')}">${op ? '▾' : '▸'}</button>`;
       if (c.edit) return `<td class="edit" data-edit="${esc(c.edit(r))}" title="Klik untuk mengubah keterangan">${esc(f)}</td>`;
-      return `<td class="${c.n ? 'n' : ''}${c.w ? ' wrapcell' : ''}${neg}${c.cls ? ' ' + c.cls(v, r) : ''}">${pre}${esc(f)}</td>`;
+      return `<td class="${c.n ? 'n' : ''}${c.w ? ' wrapcell' : ''}${neg}${c.cls ? ' ' + c.cls(v, r) : ''}" data-l="${esc(c.l)}">${pre}${c.html ? c.html(v, r, f) : esc(f)}</td>`;
     }).join('') + '</tr>';
   };
-  const body = slice.map(r => rowH(r, false) + (tree && tree.open.has(String(tree.key(r))) ? (tree.kids(r) || []).map(x => rowH(x, true)).join('') : '')).join('');
+  const body = slice.map(r => rowH(r, false) + (tree && tree.open.has(String(tree.key(r))) ? (tree.kids(r) || []).map(x => rowH(x, true) + (tree.after ? tree.after(x, vis.length) || '' : '')).join('') : '')).join('');
   const fa = typeof opt.foot === 'function' ? opt.foot(fr) : opt.foot;
   const foot = fa ? `<tr class="tot">${vis.map(i => `<td class="${cols[i].n ? 'n' : ''}${cols[i].fcls ? ' ' + cols[i].fcls : ''}">${esc(fa[i] == null ? '' : fa[i])}</td>`).join('')}</tr>` : '';
   const fk2 = 't:' + id;
@@ -3274,22 +3314,42 @@ function dlDo(kind, tid, title) {
   }, 'image/jpeg', .92);
 }
 
+/* ===== Ringkasan per cluster & per sales memakai tabel yang sama dengan Daftar mitra: urutan kolom sama,
+   bisa Pilih kolom, filter ▾, urut klik judul, dan digeser (◂ ▸ atau tarik judul kolom). ===== */
+const pbStCls = v => v === 'Belum bayar' || v === 'Kurang' ? 'selneg' : v === 'Pas' || v === 'Sudah bayar' ? 'selpos' : 'cbblue';
+const PB_STAT = [['TOTAL MITRA', 'total'], ['BERLIMIT', 'lim'], ['TERJADWAL', 'due'], ['SUDAH BAYAR', 'ok', () => 'selpos'], ['BELUM BAYAR', 'no', v => v > 0 ? 'selneg' : ''], ['PAS', 'pas'], ['KURANG', 'kur'], ['LEBIH', 'leb']];
+const pbAgg = extra => Object.assign({ total: 0, lim: 0, lmt: 0, saldo: 0, due: 0, ok: 0, no: 0, pas: 0, kur: 0, leb: 0, tag: 0, by: 0, sel: 0, akhir: '', sl: new Set() }, extra || {});
+function pbAddAgg(a, x) {   // TAGIHAN, JUMLAH BAYAR, SELISIH dan hitungan bayar hanya dari mitra terjadwal (seperti sebelumnya)
+  a.total++; if (x.lim) a.lim++; a.lmt += x.lmt || 0; a.saldo += x.saldo || 0; if (x.akhir > a.akhir) a.akhir = x.akhir; a.sl.add(x.src + '|' + x.sales);
+  if (!x.due) return; a.due++; a.tag += x.tag; a.by += x.bayar; a.sel = a.by - a.tag;
+  if (x.bayar > 0) a.ok++; else a.no++; if (x.st === 'Pas') a.pas++; else if (x.st === 'Kurang') a.kur++; else if (x.st === 'Lebih') a.leb++;
+}
+const pbSumFoot = (cols, first) => fr => cols.map((c, i) => i === 0 ? first(fr) : !c.n ? '' : nf0.format(fr.reduce((t, r) => t + (N(c.get(r)) || 0), 0)));
+function pbPayBtn(x) {
+  const pk = x.src + '|' + x.id, po = PB.payOpen.has(pk);
+  return `<button class="pbpay${po ? ' on' : ''}" type="button" data-act="pb-pay" data-v="${esc(pk)}" aria-expanded="${po}" title="Lihat jam &amp; keterangan pembayaran dari mutasi OtomaX">${nf0.format(x.bayar)} <span class="pbpayn">${x.pays.filter(p => p.ok).length}×</span></button>`;
+}
+function pbLastBtn(x, d) {
+  const pk = x.src + '|' + x.id, po = PB.payOpen.has(pk), lp = x.lastPay;
+  return `<button class="pbpay pblastb${po ? ' on' : ''}${lp.tgl.slice(0, 10) === d ? '' : ' old'}" type="button" data-act="pb-pay" data-v="${esc(pk)}" aria-expanded="${po}" title="Rp ${nf0.format(lp.jml)} · ${esc(lp.ket || '')}">${esc(fOx(lp.tgl))}<span class="pblastj">Rp ${nf0.format(lp.jml)}</span></button>`;
+}
 function pbClTable(M) {
-  const f0 = nf0.format, g = new Map(PCL_CL.map(([k, n]) => [n, { n, k, sl: new Set(), total: 0, lim: 0, lmt: 0, due: 0, ok: 0, no: 0, pas: 0, kur: 0, leb: 0, tag: 0, by: 0 }]));
-  for (const x of M.all) {
-    const c = g.get(x.cl); if (!c) continue; c.sl.add(x.src + '|' + x.sales); c.total++; if (x.lim) c.lim++; c.lmt += x.lmt || 0;
-    if (!x.due) continue; c.due++; c.tag += x.tag; c.by += x.bayar; if (x.bayar > 0) c.ok++; else c.no++; if (x.st === 'Pas') c.pas++; else if (x.st === 'Kurang') c.kur++; else if (x.st === 'Lebih') c.leb++;
-  }
-  const L = [...g.values()], T = k => f0(L.reduce((t, c) => t + (k === 'sl' ? c.sl.size : c[k]), 0));
+  const f0 = nf0.format, g = new Map(PCL_CL.map(([k, n]) => [n, pbAgg({ kind: 'c', k, n })]));
+  for (const x of M.all) { const c = g.get(x.cl); if (c) pbAddAgg(c, x); }
+  const L = [...g.values()];
+  const cols = [{ l: 'CLUSTER', get: c => c.k + ' ' + c.n }, { l: 'SALES', get: c => c.sl.size, f: 'i', n: 1 },
+    { l: 'SALDO TAGIHAN', get: c => c.saldo, f: 'm', n: 1, cls: v => v < 0 ? 'selneg' : '' }, { l: 'LIMIT MITRA', get: c => c.lmt, f: 'm', n: 1 },
+    { l: 'TAGIHAN', get: c => c.tag, f: 'm', n: 1 }, { l: 'JUMLAH BAYAR', get: c => c.by, f: 'm', n: 1 }, { l: 'BAYAR TERAKHIR', get: c => c.akhir, d: v => fOx(v) },
+    { l: 'SELISIH', get: c => c.sel, f: 'm', n: 1, cls: selCls }].concat(PB_STAT.map(([l, k, cls]) => ({ l, get: c => c[k], f: 'i', n: 1, cls })));
   const emp = L.filter(c => !c.total);
   let note = '';
   if (emp.length) {
     const scN = new Map(); for (const x of pclModel()) scN.set(x.cl, (scN.get(x.cl) || 0) + 1);
     const adm = c => Object.keys(PCL_ADM).filter(k => PCL_ADM[k] === c).join(' / ');
-    note = `<p class="note" style="margin-top:8px">${emp.map(c => `<b>${esc(c.k)} ${esc(c.n)}</b>: ${scN.get(c.n) ? `ada ${f0(scN.get(c.n))} akun sales (nama ber-SC di bawah ${esc(adm(c.n))}), tetapi tidak ada mitra mereka di level/jadwal yang dipilih` : `tidak ditemukan akun sales bernama "SC" di bawah ID admin ${esc(adm(c.n))} pada data OtomaX`}.`).join(' ')}</p>`;
+    note = `<p class="note" style="margin-top:8px">${emp.map(c => `<b>${esc(c.k)} ${esc(c.n)}</b>: ${scN.get(c.n) ? `ada ${f0(scN.get(c.n))} akun sales (nama ber-SC/SAM di bawah ${esc(adm(c.n))}), tetapi tidak ada mitra mereka di level/jadwal yang dipilih` : `tidak ditemukan akun sales bernama "SC"/"SAM" di bawah ID admin ${esc(adm(c.n))} pada data OtomaX`}.`).join(' ')}</p>`;
   }
-  const row = c => `<tr class="grp${PB.cl === c.n ? ' open' : ''}" data-act="pb-cl" data-v="${esc(c.n)}" style="cursor:pointer"><td>${esc(c.k)} ${esc(c.n)}</td><td class="n">${f0(c.sl.size)}</td><td class="n">${f0(c.total)}</td><td class="n">${f0(c.lim)}</td><td class="n">${f0(c.lmt)}</td><td class="n">${f0(c.due)}</td><td class="n selpos">${f0(c.ok)}</td><td class="n${c.no > 0 ? ' selneg' : ''}">${f0(c.no)}</td><td class="n">${f0(c.pas)}</td><td class="n">${f0(c.kur)}</td><td class="n">${f0(c.leb)}</td><td class="n">${f0(c.tag)}</td><td class="n">${f0(c.by)}</td></tr>`;
-  return `<div class="tblwrap" data-tid="pbcl"><table><thead><tr><th>CLUSTER</th><th class="n">SALES</th><th class="n">TOTAL MITRA</th><th class="n">BERLIMIT</th><th class="n">TOTAL LIMIT</th><th class="n">TERJADWAL</th><th class="n">SUDAH BAYAR</th><th class="n">BELUM BAYAR</th><th class="n">PAS</th><th class="n">KURANG</th><th class="n">LEBIH</th><th class="n">TAGIHAN</th><th class="n">TERBAYAR</th></tr></thead><tbody>${L.map(row).join('')}<tr class="tot"><td>Total</td><td class="n">${T('sl')}</td><td class="n">${T('total')}</td><td class="n">${T('lim')}</td><td class="n">${T('lmt')}</td><td class="n">${T('due')}</td><td class="n">${T('ok')}</td><td class="n">${T('no')}</td><td class="n">${T('pas')}</td><td class="n">${T('kur')}</td><td class="n">${T('leb')}</td><td class="n">${T('tag')}</td><td class="n">${T('by')}</td></tr></tbody></table></div>${note}`;
+  return table('pbcl', cols, L, { all: true, title: 'Ringkasan per cluster', foot: pbSumFoot(cols, () => 'Total'),
+    tree: { key: c => c.n, kids: () => [], open: new Set(PB.cl ? [PB.cl] : []), act: 'pb-cl', label: 'saringan sales cluster ini' } }) + note;
 }
 /* cari mitra per ID / nama; beberapa kata dipisah koma (tempel dari Excel otomatis jadi koma) */
 const pbTerms = q => String(q || '').toLowerCase().split(/[,;]+/).map(x => x.trim()).filter(Boolean);
@@ -3307,21 +3367,31 @@ function pbSumTable(sumRows, rows, M) {
   const f0 = nf0.format, by = new Map(); for (const x of rows) { if (!by.has(x.sales)) by.set(x.sales, []); by.get(x.sales).push(x); }
   const qv = (UI.tq && UI.tq.pbq) || '', TQ = pbTerms(qv), hitN = new Map();
   if (TQ.length) for (const x of rows) if (pbHit(x, TQ)) hitN.set(x.sales, (hitN.get(x.sales) || 0) + 1);
-  const sk = PB.sort.c, sd = PB.sort.d, list = sumRows.filter(s => !TQ.length || hitN.has(s.sales)).slice().sort((p, q) => sk === 'sales' ? sd * p.sales.localeCompare(q.sales, 'id') : (sd * (p[sk] - q[sk])) || p.sales.localeCompare(q.sales, 'id')), out = [];
-  for (const s of list) {
-    const open = TQ.length ? true : PB.open.has(s.sales);
-    out.push(`<tr class="grp${open ? ' open' : ''}" data-act="pb-tog" data-v="${esc(s.sales)}" style="cursor:pointer"><td>${esc(s.sales)}${[...(s.sids || [])].map(k => `<button class="sidchip" type="button" data-act="ms-open" data-v="${esc(k)}" title="Lihat mutasi sales ini (jam mulai &amp; akhir menembak mitra)">${esc(k.split('|')[1])}</button>`).join('')}${TQ.length ? ` <span class="pbqn">${f0(hitN.get(s.sales) || 0)} cocok</span>` : ''}</td><td class="n" data-l="TOTAL MITRA">${f0(s.total)}</td><td class="n" data-l="BERLIMIT">${f0(s.lim)}</td><td class="n" data-l="TOTAL LIMIT">${f0(s.lmt)}</td><td class="n" data-l="TERJADWAL">${f0(s.due)}</td><td class="n selpos" data-l="SUDAH BAYAR">${f0(s.ok)}</td><td class="n${s.no > 0 ? ' selneg' : ''}" data-l="BELUM BAYAR">${f0(s.no)}</td><td class="n" data-l="PAS">${f0(s.pas)}</td><td class="n" data-l="KURANG">${f0(s.kur)}</td><td class="n" data-l="LEBIH">${f0(s.leb)}</td><td class="n" data-l="TAGIHAN">${f0(s.tag)}</td><td class="n" data-l="TERBAYAR">${f0(s.by)}</td></tr>`);
-    if (!open) continue;
-    const mk = PB.msort.c, md = PB.msort.d, mv = (x, k) => k === 'tag' || k === 'sel' ? (x.due ? x[k] : 0) : k === 'lmt' ? (x.lmt == null ? 0 : x.lmt) : x[k];
-    const ms = (by.get(s.sales) || []).filter(x => pbHit(x, TQ)).sort((p, q) => !mk ? (q.due - p.due) || p.sel - q.sel || txt(p.nama).localeCompare(txt(q.nama), 'id')
-      : (['id', 'nama', 'lv', 'kj', 'akhir'].includes(mk) ? md * txt(p[mk]).localeCompare(txt(q[mk]), 'id') : md * (mv(p, mk) - mv(q, mk))) || txt(p.nama).localeCompare(txt(q.nama), 'id'));
-    const body = ms.map(x => { const pk = x.src + '|' + x.id, po = PB.payOpen.has(pk), lp = x.lastPay, lpd = lp && lp.tgl.slice(0, 10) === M.d;
-      return `<tr class="${TQ.length && TQ.includes(txt(x.id).toLowerCase()) ? 'pbhit' : ''}"${x.due ? '' : ' style="opacity:.75"'}><td class="num pbid">${pbMark(x.id, TQ)}</td><td class="wrapcell pbnm">${pbMark(x.nama, TQ)}</td><td class="n${x.saldo < 0 ? ' selneg' : ''}" data-l="SALDO TAGIHAN">${f0(x.saldo)}</td><td class="n" data-l="LIMIT MITRA">${x.lmt == null ? '-' : f0(x.lmt)}</td><td class="n" data-l="TAGIHAN">${x.due ? f0(x.tag) : '-'}</td><td class="n" data-l="TOTAL TERBAYAR">${x.pays.length ? `<button class="pbpay${po ? ' on' : ''}" type="button" data-act="pb-pay" data-v="${esc(pk)}" aria-expanded="${po}" title="Lihat jam &amp; keterangan pembayaran dari mutasi OtomaX">${f0(x.bayar)} <span class="pbpayn">${x.pays.filter(p => p.ok).length}×</span></button>` : f0(x.bayar)}</td><td class="pblast" data-l="BAYAR TERAKHIR">${lp ? `<button class="pbpay${po ? ' on' : ''}${lpd ? '' : ' old'}" type="button" data-act="pb-pay" data-v="${esc(pk)}" aria-expanded="${po}" title="Rp ${f0(lp.jml)} · ${esc(lp.ket || '')}">${esc(fOx(lp.tgl))}<span class="pblastj">Rp ${f0(lp.jml)}</span></button>` : '<span class="muted">–</span>'}</td><td class="n ${x.due ? selCls(x.sel) : ''}" data-l="SELISIH">${x.due ? f0(x.sel) : '-'}</td><td data-l="LEVEL">${esc(sdShort(x.lv))}${x.akun === 'TERBLOKIR' ? ' <span class="selneg">BLOKIR</span>' : ''}</td><td data-l="JADWAL">${esc(x.kj === '-' ? 'BELUM DIJADWAL' : x.kj)}${x.due ? '' : ' <span class="muted">(tdk terjadwal)</span>'}</td></tr>${po ? pbPayRow(x, 10) : ''}`; }).join('');
-    const mh = (k, l, n) => `<th${n ? ' class="n"' : ''} data-act="pb-msort" data-v="${k}" style="cursor:pointer" title="Klik untuk mengurutkan">${l}${PB.msort.c === k ? (PB.msort.d > 0 ? ' ▲' : ' ▼') : ''}</th>`;
-    out.push(`<tr class="pbsub"><td colspan="12" class="pbsubc"><div class="pbmw"><table class="pbm"><thead><tr>${mh('id', 'ID')}${mh('nama', 'NAMA')}${mh('saldo', 'SALDO TAGIHAN', 1)}${mh('lmt', 'LIMIT MITRA', 1)}${mh('tag', 'TAGIHAN', 1)}${mh('bayar', 'TOTAL TERBAYAR', 1)}${mh('akhir', 'BAYAR TERAKHIR')}${mh('sel', 'SELISIH', 1)}${mh('lv', 'LEVEL')}${mh('kj', 'JADWAL')}</tr></thead><tbody>${body || '<tr><td colspan="10" class="muted">Tidak ada mitra terjadwal.</td></tr>'}<tr class="tot"><td colspan="2">Total ${f0(ms.length)} mitra</td><td class="n" data-l="SALDO TAGIHAN">${f0(ms.reduce((t, x) => t + x.saldo, 0))}</td><td class="n" data-l="LIMIT MITRA">${f0(ms.reduce((t, x) => t + (x.lmt || 0), 0))}</td><td class="n" data-l="TAGIHAN">${f0(ms.reduce((t, x) => t + (x.due ? x.tag : 0), 0))}</td><td class="n" data-l="TOTAL TERBAYAR">${f0(ms.reduce((t, x) => t + x.bayar, 0))}</td><td class="pbemp"></td><td class="n" data-l="SELISIH">${f0(ms.reduce((t, x) => t + (x.due ? x.sel : 0), 0))}</td><td colspan="2" class="pbemp"></td></tr></tbody></table></div></td></tr>`);
-  }
-  const T = k => f0(sumRows.reduce((t, s) => t + s[k], 0));
-  out.push(`<tr class="tot"><td>${TQ.length ? 'Total semua ' + f0(sumRows.length) + ' sales (tanpa pencarian)' : 'Total ' + f0(sumRows.length) + ' sales'}</td><td class="n" data-l="TOTAL MITRA">${T('total')}</td><td class="n" data-l="BERLIMIT">${T('lim')}</td><td class="n" data-l="TOTAL LIMIT">${T('lmt')}</td><td class="n" data-l="TERJADWAL">${T('due')}</td><td class="n" data-l="SUDAH BAYAR">${T('ok')}</td><td class="n" data-l="BELUM BAYAR">${T('no')}</td><td class="n" data-l="PAS">${T('pas')}</td><td class="n" data-l="KURANG">${T('kur')}</td><td class="n" data-l="LEBIH">${T('leb')}</td><td class="n" data-l="TAGIHAN">${T('tag')}</td><td class="n" data-l="TERBAYAR">${T('by')}</td></tr>`);
+  const isS = x => x.kind === 's';
+  const cols = [
+    { l: 'ID', get: x => isS(x) ? [...x.sids].map(k => k.split('|')[1]).join(', ') : x.id, html: (v, x) => isS(x) ? [...x.sids].map(k => `<button class="sidchip" type="button" data-act="ms-open" data-v="${esc(k)}" title="Lihat mutasi sales ini (jam mulai &amp; akhir menembak mitra)">${esc(k.split('|')[1])}</button>`).join('') : pbMark(x.id, TQ) },
+    { l: 'NAMA', get: x => isS(x) ? x.sales : txt(x.nama), w: 1, html: (v, x) => isS(x) ? `<b>${esc(x.sales)}</b>${TQ.length ? ` <span class="pbqn">${f0(hitN.get(x.sales) || 0)} cocok</span>` : ''}` : pbMark(x.nama, TQ) },
+    { l: 'SALDO TAGIHAN', get: x => x.saldo, f: 'm', n: 1, cls: v => v < 0 ? 'selneg' : '' },
+    { l: 'LIMIT MITRA', get: x => x.lmt, f: 'm', n: 1 },
+    { l: 'TAGIHAN', get: x => isS(x) || x.due ? x.tag : null, f: 'm', n: 1 },
+    { l: 'JUMLAH BAYAR', get: x => isS(x) ? x.by : x.bayar, f: 'm', n: 1, html: (v, x, f) => !isS(x) && x.pays.length ? pbPayBtn(x) : esc(f) },
+    { l: 'BAYAR TERAKHIR', get: x => x.akhir, d: v => fOx(v), html: (v, x, f) => !isS(x) && x.lastPay ? pbLastBtn(x, M.d) : esc(f) },
+    { l: 'SELISIH', get: x => isS(x) || x.due ? x.sel : null, f: 'm', n: 1, cls: selCls },
+    { l: 'STATUS', get: x => isS(x) ? '' : x.st, cls: pbStCls },
+    { l: 'CLUSTER', get: x => x.cl },
+    { l: 'LEVEL', get: x => isS(x) ? '' : sdShort(x.lv), html: (v, x, f) => esc(f) + (!isS(x) && x.akun === 'TERBLOKIR' ? ' <span class="selneg">BLOKIR</span>' : '') },
+    { l: 'STATUS AKUN', get: x => isS(x) ? '' : x.akun, cls: v => v === 'TERBLOKIR' ? 'selneg' : '' },
+    { l: 'JADWAL', get: x => isS(x) ? '' : x.kj === '-' ? 'BELUM DIJADWAL' : x.kj, html: (v, x, f) => esc(f) + (!isS(x) && !x.due ? ' <span class="muted">(tdk terjadwal)</span>' : '') }
+  ].concat(PB_STAT.map(([l, k, cls]) => ({ l, get: x => isS(x) ? x[k] : null, f: 'i', n: 1, cls })));
+  if (!UI.sort.pbsales) UI.sort.pbsales = { c: cols.findIndex(c => c.l === 'BELUM BAYAR'), d: -1 };
+  const mk = PB.msort.c, md = PB.msort.d, mv = (x, k) => k === 'tag' || k === 'sel' ? (x.due ? x[k] : 0) : k === 'lmt' ? (x.lmt == null ? 0 : x.lmt) : x[k];
+  const kids = s => (by.get(s.sales) || []).filter(x => pbHit(x, TQ)).sort((p, q) => !mk ? (q.due - p.due) || p.sel - q.sel || txt(p.nama).localeCompare(txt(q.nama), 'id')
+    : (['id', 'nama', 'lv', 'kj', 'akhir'].includes(mk) ? md * txt(p[mk]).localeCompare(txt(q[mk]), 'id') : md * (mv(p, mk) - mv(q, mk))) || txt(p.nama).localeCompare(txt(q.nama), 'id'));
+  const list = sumRows.filter(s => !TQ.length || hitN.has(s.sales));
+  const tbl = table('pbsales', cols, list, { all: true, title: 'Ringkasan per sales', foot: pbSumFoot(cols, fr => `Total ${f0(fr.length)} sales`),
+    rowCls: (x, kid) => kid ? `${TQ.length && TQ.includes(txt(x.id).toLowerCase()) ? 'pbhit' : ''}${x.due ? '' : ' pbnd'}` : '',
+    tree: { key: s => s.sales, kids, open: TQ.length ? new Set(list.map(s => s.sales)) : PB.open, act: 'pb-tog', label: 'mitra sales ini',
+      after: (x, n) => PB.payOpen.has(x.src + '|' + x.id) ? pbPayRow(x, n) : '' } });
   let info = '';
   if (TQ.length) {
     const nHit = [...hitN.values()].reduce((a, b) => a + b, 0);
@@ -3336,7 +3406,7 @@ function pbSumTable(sumRows, rows, M) {
     }
   }
   return `<div class="pbqbar"><label class="pbq"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="sr">Cari mitra</span><input type="search" data-tq="pbq" value="${esc(qv)}" placeholder="Cari ID atau nama mitra, mis. MT8971 (beberapa: pisahkan koma)" autocomplete="off"></label>${info}</div>
-  <div class="hrctl" style="margin-bottom:8px"><button class="btn sm" type="button" data-act="pb-open-all">Buka semua</button><button class="btn sm" type="button" data-act="pb-close-all">Tutup semua</button><span class="muted">Klik nama sales untuk melihat mitranya.</span><span class="muted" style="margin-left:8px">Urutkan mitra:</span><button class="btn sm${PB.msort.c === 'bayar' && PB.msort.d < 0 ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="bayar|-1">Terbayar terbesar</button><button class="btn sm${PB.msort.c === 'bayar' && PB.msort.d > 0 ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="bayar|1">Terbayar terkecil</button><button class="btn sm${!PB.msort.c ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="|-1">Bawaan (selisih paling minus)</button></div><div class="tblwrap pbsumw" data-tid="pbsum"><table class="pbsumt"><thead><tr><th data-act="pb-sort" data-v="sales" style="cursor:pointer">SALES${PB.sort.c === 'sales' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="total" style="cursor:pointer">TOTAL MITRA${PB.sort.c === 'total' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="lim" style="cursor:pointer">BERLIMIT${PB.sort.c === 'lim' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="lmt" style="cursor:pointer">TOTAL LIMIT${PB.sort.c === 'lmt' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="due" style="cursor:pointer">TERJADWAL${PB.sort.c === 'due' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="ok" style="cursor:pointer">SUDAH BAYAR${PB.sort.c === 'ok' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="no" style="cursor:pointer">BELUM BAYAR${PB.sort.c === 'no' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="pas" style="cursor:pointer">PAS${PB.sort.c === 'pas' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="kur" style="cursor:pointer">KURANG${PB.sort.c === 'kur' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="leb" style="cursor:pointer">LEBIH${PB.sort.c === 'leb' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="tag" style="cursor:pointer">TAGIHAN${PB.sort.c === 'tag' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-sort" data-v="by" style="cursor:pointer">TERBAYAR${PB.sort.c === 'by' ? (PB.sort.d > 0 ? ' ▲' : ' ▼') : ''}</th></tr></thead><tbody>${out.join('')}</tbody></table></div>`;
+  <div class="hrctl" style="margin-bottom:8px"><button class="btn sm" type="button" data-act="pb-open-all">Buka semua</button><button class="btn sm" type="button" data-act="pb-close-all">Tutup semua</button><span class="muted">Klik baris sales untuk melihat mitranya.</span><span class="muted" style="margin-left:8px">Urutkan mitra:</span><button class="btn sm${PB.msort.c === 'bayar' && PB.msort.d < 0 ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="bayar|-1">Terbayar terbesar</button><button class="btn sm${PB.msort.c === 'bayar' && PB.msort.d > 0 ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="bayar|1">Terbayar terkecil</button><button class="btn sm${PB.msort.c === 'akhir' && PB.msort.d < 0 ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="akhir|-1">Bayar terakhir</button><button class="btn sm${!PB.msort.c ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="|-1">Bawaan (selisih paling minus)</button></div>${tbl}`;
 }
 VIEWS.bayar = () => {
   if (!CLD) return '<div class="card empty">Menu ini memakai data OtomaX dan hanya tersedia di versi online (setelah login).</div>';
@@ -3365,13 +3435,9 @@ VIEWS.bayar = () => {
     + (lama.length ? `<div class="histbar" style="margin:0 0 10px"><span><b>Sinkron terakhir ${esc(lama.join(', '))} WIB, sudah lebih dari 2 jam.</b> Server seharusnya menyinkronkan otomatis tiap 1 jam. ${CROLE === 'admin' ? 'Pastikan otomax_watch.ps1 terbaru terpasang di server itu dan tugas "OtomaX Watch" aktif.' : 'Hubungi administrator.'}</span></div>` : '');
   const ctl = `<div class="hrctl" style="margin-bottom:8px"><label>Tanggal <input type="date" data-pb="d" value="${esc(M.d)}"></label><label>Sampai jam <input type="time" data-pb="t" value="${esc(PB.t)}"></label><span class="muted">Jadwal:</span>${chips}<button class="btn sm" type="button" data-act="pb-jd-all">Semua jadwal</button><button class="btn sm" type="button" data-act="pb-jd-today">Jadwal hari ini</button><label>Sales <select data-pb="sales">${opt(sls, PB.sales)}</select></label><label>Cluster <select data-pb="cl">${opt(cls, PB.cl)}</select></label><label>Level <select data-pb="lv"><option value="">Yang punya limit</option><option value="__no"${PB.lv === '__no' ? ' selected' : ''}>Tanpa limit</option><option value="__all"${PB.lv === '__all' ? ' selected' : ''}>Semua mitra</option>${lvs.map(v => `<option${v === PB.lv ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label><button class="btn sm${PB.nd ? ' pri' : ''}" type="button" data-act="pb-nd">Tampilkan yang tidak terjadwal</button><button class="btn sm pri" type="button" data-act="pb-refresh"${PB.busy || (OX.sync && OX.sync.on) ? ' disabled' : ''} title="${CLD && CROLE === 'admin' ? 'Minta server MR1 &amp; MR2 menyinkronkan OtomaX, lalu muat ulang' : 'Muat ulang data OtomaX terbaru dari cloud'}">${OX.sync && OX.sync.on ? 'Menyinkronkan OtomaX…' : PB.busy ? 'Memuat…' : '⟳ Refresh'}</button></div>`;
   const kp = kgrid([kcard('Total mitra', f0(tot), PB.sales ? esc(PB.sales) : 'semua jadwal'), kcard('Terjadwal', f0(rows.length), `jadwal ${[...M.jd].join(', ') || '–'}`), kcard('Sudah bayar', f0(sudah.length) + ' akun', `Rp ${f0(by)} dari tagihan Rp ${f0(tag)}`), kcard('Belum bayar', f0(belum.length) + ' akun', `tagihan Rp ${f0(belum.reduce((t, x) => t + x.tag, 0))}`, belum.length ? 'neg' : ''), kcard('Tingkat bayar', rows.length ? nf2.format(sudah.length / rows.length * 100) + '%' : '–', `pas ${f0(cnt('Pas'))} · kurang ${f0(cnt('Kurang'))} · lebih ${f0(cnt('Lebih'))}`)]);
-  const inCl = x => !PB.cl || x.cl === PB.cl; const g = new Map(); for (const x of M.all.filter(inCl)) { let s = g.get(x.sales); if (!s) g.set(x.sales, s = { sales: x.sales, sids: new Set(), total: 0, lim: 0, lmt: 0, due: 0, ok: 0, no: 0, pas: 0, kur: 0, leb: 0, tag: 0, by: 0 }); s.total++; if (x.sid) s.sids.add(x.src + '|' + x.sid); if (x.lim) s.lim++; s.lmt += x.lmt || 0; }
-  for (const x of M.all.filter(x => x.due && (!PB.cl || x.cl === PB.cl))) { const s = g.get(x.sales); s.due++; s.tag += x.tag; s.by += x.bayar; if (x.bayar > 0) s.ok++; else s.no++; if (x.st === 'Pas') s.pas++; else if (x.st === 'Kurang') s.kur++; else if (x.st === 'Lebih') s.leb++; }
+  const inCl = x => !PB.cl || x.cl === PB.cl, g = new Map();
+  for (const x of M.all.filter(inCl)) { let s = g.get(x.sales); if (!s) g.set(x.sales, s = pbAgg({ kind: 's', sales: x.sales, sids: new Set(), cl: x.cl })); if (x.sid) s.sids.add(x.src + '|' + x.sid); pbAddAgg(s, x); }
   const sumRows = [...g.values()].filter(s => !PB.sales || s.sales === PB.sales);
-  const sc = [{ l: 'SALES', get: s => s.sales, w: 1 }, { l: 'TOTAL MITRA', get: s => s.total, f: 'i', n: 1 }, { l: 'TERJADWAL', get: s => s.due, f: 'i', n: 1 }, { l: 'SUDAH BAYAR', get: s => s.ok, f: 'i', n: 1, cls: () => 'selpos' }, { l: 'BELUM BAYAR', get: s => s.no, f: 'i', n: 1, cls: v => v > 0 ? 'selneg' : '' },
-    { l: 'PAS', get: s => s.pas, f: 'i', n: 1 }, { l: 'KURANG', get: s => s.kur, f: 'i', n: 1 }, { l: 'LEBIH', get: s => s.leb, f: 'i', n: 1 }, { l: 'TAGIHAN', get: s => s.tag, f: 'm', n: 1 }, { l: 'TERBAYAR', get: s => s.by, f: 'm', n: 1 }, { l: '% BAYAR', get: s => s.due ? Math.round(s.ok / s.due * 1000) / 10 : null, f: 'd1', n: 1 }];
-  if (!UI.sort.pbsum) UI.sort.pbsum = { c: 4, d: -1 };
-  const sfoot = fr => ['Total ' + f0(fr.length) + ' sales'].concat(['total', 'due', 'ok', 'no', 'pas', 'kur', 'leb', 'tag', 'by'].map(k => f0(fr.reduce((t, s) => t + s[k], 0))), [fr.reduce((t, s) => t + s.due, 0) ? nf1.format(fr.reduce((t, s) => t + s.ok, 0) / fr.reduce((t, s) => t + s.due, 0) * 100) : '']);
   const stCls = v => v === 'Belum bayar' || v === 'Kurang' ? 'selneg' : v === 'Pas' || v === 'Sudah bayar' ? 'selpos' : 'cbblue';
   const dc = [{ l: 'ID MITRA', get: x => x.id }, { l: 'NAMA MITRA', get: x => x.nama, w: 1 }, { l: 'SALDO TAGIHAN', get: x => x.saldo, f: 'm', n: 1, cls: v => v < 0 ? 'selneg' : '' }, { l: 'LIMIT MITRA', get: x => x.lmt, f: 'm', n: 1 }, { l: 'TAGIHAN', get: x => x.tag, f: 'm', n: 1 }, { l: 'JUMLAH BAYAR', get: x => x.bayar, f: 'm', n: 1 },
     { l: 'BAYAR TERAKHIR', get: x => x.akhir, d: v => fOx(v) }, { l: 'SELISIH', get: x => x.sel, f: 'm', n: 1, cls: selCls }, { l: 'STATUS', get: x => x.st, cls: stCls },
@@ -3380,8 +3446,8 @@ VIEWS.bayar = () => {
   const dfoot = fr => dc.map((c, i) => i === 0 ? `Total ${f0(fr.length)} mitra` : c.l === 'SALDO TAGIHAN' ? f0(fr.reduce((t, x) => t + x.saldo, 0)) : c.l === 'LIMIT MITRA' ? f0(fr.reduce((t, x) => t + (x.lmt || 0), 0)) : c.l === 'TAGIHAN' ? f0(fr.reduce((t, x) => t + x.tag, 0)) : c.l === 'JUMLAH BAYAR' ? f0(fr.reduce((t, x) => t + x.bayar, 0)) : c.l === 'SELISIH' ? f0(fr.reduce((t, x) => t + x.sel, 0)) : '');
   return `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>PEMBAYARAN MITRA HARIAN</h2><p class="cap">Data OtomaX per ${esc(made)} · pembayaran = uang masuk (mutasi) mitra pada ${esc(fLong(serOfIso(M.d)))} sampai jam ${esc(M.cut)} · tagihan = cicilan per tagihan (M-Solution) atau saldo minus pukul 00:00 (mitra pulsa ber-limit) · pas = selisih dalam ±Rp ${f0(PB_TOL)} dari tagihan${excl ? ` · ${f0(excl)} uang masuk berupa refund/komisi/bonus tidak dihitung sebagai bayar` : ''}${limSrc ? ` · limit dari kolom ${esc(limSrc)}` : ''} · server menyinkronkan OtomaX otomatis tiap 1 jam, halaman ini memuat ulang tiap 5 menit.</p></div><span class="tbr"><button class="btn sm pri" type="button" data-act="pb-x">Ekspor Excel</button></span></div>${warn}
   ${ctl}${kp}</section>
-  <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan per cluster</h2><p class="cap">Urutan: jadwal → cluster → sales → mitra. Klik baris cluster untuk menyaring sales di bawahnya; klik lagi untuk kembali ke semua cluster.</p></div><span class="tbr">${dlBtns('pbcl', 'Ringkasan per cluster')}</span></div>${pbClTable(M)}</section>
-  <section class="card fsbox${fsCls('pbsum')}" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan per sales</h2></div><span class="tbr">${dlBtns('pbsum', 'Ringkasan per sales')}${fsBtn('pbsum')}</span></div>${pbSumTable(sumRows, PB.nd ? M.rowsAll : rows, M)}</section>
+  <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan per cluster</h2><p class="cap">Urutan: jadwal → cluster → sales → mitra. Klik baris cluster untuk menyaring sales di bawahnya; klik lagi untuk kembali ke semua cluster. Kolom bisa dipilih &amp; digeser seperti Daftar mitra.</p></div><span class="tbr">${dlBtns('pbcl', 'Ringkasan per cluster')}</span></div>${pbClTable(M)}</section>
+  <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan per sales</h2><p class="cap">Kolomnya sama dengan Daftar mitra: baris sales berisi jumlah dari mitranya, klik baris sales untuk membuka mitranya. Atur lewat "Pilih kolom", geser dengan ◂ ▸ atau tarik judul kolom.</p></div><span class="tbr">${dlBtns('pbsales', 'Ringkasan per sales')}</span></div>${pbSumTable(sumRows, PB.nd ? M.rowsAll : rows, M)}</section>
   <section class="card"><div class="cardhead"><div><h2>Daftar mitra (${f0(list2.length)}${T2.length ? ' dari ' + f0(list.length) : ''})</h2></div><span class="tbr">${dlBtns('pbdet', 'Daftar mitra')}</span></div><div class="hrctl" style="margin-bottom:8px">${stb}</div>${table('pbdet', dc, list2, { foot: dfoot, title: 'Pembayaran mitra', pageSize: 100, tools: `<input class="search" type="search" data-tq="pbdet" placeholder="Cari ID atau nama mitra…" value="${esc((UI.tq && UI.tq.pbdet) || '')}" autocomplete="off">` })}</section>`;
 };
 
@@ -3429,8 +3495,25 @@ const mslDur = (a, b) => { if (!a || !b) return ''; const s = t => +t.slice(0, 2
 const mslJam = t => t ? t.replace(/:/g, '.') : '–';
 function mslSalesInfo(src, id) {
   const D = MSL.data && MSL.data[src], r = D && D.sales.get(oxn(id));
-  const up = r ? String(oxn(r.up) || '').toUpperCase() : '', cl = PCL_ADM[up] || '';
+  let up = r ? oxn(r.up) : '', cl = PCL_ADM[up] || '', hops = 0;
+  while (!cl && up && hops < 3) { const p = D.sales.get(up); if (!p) break; up = oxn(p.up); cl = PCL_ADM[up] || ''; hops++; }
   return { nama: r ? txt(r.n) : '', cl };
+}
+/* semua akun sales ber-cluster di file mutasi sales (tanpa akun template bernama sama dengan upline-nya); nama sama → satu akun */
+function mslSalesList() {
+  const out = new Map();
+  for (const src in MSL.data || {}) {
+    const D = MSL.data[src], cand = [];
+    for (const [id, r] of D.sales) {
+      const nama = txt(r.n); if (!PCL_NM.test(nama)) continue;
+      const p0 = D.sales.get(oxn(r.up)); if (p0 && txt(p0.n) === nama) continue;
+      const cl = mslSalesInfo(src, r.k).cl; if (!cl) continue;
+      cand.push({ src, k: txt(r.k), nama, cl });
+    }
+    cand.sort((a, b) => PCL_ID.test(b.k) - PCL_ID.test(a.k));
+    for (const c of cand) { const key = src + '|' + c.nama; if (!out.has(key)) out.set(key, c); }
+  }
+  return [...out.values()];
 }
 function mslModel() {
   const [f, t] = mslRange(), ids = mslIds(UI.tq && UI.tq.msq), want = new Set(ids), g = new Map(), rows = [];
@@ -3443,10 +3526,22 @@ function mslModel() {
     x.all.push(r); x.nAll++; if (r.jml > 0) x.masuk += r.jml;
     if (r.to) { x.n++; x.tot += -r.jml; x.mitra.add(r.to); if (!x.first || r.jam < x.first) x.first = r.jam; if (!x.last || r.jam > x.last) { x.last = r.jam; x.sa = r.sa; } }
   }
-  const sum = [...g.values()].filter(x => MSL.mode === 'all' || x.n)
-    .sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0) || (a.first || '99') .localeCompare(b.first || '99') || a.k.localeCompare(b.k));
+  const sum = [...g.values()].filter(x => MSL.mode === 'all' || x.n);
+  // sales yang BELUM nembak: ditampilkan per hari (rentang sampai 7 hari), supaya kelihatan siapa yang belum mulai
+  const td = isoOf(E.todaySerial()), days = [];
+  if (f >= '2000') for (let d = f, i = 0; d <= t && d <= td && i < 8; d = oxAdd(d, 1), i++) days.push(d);
+  let idleN = 0, allN = 0;
+  if (days.length && days.length <= 7) {
+    const SL = mslSalesList().filter(x => !want.size || want.has(x.k.toUpperCase()) || [...want].some(w => MSL.data[x.src] && MSL.data[x.src].sales.has(w) && txt(MSL.data[x.src].sales.get(w).n) === x.nama));
+    allN = SL.length;
+    for (const d of days) {
+      const act = new Set(sum.filter(x => x.d === d && x.n).map(x => x.src + '|' + (x.nama || x.k)));
+      for (const x of SL) if (!act.has(x.src + '|' + x.nama)) { idleN++; if (!sum.some(y => y.d === d && y.src === x.src && y.k === x.k)) sum.push({ key: d + '|' + x.src + '|' + x.k, d, src: x.src, k: x.k, nama: x.nama, cl: x.cl, first: '', last: '', n: 0, tot: 0, mitra: new Set(), sa: null, all: [], nAll: 0, masuk: 0, idle: true }); }
+    }
+  }
+  sum.sort((a, b) => (a.d < b.d ? 1 : a.d > b.d ? -1 : 0) || (!!a.idle - !!b.idle) || (a.first || '99').localeCompare(b.first || '99') || (a.cl || '').localeCompare(b.cl || '') || a.k.localeCompare(b.k));
   for (const x of sum) x.all.sort((a, b) => a.tgl < b.tgl ? 1 : a.tgl > b.tgl ? -1 : 0);
-  return { f, t, ids, rows, sum };
+  return { f, t, ids, rows, sum, idleN, allN, perDay: days.length && days.length <= 7 };
 }
 VIEWS.msales = () => {
   if (!CLD) return '<div class="card empty">Menu ini memakai data OtomaX dan hanya tersedia di versi online (setelah login).</div>';
@@ -3456,14 +3551,14 @@ VIEWS.msales = () => {
   const made = Object.entries(MSL.data).map(([s, x]) => `${s} ${x.made.slice(0, 10) === today ? '' : esc(fLong(serOfIso(x.made.slice(0, 10)))) + ' '}${esc(x.made.slice(11, 16))}`).join(' · ');
   const hari = Math.max(...Object.values(MSL.data).map(x => x.hari || 0)) || 62;
   const salesOpt = [];
-  for (const src in MSL.data) for (const [id, r] of MSL.data[src].sales) { const cl = PCL_ADM[String(oxn(r.up) || '').toUpperCase()]; if (cl) salesOpt.push({ id: txt(r.k), n: txt(r.n), cl }); }
+  for (const x of mslSalesList()) salesOpt.push({ id: x.k, n: x.nama, cl: x.cl });
   salesOpt.sort((a, b) => a.cl.localeCompare(b.cl) || a.n.localeCompare(b.n, 'id'));
   const per = [['today', 'Hari ini'], ['yday', 'Kemarin'], ['3', '3 hari'], ['7', '7 hari'], ['30', '30 hari'], ['all', `Semua (${hari} hari)`]].map(([k, l]) => `<button class="btn sm${MSL.per === k ? ' pri' : ''}" type="button" data-act="ms-per" data-v="${k}">${l}</button>`).join('');
   const lab = M.f === M.t ? fLong(serOfIso(M.f)) : `${M.f < '1' ? 'semua data' : fLong(serOfIso(M.f))} – ${fLong(serOfIso(M.t))}`;
-  const nDay = new Set(M.sum.map(x => x.d)).size, nSal = new Set(M.sum.map(x => x.src + '|' + x.k)).size, tf = M.sum.reduce((t, x) => t + x.n, 0), tot = M.sum.reduce((t, x) => t + x.tot, 0);
+  const nDay = new Set(M.sum.map(x => x.d)).size, nSal = new Set(M.sum.filter(x => x.n).map(x => x.src + '|' + x.k)).size, tf = M.sum.reduce((t, x) => t + x.n, 0), tot = M.sum.reduce((t, x) => t + x.tot, 0);
   const mit = new Set(); M.sum.forEach(x => x.mitra.forEach(m => mit.add(m)));
   const firsts = M.sum.map(x => x.first).filter(Boolean).sort(), lasts = M.sum.map(x => x.last).filter(Boolean).sort();
-  const kp = kgrid([kcard('Sales', f0(nSal), M.ids.length ? `${f0(M.ids.length)} ID dicari` : 'semua sales'), kcard('Nembak mitra', f0(tf) + '×', `${f0(mit.size)} mitra berbeda`), kcard('Total ditembak', 'Rp ' + f0(tot), `${f0(nDay)} hari`), kcard('Paling awal mulai', firsts.length ? mslJam(firsts[0]) : '–', 'jam transfer pertama'), kcard('Paling akhir selesai', lasts.length ? mslJam(lasts[lasts.length - 1]) : '–', 'jam transfer terakhir')]);
+  const kp = kgrid([kcard('Sales sudah nembak', f0(nSal), M.perDay && M.allN ? `dari ${f0(M.allN)} sales · ${f0(M.idleN)} belum nembak${nDay > 1 ? ' (jumlah per hari)' : ''}` : M.ids.length ? `${f0(M.ids.length)} ID dicari` : 'semua sales'), kcard('Nembak mitra', f0(tf) + '×', `${f0(mit.size)} mitra berbeda`), kcard('Total ditembak', 'Rp ' + f0(tot), `${f0(nDay)} hari`), kcard('Paling awal mulai', firsts.length ? mslJam(firsts[0]) : '–', 'jam transfer pertama'), kcard('Paling akhir selesai', lasts.length ? mslJam(lasts[lasts.length - 1]) : '–', 'jam transfer terakhir')]);
   const miss = MSL.miss && MSL.miss.length ? `<div class="histbar" style="margin:0 0 10px"><span><b>Mutasi sales ${esc(MSL.miss.join(', '))} belum tersinkron.</b> ${CROLE === 'admin' ? 'Pasang otomax_sync.ps1 terbaru di server itu.' : 'Hubungi administrator.'}</span></div>` : '';
   const head = `<section class="card"><div class="cardhead"><div><h2>MUTASI SALES</h2><p class="cap">Kapan sales mulai dan selesai menembak (transfer saldo ke) mitra, dari mutasi OtomaX per ${made} · ${esc(lab)} · tersedia ${f0(hari)} hari terakhir, disinkronkan otomatis tiap jam · mutasi transaksi tidak ikut.</p></div><span class="tbr"><button class="btn sm pri" type="button" data-act="ms-x">Ekspor Excel</button></span></div>${miss}
     <div class="msq"><label class="pbq"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="sr">ID sales</span><input type="search" data-tq="msq" value="${esc(q)}" placeholder="Tempel ID sales, mis. MT0810 (beberapa: pisahkan koma)" autocomplete="off" inputmode="text"></label>
@@ -3471,11 +3566,14 @@ VIEWS.msales = () => {
     <div class="hrctl msper">${per}<span class="msc"><input type="date" data-ms="f" value="${esc(MSL.per === 'c' ? M.f : '')}" aria-label="Dari tanggal"> – <input type="date" data-ms="t" value="${esc(MSL.per === 'c' ? M.t : '')}" aria-label="Sampai tanggal"></span>
     <span class="msmode"><button class="btn sm${MSL.mode === 'tf' ? ' pri' : ''}" type="button" data-act="ms-mode" data-v="tf">Transfer ke mitra</button><button class="btn sm${MSL.mode === 'all' ? ' pri' : ''}" type="button" data-act="ms-mode" data-v="all">Semua mutasi</button></span></div>${kp}</section>`;
   const auto = M.ids.length > 0;
-  MSL.keys = M.sum.map(x => x.key);
+  MSL.keys = M.sum.filter(x => !x.idle).map(x => x.key);
   const isOpen = k => MSL.open.has(k) || (auto && !MSL.closed.has(k));
   let lastD = '';
   const items = M.sum.map(x => {
-    const op = isOpen(x.key), day = x.d !== lastD ? `<div class="msday">${esc(fLong(serOfIso(x.d)))}</div>` : ''; lastD = x.d;
+    const nAct = x.d !== lastD ? M.sum.filter(y => y.d === x.d && y.n).length : 0, nIdle = x.d !== lastD ? M.sum.filter(y => y.d === x.d && (y.idle || !y.n)).length : 0;
+    const day = x.d !== lastD ? `<div class="msday">${esc(fLong(serOfIso(x.d)))}<span>${f0(nAct)} sales sudah nembak${nIdle ? ` · ${f0(nIdle)} belum` : ''}</span></div>` : ''; lastD = x.d;
+    if (x.idle) return `${day}<div class="msrow idle"><span class="c-s"><b>${esc(x.k)}</b> ${esc(x.nama)}${x.cl ? ` <span class="muted">· ${esc(x.cl)}</span>` : ''}</span><span class="c-a msidle">belum nembak</span></div>`;
+    const op = isOpen(x.key);
     const list = op ? (MSL.mode === 'all' ? x.all : x.all.filter(r => r.to)) : [];
     const det = op ? `<div class="msdet">${list.length ? list.map(r => `<div class="msmut${r.to ? '' : ' oth'}"><span class="mj">${mslJam(r.jam)}</span><span class="ma n${r.jml < 0 ? ' selneg' : ' selpos'}">${f0(r.jml)}</span><span class="ms n">${r.sa == null ? '–' : f0(r.sa)}</span><span class="mk">${esc(r.ket)}</span></div>`).join('') : '<div class="muted" style="padding:6px 0">Tidak ada transfer ke mitra di hari ini.</div>'}</div>` : '';
     return `${day}<div class="msrow${op ? ' open' : ''}" data-act="ms-tog" data-v="${esc(x.key)}" role="button" tabindex="0" aria-expanded="${op}">
@@ -3500,6 +3598,7 @@ function mslExport() {
 /* ===== PER CLUSTER (menu PULSA): sales per cluster — nama ada "SC", di bawah ID admin cluster, biasanya limit saldo >= Rp 10 juta ===== */
 const PCL_ADM = { MT0606: 'JAKBAR', MT0117: 'DEPOK', MT0009: 'TANGKOT', MT0115: 'TANGSEL', MT0909: 'BANDUNG', MT0808: 'BOGOR', MT0707: 'KARAWANG', MT5757: 'JAKTIM', MT0002: 'BEKASI',
   MR5757: 'JAKTIM', MR55565: 'BEKASI', MR550066: 'KARAWANG' };   // baris kedua: ID admin cluster di server MR1
+const PCL_NM = /(^|\s)(SC|SAM)(\s|$)/i, PCL_ID = /^M[RT]\d+$/i;   // akun sales: nama berisi kata SC (sales) atau SAM (sales area manager)
 const PCL_CL = [['01', 'JAKTIM'], ['02', 'BEKASI'], ['03', 'TANGSEL'], ['04', 'TANGKOT'], ['05', 'DEPOK'], ['06', 'JAKBAR'], ['07', 'KARAWANG'], ['08', 'BOGOR'], ['09', 'BANDUNG']], PCL_MIN = 10000000;
 function pclModel() {
   const agg = new Map();
@@ -3511,19 +3610,27 @@ function pclModel() {
   }
   const rows = [];
   for (const src in PB.data || {}) {
-    const d = PB.data[src];
+    const d = PB.data[src], cand = [];
     for (const [id, r] of d.rs) {
-      const adm = String(oxn(r.up) || '').toUpperCase(), cl = PCL_ADM[adm]; if (!cl) continue;
-      const nama = txt(r.n); if (!/(^|\s)SC(\s|$)/i.test(nama)) continue;
+      const nama = txt(r.n); if (!PCL_NM.test(nama)) continue;
+      const p0 = d.rs.get(oxn(r.up)); if (p0 && txt(p0.n) === nama) continue;   // akun "template" bernama sama dengan sales di atasnya (mis. 01SCAGWB = 01 SC FIQIH), bukan sales sendiri
+      // naik ke upline sampai ID admin cluster, maks. 3 lapis; lapis di antaranya harus akun sales juga (SC di bawah SAM, mis. 01 SC IRVAN di bawah MR00001 01 SAM FAUZI)
+      let up = oxn(r.up), cl = PCL_ADM[up], hops = 0, via = '';
+      while (!cl && hops < 3) { const p = d.rs.get(up); if (!p || !PCL_NM.test(txt(p.n))) break; if (!via) via = txt(p.n); up = oxn(p.up); cl = PCL_ADM[up]; hops++; }
+      if (!cl) continue;
+      cand.push({ id, r, nama, adm: up, cl, hops, via });
+    }
+    cand.sort((a, b) => (PCL_ID.test(b.id) - PCL_ID.test(a.id)) || a.hops - b.hops);   // nama sama: utamakan ID biasa (MR/MT + angka), lalu yang paling dekat ke admin
+    for (const { id, r, nama, adm, cl, hops, via } of cand) {
       const lv = d.lm ? d.lm.get(id) : null, lim = lv == null ? null : -Math.abs(lv), a = agg.get(src + '|' + nama) || { n: 0, lm: 0, sal: 0, lmt: 0 };
-      rows.push({ src, id: txt(r.k), nama, adm, cl, lim, big: lim != null && -lim >= PCL_MIN, n: a.n, lm: a.lm, sal: a.sal, lmt: a.lmt, saldo: N(r.s) });
+      rows.push({ src, id: txt(r.k), nama, adm, cl, hops, via, lim, big: lim != null && -lim >= PCL_MIN, n: a.n, lm: a.lm, sal: a.sal, lmt: a.lmt, saldo: N(r.s) });
     }
   }
   return rows;
 }
 function pclSalesMap() {   // sales yang sah: nama ada SC dan di bawah ID admin cluster. Limit saldo (biasanya >= Rp 10 jt) hanya info, BUKAN syarat:
   const m = new Map();      // dulu dipakai sebagai syarat begitu data limit tersinkron, akibatnya cluster yang limit sales-nya di bawah 10 jt (JAKTIM, JAKBAR) hilang
-  for (const x of pclModel()) m.set(x.src + '|' + x.nama, x);
+  for (const x of pclModel()) if (!m.has(x.src + '|' + x.nama)) m.set(x.src + '|' + x.nama, x);   // nama sama: yang paling dekat ke admin
   return m;
 }
 
