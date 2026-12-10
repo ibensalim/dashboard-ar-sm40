@@ -988,6 +988,26 @@ table.pbm{width:100%;border-collapse:collapse;font-size:13px}table.pbm th{font-s
 table.pbm tr.pbhit td{background:var(--hi)}
 table.pbm tr.pbhit td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
 table.pbm mark,#view td mark{background:rgba(249,178,51,.45);color:inherit;border-radius:3px;padding:0 1px}
+
+/* RINGKASAN: semua usaha (PULSA + M-SOLUTION) */
+.sumttl{display:flex;align-items:center;gap:12px}
+.sumlogo{height:30px;width:auto;flex:none;border-radius:6px}
+.sumsec .kpi .v small{font-size:.55em;font-weight:600;color:var(--ink2)}
+.sumdiv{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:6px 2px 12px;padding-top:4px}
+.sumdiv b{font-size:16px;letter-spacing:.02em}
+.sumdiv .cap{margin:0}
+.sumdiv::after{content:'';flex:1 1 40px;height:1px;background:var(--line)}
+
+/* tabel: baris induk (bulan/pekan) yang bisa dibuka menjadi baris per hari */
+tr.tpar{cursor:pointer}
+tr.tpar:hover td{background:var(--line2)}
+tr.tpar.open td{background:var(--hi);font-weight:600}
+.tcar{display:inline-grid;place-items:center;width:22px;height:22px;margin:-2px 6px -2px -4px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink2);font-size:11px;line-height:1;cursor:pointer;vertical-align:middle;padding:0}
+.tcar:hover{border-color:var(--acc);color:var(--accInk)}
+tr.tpar.open .tcar{border-color:var(--acc);color:var(--accInk)}
+tr.tkid td{background:var(--bg);font-size:13px}
+tr.tkid td:first-child{padding-left:14px}
+.tind{display:inline-block;width:14px;height:10px;margin-right:12px;border-left:1.5px solid var(--line);border-bottom:1.5px solid var(--line);border-bottom-left-radius:4px;vertical-align:4px}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -2337,12 +2357,19 @@ function table(id, cols, rows, opt) {
   const slice = opt.all ? sorted : sorted.slice(pg * size, pg * size + size);
   const s = UI.sort[id];
   const th = vis.map(i => { const c = cols[i], on = cf[i] && cf[i].size; return `<th class="${c.n ? 'n' : ''}" draggable="true" data-dcol="${id}:${i}"><button class="mvb" type="button" data-mv="${id}:${i}:-1" title="Geser kolom ke kiri" aria-label="Geser ${esc(c.l)} ke kiri">◂</button><span class="sl" data-sort="${id}:${i}" title="Klik untuk mengurutkan">${esc(c.l)}${s && s.c === i ? ` <span class="ar">${s.d > 0 ? '▲' : '▼'}</span>` : ''}</span><button class="cfb${on ? ' on' : ''}" type="button" data-cf="${id}:${i}" data-opens-pop aria-label="Filter kolom ${esc(c.l)}" title="Filter seperti Excel">▾</button><button class="mvb" type="button" data-mv="${id}:${i}:1" title="Geser kolom ke kanan" aria-label="Geser ${esc(c.l)} ke kanan">▸</button></th>`; }).join('');
-  const body = slice.map(r => '<tr>' + vis.map(i => {
-    const c = cols[i], v = c.get(r), f = fmt(v, c.f);
-    const neg = isNum(v) && v < 0 && c.f === 'm' ? ' neg' : '';
-    if (c.edit) return `<td class="edit" data-edit="${esc(c.edit(r))}" title="Klik untuk mengubah keterangan">${esc(f)}</td>`;
-    return `<td class="${c.n ? 'n' : ''}${c.w ? ' wrapcell' : ''}${neg}${c.cls ? ' ' + c.cls(v, r) : ''}">${esc(f)}</td>`;
-  }).join('') + '</tr>').join('');
+  const tree = opt.tree;   // { key(r), kids(r), open:Set, act, label } — baris induk yang bisa dibuka menjadi baris anak
+  const rowH = (r, kid) => {
+    const k = tree && !kid ? String(tree.key(r)) : '', op = tree && !kid && tree.open.has(k);
+    const tr = !tree ? '<tr>' : kid ? '<tr class="tkid">' : `<tr class="tpar${op ? ' open' : ''}" data-act="${tree.act}" data-v="${esc(k)}" title="Klik untuk ${op ? 'menutup' : 'membuka'} ${esc(tree.label || 'rincian')}">`;
+    return tr + vis.map((i, j) => {
+      const c = cols[i], v = c.get(r), f = fmt(v, c.f);
+      const neg = isNum(v) && v < 0 && c.f === 'm' ? ' neg' : '';
+      const pre = !tree || j ? '' : kid ? '<span class="tind" aria-hidden="true"></span>' : `<button class="tcar" type="button" data-act="${tree.act}" data-v="${esc(k)}" aria-expanded="${op}" aria-label="${op ? 'Tutup' : 'Buka'} ${esc(tree.label || 'rincian')}">${op ? '▾' : '▸'}</button>`;
+      if (c.edit) return `<td class="edit" data-edit="${esc(c.edit(r))}" title="Klik untuk mengubah keterangan">${esc(f)}</td>`;
+      return `<td class="${c.n ? 'n' : ''}${c.w ? ' wrapcell' : ''}${neg}${c.cls ? ' ' + c.cls(v, r) : ''}">${pre}${esc(f)}</td>`;
+    }).join('') + '</tr>';
+  };
+  const body = slice.map(r => rowH(r, false) + (tree && tree.open.has(String(tree.key(r))) ? (tree.kids(r) || []).map(x => rowH(x, true)).join('') : '')).join('');
   const fa = typeof opt.foot === 'function' ? opt.foot(fr) : opt.foot;
   const foot = fa ? `<tr class="tot">${vis.map(i => `<td class="${cols[i].n ? 'n' : ''}${cols[i].fcls ? ' ' + cols[i].fcls : ''}">${esc(fa[i] == null ? '' : fa[i])}</td>`).join('')}</tr>` : '';
   const fk2 = 't:' + id;
@@ -2450,7 +2477,51 @@ function rekapHTML() {
   return `<section class="card" style="margin-top:14px"><div class="cardhead"><h2 style="font-size:26px;line-height:1.2;margin:0">Rekap akad data regional</h2><span class="tbr"><button class="btn sm" type="button" data-act="rktog" data-v="all">${UI.rkHide ? 'Tampilkan rincian MR1 / MR2' : 'Sembunyikan rincian MR1 / MR2'}</button></span></div><p class="cap">Gabungan DATA TRX ${rk.srcs.map(esc).join(' + ')}. Satu baris DATA TRX = satu akad. Status dari level mitra di DATABASE; yang tidak berstatus piutang berjalan dihitung LUNAS. Nilai akad = harga jual. Sisa piutang = saldo akun di daftar AR.</p>
   <div class="tblwrap" style="max-height:none"><table class="pentbl"><thead><tr><th>Status</th><th class="n">Akad</th><th class="n">Nilai akad (Rp)</th><th class="n">DP (Rp)</th><th class="n">Laba (Rp)</th><th class="n">Sisa piutang (Rp)</th><th class="n">% nilai akad</th></tr></thead><tbody>${body}</tbody></table></div>
   <p class="cap" style="margin-top:8px">Status melekat pada mitra, bukan per akad: mitra yang berstatus piutang berjalan dan punya beberapa akad dihitung berjalan untuk semua akadnya.</p></section>`; }
-VIEWS.ringkasan = () => {
+/* ===== RINGKASAN: semua usaha — PULSA (realtime hari ini) + M-SOLUTION (cicilan) ===== */
+let SUM_T = null;
+/* model pembayaran mitra hari ini dengan pilihan bawaan (tanpa filter yang sedang dipakai di halaman PEMBAYARAN MITRA HARIAN) */
+function pbToday() {
+  if (!PB.data) return null;
+  const keep = { d: PB.d, jd: PB.jd, t: PB.t, sales: PB.sales, cl: PB.cl, lv: PB.lv };
+  Object.assign(PB, { d: '', jd: null, t: '', sales: '', cl: '', lv: '' });
+  try { return pbModel(); } finally { Object.assign(PB, keep); }
+}
+function sumPulsa() {
+  if (!CLD) return '';
+  const okP = tabOk('pulsa'), okB = tabOk('bayar'); if (!okP && !okB) return '';
+  if (okP && !PUL.busy && (!PUL.data ? !PUL.err : Date.now() - PUL.at > 300000)) setTimeout(pulLoad, 0);
+  if (okB && !PB.busy && (!PB.data ? !PB.err : Date.now() - PB.at > 300000)) setTimeout(pbLoad, 0);
+  if (!SUM_T) SUM_T = setInterval(() => { if (UI.tab !== 'ringkasan' || document.hidden) return; if (tabOk('pulsa') && !PUL.busy) pulLoad(); if (tabOk('bayar') && !PB.busy) pbLoad(); }, 300000);
+  const f0 = nf0.format, cards = [], hasP = okP && PUL.data && Object.keys(PUL.data).length, M = hasP ? pulModel() : null;
+  const td = M ? M.dates[M.dates.length - 1] : null, yd = M ? M.dates[M.dates.length - 2] : null, X = td ? M.day.get(td) : null, Y = yd ? M.day.get(yd) : null;
+  const T = X ? pulTot(X) : null, P = Y ? pulTot(Y) : null, kem = (v, rp) => P ? `kemarin ${rp ? 'Rp ' : ''}${f0(v)}` : '';
+  if (okP) {
+    if (T) {
+      let ids = 0; for (const src in PUL.data) ids += PUL.data[src].trx.filter(r => r.tgl === td).length;
+      cards.push(kcard('CB + Pulsa hari ini', 'Rp ' + f0(T.cbp), kem(P && P.cbp, 1)), kcard('Profit pulsa', 'Rp ' + f0(T.pl), kem(P && P.pl, 1)), kcard('TRX pulsa', f0(T.trx), kem(P && P.trx)), kcard('ID bertransaksi', f0(ids), 'reseller aktif hari ini'));
+    } else cards.push(`<div class="kpi"><div class="l">Pulsa hari ini</div><div class="v" style="font-size:16px">${PUL.err ? esc(PUL.err) : 'Memuat data OtomaX…'}</div></div>`);
+  }
+  const PBM = okB ? pbToday() : null, byCl = new Map();
+  if (okB) {
+    if (PBM) {
+      const rows = PBM.rows, ok = rows.filter(x => x.bayar > 0).length, tag = rows.reduce((t, x) => t + x.tag, 0), by = rows.reduce((t, x) => t + x.bayar, 0);
+      for (const x of rows) { let c = byCl.get(x.cl); if (!c) byCl.set(x.cl, c = { due: 0, ok: 0 }); c.due++; if (x.bayar > 0) c.ok++; }
+      cards.push(kcard('Mitra sudah bayar', `${f0(ok)} <small>/ ${f0(rows.length)}</small>`, `terjadwal ${esc([...PBM.jd].join(', ') || '–')} · ${rows.length ? nf1.format(ok / rows.length * 100) : 0}%`, rows.length - ok > 0 ? '' : ''), kcard('Terbayar hari ini', 'Rp ' + f0(by), `dari tagihan Rp ${f0(tag)}`, by < tag ? 'neg' : ''));
+    } else cards.push(`<div class="kpi"><div class="l">Pembayaran mitra hari ini</div><div class="v" style="font-size:16px">${PB.err ? esc(PB.err) : 'Memuat data OtomaX…'}</div></div>`);
+  }
+  let tbl = '';
+  if (T) {
+    const row = k => { const t = pulTot(X, k), c = byCl.get(k); return `<tr><td>${esc(k)}</td><td class="n">${f0(t.trx)}</td><td class="n">${f0(t.pl)}</td><td class="n cbblue">${k.startsWith('MD') ? '–' : f0(t.cb)}</td><td class="n"><b>${f0(t.cbp)}</b></td>${okB ? `<td class="n">${c ? `<span class="${c.ok < c.due ? 'selneg' : 'selpos'}">${f0(c.ok)}</span> / ${f0(c.due)}` : '–'}</td>` : ''}</tr>`; };
+    const dueT = [...byCl.values()].reduce((a, c) => a + c.due, 0), okT = [...byCl.values()].reduce((a, c) => a + c.ok, 0);
+    tbl = `<div class="tblwrap" data-tid="sumpul" style="margin-top:12px"><table><thead><tr><th>CLUSTER</th><th class="n">TRX</th><th class="n">PROFIT PULSA</th><th class="n">CB M-SOLUTION</th><th class="n">CB + PULSA</th>${okB ? '<th class="n">MITRA BAYAR / TERJADWAL</th>' : ''}</tr></thead><tbody>${PUL_ORDER.map(row).join('')}<tr class="tot"><td>Total regional</td><td class="n">${f0(T.trx)}</td><td class="n">${f0(T.pl)}</td><td class="n">${f0(T.cb)}</td><td class="n">${f0(T.cbp)}</td>${okB ? `<td class="n">${f0(okT)} / ${f0(dueT)}</td>` : ''}</tr></tbody></table></div>`;
+  }
+  const made = [M ? 'pulsa ' + M.made : '', PB.data ? 'mitra ' + Object.entries(PB.data).map(([k, x]) => `${k} ${String(x.made).slice(11, 16)}`).join(' · ') : ''].filter(Boolean).join(' · ');
+  const links = (okP ? '<button class="btn sm" type="button" data-act="gotab" data-v="pulsa">Buka Beranda PULSA</button>' : '') + (okB ? '<button class="btn sm" type="button" data-act="gotab" data-v="bayar">Buka Pembayaran Mitra Harian</button>' : '');
+  return `<section class="card sumsec" style="margin-bottom:14px"><div class="cardhead"><div class="sumttl"><img class="sumlogo" src="${LOGO_RELOAD}" alt=""><div><h2>PULSA — hari ini${td ? ' · ' + esc(fLong(serOfIso(td))) : ''}</h2><p class="cap">Realtime dari OtomaX MR1 + MR2${made ? ' · data per ' + esc(made) + ' WIB' : ''} · memuat ulang otomatis tiap 5 menit. Tidak ikut filter dan pilihan "Data per" di atas.</p></div></div><span class="tbr">${links}${T ? dlBtns('sumpul', 'Ringkasan pulsa hari ini') : ''}</span></div>${kgrid(cards)}${tbl}</section>
+  <div class="sumdiv"><img class="sumlogo" src="${LOGO_MSOL}" alt=""><b>M-SOLUTION — Cicilan</b><span class="cap">mengikuti filter dan pilihan "Data per" di atas</span></div>`;
+}
+VIEWS.ringkasan = () => sumPulsa() + ringkasanMsol();
+function ringkasanMsol() {
   const rows = filteredAR(), t = totals(rows), ref = viewRef();
   if (!rows.length) return `<div class="card empty">Tidak ada akun AR (piutang berjalan) yang cocok dengan filter. Rekap akad di bawah tetap mengikuti filter.</div>` + rekapHTML();
   const piut = -t.saldo;
@@ -2840,7 +2911,7 @@ async function pbLoad() {
     PB.data = data; PB.made = made; PB._ix = null;
     if (made) { const lo = new Date(made.slice(0, 10) + 'T00:00:00Z'); lo.setUTCDate(lo.getUTCDate() - 45); const ls = lo.toISOString().slice(0, 10); for (const k in data) data[k].mut = data[k].mut.filter(m => String(m.tgl) >= ls && N(m.jml) > 0); }
   } catch (e) { console.error(e); PB.err = 'Gagal memuat data OtomaX: ' + e.message; }
-  PB.busy = false; PB.at = Date.now(); if (UI.tab === 'bayar') render();
+  PB.busy = false; PB.at = Date.now(); if (UI.tab === 'bayar' || UI.tab === 'ringkasan') render();
 }
 const PB_CLS = { 'SC1': 1, 'SC2': 1, 'SC3': 1, 'SC4': 1, 'SC5': 1, 'SC6': 1, 'SC8': 1 };
 function pbSalesName(m) {   // sama seperti kolom NAMA UPLINE SALES di data cicilan: level SC1..SC8 naik satu tingkat ke upline-nya
@@ -4799,8 +4870,18 @@ VIEWS.harian = () => {
     const BB = [...bmap.values()], withP = BB.length <= 62;
     if (withP) ensureRows(BB.map(b => histOf(keyOfSerial(b.d1))).filter(Boolean).map(h => h.key));
     const dRows = BB.map(b => { const a = withP ? arDay(b.d1) : null, x = sDate(b.k), t = b.t;
-      return { d: b.k, hari: grr === 'd' ? DAYN[x.getUTCDay()] : grr === 'w' ? `Pekan ${isoWeek(b.k)} · ${dShort(b.d0)} – ${dShort(b.d1)}` : `${MON[x.getUTCMonth()]} ${x.getUTCFullYear()}${b.d1 - b.d0 + 1 < new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate() ? ` (${dShort(b.d0)} – ${dShort(b.d1)})` : ''}`,
+      return { d: b.k, d0: b.d0, d1: b.d1, hari: grr === 'd' ? DAYN[x.getUTCDay()] : grr === 'w' ? `Pekan ${isoWeek(b.k)} · ${dShort(b.d0)} – ${dShort(b.d1)}` : `${MON[x.getUTCMonth()]} ${x.getUTCFullYear()}${b.d1 - b.d0 + 1 < new Date(Date.UTC(x.getUTCFullYear(), x.getUTCMonth() + 1, 0)).getUTCDate() ? ` (${dShort(b.d0)} – ${dShort(b.d1)})` : ''}`,
         nh: b.d1 - b.d0 + 1, mut: t.mut, akun: b.ids.size, omset: t.omset, trx: t.trx, drop: t.drop, cb: t.cb, laba: t.laba, dp: t.dp, fin: t.fin, piut: !withP ? null : a.loading ? '…' : a.t ? -a.t.saldo : null }; });
+    /* baris per hari di dalam pekan/bulan yang dibuka */
+    const EXP = UI.hr.exp || (UI.hr.exp = new Set()), dayIds = new Map();
+    for (const r of rows) if (r[CBX.FINAL] > 0) { const d = Math.floor(r[CBX.TANGGAL]); let z = dayIds.get(d); if (!z) dayIds.set(d, z = new Set()); z.add(r[CBX.SUMBER] + '|' + r[CBX['ID MITRA']]); }
+    UI.hr._bk = grr === 'd' ? [] : dRows.map(x => String(x.d));
+    if (grr !== 'd') {
+      const kd = []; for (const x of dRows) if (EXP.has(String(x.d))) for (const d of days) if (d >= x.d0 && d <= x.d1) kd.push(d);
+      if (kd.length) ensureRows(kd.map(d => histOf(keyOfSerial(d))).filter(Boolean).map(h => h.key));
+    }
+    const dKids = x => days.filter(d => d >= x.d0 && d <= x.d1).map(d => { const t = by.get(d) || zeroT(), a = arDay(d), z = dayIds.get(d);
+      return { d, hari: `${DAYN[sDate(d).getUTCDay()]}, ${dShort(d)}`, nh: 1, mut: t.mut, akun: z ? z.size : 0, omset: t.omset, trx: t.trx, drop: t.drop, cb: t.cb, laba: t.laba, dp: t.dp, fin: t.fin, piut: a.loading ? '…' : a.t ? -a.t.saldo : null }; });
     const dCols = [{ l: grr === 'd' ? 'TANGGAL' : grr === 'w' ? 'MULAI PEKAN' : 'MULAI BULAN', get: x => x.d, f: 'dt' }, { l: grr === 'd' ? 'HARI' : 'PERIODE', get: x => x.hari }, ...(grr === 'd' ? [] : [{ l: 'JUMLAH HARI', get: x => x.nh, f: 'i', n: 1 }]), { l: 'UANG MASUK', get: x => x.mut, f: 'm', n: 1 }, { l: 'AKUN BAYAR', get: x => x.akun, f: 'i', n: 1 }, { l: 'OMSET (HARGA JUAL)', get: x => x.omset, f: 'm', n: 1 },
       { l: 'TRANSAKSI BARU', get: x => x.trx, f: 'i', n: 1 }, { l: 'DROPING', get: x => x.drop, f: 'm', n: 1 }, { l: 'CB', get: x => x.cb, f: 'm', n: 1, cls: () => 'cbblue' }, { l: 'LABA AKRUAL', get: x => x.laba, f: 'm', n: 1 },
       { l: 'DP MASUK', get: x => x.dp, f: 'm', n: 1 }, { l: 'FINAL (CICILAN)', get: x => x.fin, f: 'm', n: 1 }, { l: grr === 'd' ? 'PIUTANG AKHIR HARI' : 'PIUTANG AKHIR PERIODE', get: x => x.piut, f: 'm', n: 1 }];
@@ -4809,7 +4890,7 @@ VIEWS.harian = () => {
     const dFoot = fr => dCols.map((c, i) => i === 0 ? `Total ${nf0.format(nd)} hari` : c.l === 'JUMLAH HARI' ? nf0.format(nd) : ({ 'UANG MASUK': 'mut', 'OMSET (HARGA JUAL)': 'omset', 'TRANSAKSI BARU': 'trx', 'DROPING': 'drop', 'CB': 'cb', 'LABA AKRUAL': 'laba', 'DP MASUK': 'dp', 'FINAL (CICILAN)': 'fin' })[c.l] ? sumK(fr, ({ 'UANG MASUK': 'mut', 'OMSET (HARGA JUAL)': 'omset', 'TRANSAKSI BARU': 'trx', 'DROPING': 'drop', 'CB': 'cb', 'LABA AKRUAL': 'laba', 'DP MASUK': 'dp', 'FINAL (CICILAN)': 'fin' })[c.l])
       : c.l === 'AKUN BAYAR' ? nf0.format(akunPer) + ' unik' : c.l.startsWith('PIUTANG') ? (piut === null ? '' : nf0.format(piut)) : '');
     const gl = { d: 'hari', w: 'pekan', m: 'bulan' }[grr], gch = [['d', 'Per hari'], ['w', 'Per pekan'], ['m', 'Per bulan']].map(([k, l]) => `<button class="chip" type="button" data-act="hrrg" data-v="${k}" aria-pressed="${grr === k}">${l}</button>`).join('');
-    const dayTbl = `<div class="cardhead" style="margin-top:16px"><div><h2>Rincian per ${gl}</h2><p class="cap">${fLong(rg[0])} – ${fLong(rg[1])} · baris Total = isi kartu di atas (akun bayar = akun unik; piutang = akhir periode)${withP ? '' : ' · piutang per baris tidak dihitung untuk lebih dari 62 baris — pilih Per pekan atau Per bulan'}.</p></div><div class="chips">${gch}</div></div>${table('hrday', dCols, dRows, { foot: dFoot, title: 'Rincian per ' + gl, pageSize: 100, tools: dlBtns('hrday', 'Rincian per ' + gl) })}`;
+    const dayTbl = `<div class="cardhead" style="margin-top:16px"><div><h2>Rincian per ${gl}</h2><p class="cap">${fLong(rg[0])} – ${fLong(rg[1])} · baris Total = isi kartu di atas (akun bayar = akun unik; piutang = akhir periode)${withP ? '' : ' · piutang per baris tidak dihitung untuk lebih dari 62 baris — pilih Per pekan atau Per bulan'}.</p></div><div class="chips">${gch}</div></div>${grr !== 'd' ? `<div class="hrctl" style="margin:-4px 0 8px"><span class="muted">Klik baris ${gl} (▸) untuk membuka rincian per hari.</span><button class="btn sm" type="button" data-act="hrexpall" data-v="1">Buka semua hari</button><button class="btn sm" type="button" data-act="hrexpall" data-v="0"${EXP.size ? '' : ' disabled'}>Tutup semua</button></div>` : ''}${table('hrday', dCols, dRows, { foot: dFoot, title: 'Rincian per ' + gl, pageSize: 100, tools: dlBtns('hrday', 'Rincian per ' + gl), tree: grr === 'd' ? null : { key: x => x.d, kids: dKids, open: EXP, act: 'hrexp', label: 'rincian per hari' } })}`;
     topCard = `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Total ${pTitle}${fLong(rg[0])} – ${fLong(rg[1])}</h2><p class="cap">Jumlah ${nf0.format(nd)} hari · omset dari DATA TRX · uang masuk & CB dari DATA MUTASI${okp ? ' · panah = selisih dibanding ' + plab : ''}.</p></div></div>
     <div class="kpis">${kq('mut', tot.mut, tq.mut, ` · ${nf0.format(akunPer)} akun bayar`)}${kq('omset', tot.omset, tq.omset, ` · ${nf0.format(tot.trx)} transaksi, droping ${fShort(tot.drop)}`)}${kq('cb', tot.cb, tq.cb, ` · laba akrual ${fShort(tot.laba)}`)}${kq('dp', tot.dp, tq.dp, ` · final ${fShort(tot.fin)}`)}${kq('akun', akunPer, akQ, '', 'Akun bayar (unik)')}
     <div class="kpi"><div class="l">Piutang akhir periode</div><div class="v">${a1.loading ? '…' : piut === null ? '–' : fShort(piut)}</div><div class="d">${dz === null ? '' : `<span class="${dz > 0 ? 'neg' : dz < 0 ? 'pos' : 'z'}">${dz > 0 ? '▲ +' : dz < 0 ? '▼ −' : '= '}${fShort(Math.abs(dz))}</span> vs ${fLong(rg[0] - 1)}`}</div></div></div>${dayTbl}</section>`;
@@ -5442,6 +5523,8 @@ function bind() {
       case 'cmplay': UI.cmp.lay = v; savePrefs(); render(); break;
       case 'hrlive': hrLive(!UI.hr.live); break;
       case 'hrrg': UI.hr.rgr = v; UI.page.hrday = 0; render(); break;
+      case 'hrexp': { const E2 = UI.hr.exp || (UI.hr.exp = new Set()); if (E2.has(v)) E2.delete(v); else E2.add(v); render(); break; }
+      case 'hrexpall': { const E2 = UI.hr.exp || (UI.hr.exp = new Set()); if (v === '1') (UI.hr._bk || []).forEach(k => E2.add(k)); else E2.clear(); render(); break; }
       case 'hrp': hrPreset(v); UI.page = {}; render(); break;
       case 'hrm': UI.hr.m = v; savePrefs(); render(); break;
       case 'hrgr': UI.hr.gr = v; if (UI.sort) UI.sort.lpX = undefined; if (UI.cf) UI.cf.lpX = {}; if (UI.page) UI.page.lpX = 0; UI.sort.hmx = undefined; UI.cf.hmx = {}; UI.page.hmx = 0; savePrefs(); render(); break;
@@ -6242,7 +6325,7 @@ async function pulLoad() {
     PUL.data = out; PUL.ver++;
   } catch (e) { console.error(e); PUL.err = 'Gagal memuat data OtomaX: ' + e.message; }
   PUL.busy = false; PUL.at = Date.now();
-  if (UI.tab === 'pulsa') render();
+  if (UI.tab === 'pulsa' || UI.tab === 'ringkasan') render();
 }
 function pulModel() {
   const day = new Map(); let first = null;
