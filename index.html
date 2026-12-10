@@ -1008,6 +1008,23 @@ tr.tpar.open .tcar{border-color:var(--acc);color:var(--accInk)}
 tr.tkid td{background:var(--bg);font-size:13px}
 tr.tkid td:first-child{padding-left:14px}
 .tind{display:inline-block;width:14px;height:10px;margin-right:12px;border-left:1.5px solid var(--line);border-bottom:1.5px solid var(--line);border-bottom-left-radius:4px;vertical-align:4px}
+
+/* PEMBAYARAN MITRA HARIAN: rincian uang masuk dari mutasi */
+.pbpay{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:3px 8px;font:inherit;font-variant-numeric:tabular-nums;cursor:pointer;text-decoration:underline dotted;text-underline-offset:3px}
+.pbpay:hover,.pbpay.on{border-color:var(--acc);color:var(--accInk);background:var(--hi)}
+.pbpayn{font-size:10.5px;font-weight:700;padding:0 6px;border-radius:999px;background:var(--line2);color:var(--ink2);text-decoration:none}
+.pbpay.on .pbpayn{background:var(--acc);color:#fff}
+tr.pbpayrow>td{padding:0 0 10px 0 !important;background:transparent}
+.pbpd{margin:2px 0 0 24px;border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:10px;background:var(--panel);padding:10px 12px}
+.pbpdh{display:flex;flex-wrap:wrap;gap:4px 12px;align-items:baseline;margin-bottom:8px;font-size:13px}
+.pbpdh .muted{font-size:12px}
+table.pbpt{width:100%;border-collapse:collapse;font-size:12.5px}
+table.pbpt th{text-align:left;font-size:11px;font-weight:600;color:var(--ink2);padding:6px 8px;border-bottom:1px solid var(--line);position:static;background:none}
+table.pbpt th.n,table.pbpt td.n{text-align:right}
+table.pbpt td{padding:6px 8px;border-bottom:1px solid var(--line2);vertical-align:top}
+table.pbpt td.num{font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:600}
+td.pbket{white-space:normal;word-break:break-word;min-width:260px}
+tr.pbpx td{color:var(--ink2)}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -2890,7 +2907,7 @@ function salesGroups(rows) {
 
 
 /* ===== PEMBAYARAN MITRA HARIAN (menu PULSA): siapa sudah / belum bayar per sales & jadwal, sampai jam tertentu ===== */
-const PB = { sort: { c: 'no', d: -1 }, msort: { c: '', d: -1 }, open: new Set(), busy: false, err: '', data: null, at: 0, made: '', d: '', t: '', jd: null, sales: '', cl: '', st: '', last: null, nd: false, lv: '' };
+const PB = { payOpen: new Set(), sort: { c: 'no', d: -1 }, msort: { c: '', d: -1 }, open: new Set(), busy: false, err: '', data: null, at: 0, made: '', d: '', t: '', jd: null, sales: '', cl: '', st: '', last: null, nd: false, lv: '' };
 const PB_JD = ['SN', 'SL', 'RB', 'SH'], PB_TOL = 1000;
 const pbWd = iso => new Date(iso + 'T00:00:00Z').getUTCDay();
 const pbDef = d => PB_JD.filter(j => hrSched(j, pbWd(d)));
@@ -2904,12 +2921,13 @@ async function pbLoad() {
       const d = await oxFetchOne(k); if (!d) continue;
       const dm = String(d.meta.dibuat || ''); if (dm > made) made = dm;
       const ml = d.mutasiLimit || [], pay = ml.filter(m => !PB_NOTPAY.test(String(m.ket || '') + ' ' + String(m.jn || '')));
-      data[k.toUpperCase()] = { made: dm, rs: new Map((d.reseller || []).map(r => [oxn(r.k), r])), mut: (d.mutasiMitra || []).concat(pay), lm: new Map((d.resLimit || []).map(r => [oxn(r.k), N(r.lim)])),
+      data[k.toUpperCase()] = { made: dm, rs: new Map((d.reseller || []).map(r => [oxn(r.k), r])), mut: (d.mutasiMitra || []).concat(pay), mx: ml.filter(m => !pay.includes(m)), lm: new Map((d.resLimit || []).map(r => [oxn(r.k), N(r.lim)])),
+        limPick: d.limPick || '', limScan: d.limScan, nLim: (d.resLimit || []).length,
         hasLim: !!d.mutasiLimit, hasSa0: !!d.saldoAwal7, excl: ml.length - pay.length, sa0: new Map((d.saldoAwal7 || []).map(r => [String(r.tgl).slice(0, 10) + '|' + oxn(r.k), N(r.sa)])) };
     }
     if (!Object.keys(data).length) PB.err = 'Data OtomaX belum ada di cloud. Pastikan sinkron OtomaX berjalan.';
     PB.data = data; PB.made = made; PB._ix = null;
-    if (made) { const lo = new Date(made.slice(0, 10) + 'T00:00:00Z'); lo.setUTCDate(lo.getUTCDate() - 45); const ls = lo.toISOString().slice(0, 10); for (const k in data) data[k].mut = data[k].mut.filter(m => String(m.tgl) >= ls && N(m.jml) > 0); }
+    if (made) { const lo = new Date(made.slice(0, 10) + 'T00:00:00Z'); lo.setUTCDate(lo.getUTCDate() - 45); const ls = lo.toISOString().slice(0, 10); for (const k in data) { data[k].mut = data[k].mut.filter(m => String(m.tgl) >= ls && N(m.jml) > 0); data[k].mx = data[k].mx.filter(m => String(m.tgl) >= ls); } }
   } catch (e) { console.error(e); PB.err = 'Gagal memuat data OtomaX: ' + e.message; }
   PB.busy = false; PB.at = Date.now(); if (UI.tab === 'bayar' || UI.tab === 'ringkasan') render();
 }
@@ -2928,7 +2946,13 @@ function pbModel() {
   const pay = new Map();
   for (const src in PB.data || {}) for (const m of PB.data[src].mut) {
     const t = String(m.tgl); if (t.slice(0, 10) !== d || t.slice(11, 16) > cut) continue;
-    const k = src + '|' + oxn(m.k); let x = pay.get(k); if (!x) pay.set(k, x = { s: 0, last: '' }); x.s += N(m.jml); if (t.slice(11, 16) > x.last) x.last = t.slice(11, 16);
+    const k = src + '|' + oxn(m.k); let x = pay.get(k); if (!x) pay.set(k, x = { s: 0, last: '', it: [] }); x.s += N(m.jml); if (t.slice(11, 16) > x.last) x.last = t.slice(11, 16);
+    x.it.push({ t: t.slice(11, 19), jml: N(m.jml), jn: m.jn, ket: m.ket, sa: m.sa, ok: true });
+  }
+  for (const src in PB.data || {}) for (const m of PB.data[src].mx || []) {   // uang masuk yang TIDAK dihitung bayar (refund, komisi, bonus, …) — ditampilkan di rincian
+    const t = String(m.tgl); if (t.slice(0, 10) !== d || t.slice(11, 16) > cut) continue;
+    const k = src + '|' + oxn(m.k); let x = pay.get(k); if (!x) pay.set(k, x = { s: 0, last: '', it: [] });
+    x.it.push({ t: t.slice(11, 19), jml: N(m.jml), jn: m.jn, ket: m.ket, sa: m.sa, ok: false });
   }
   const all = [], rows = [], rowsAll = [];
   const arM = new Map(); for (const r of R.ar) { const k = r[A.SUMBER] + '|' + oxn(r[A['ID CICILAN']]); if (!arM.has(k)) arM.set(k, r); }
@@ -2941,18 +2965,28 @@ function pbModel() {
     const py = pay.get(k), bayar = py ? py.s : 0, rs = PB.data && PB.data[src] ? PB.data[src].rs.get(oxn(id)) : null, saldo = rs ? N(rs.s) : (r ? N(r[A.SALDO]) : 0);
     const lmv = PB.data && PB.data[src] && PB.data[src].lm ? PB.data[src].lm.get(oxn(id)) : undefined;
     const s0 = PB.data && PB.data[src] && PB.data[src].sa0 ? PB.data[src].sa0.get(d + '|' + oxn(id)) : undefined, tagAr = r ? N(r[A['CICILAN PERTAGIHAN']]) : 0;
-    const x = { sa0: s0 == null ? null : s0, lmt: lmv == null ? null : -Math.abs(lmv), src, id, nama: m.name, lv: m.lvl, akun: rs ? (N(rs.a) && !N(rs.sp) ? 'AKTIF' : 'TERBLOKIR') : '-', sales: nmS, lim: /LIMIT/i.test(m.lvl), cl: sq.cl, kj: kj || '-', saldo, tag: tagAr > 0 ? tagAr : (s0 != null && s0 < 0 ? -s0 : 0), bayar, last: py ? py.last : '' };
+    const x = { sa0: s0 == null ? null : s0, lmt: lmv == null ? null : -Math.abs(lmv), src, id, nama: m.name, lv: m.lvl, akun: rs ? (N(rs.a) && !N(rs.sp) ? 'AKTIF' : 'TERBLOKIR') : '-', sales: nmS, lim: /LIMIT/i.test(m.lvl), cl: sq.cl, kj: kj || '-', saldo, tag: tagAr > 0 ? tagAr : (s0 != null && s0 < 0 ? -s0 : 0), bayar, last: py ? py.last : '', pays: py ? py.it.sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0) : [] };
     x.sel = x.bayar - x.tag;
     x.st = x.bayar <= 0 ? 'Belum bayar' : !(x.tag > 0) ? 'Sudah bayar' : Math.abs(x.sel) <= PB_TOL ? 'Pas' : x.sel < 0 ? 'Kurang' : 'Lebih';
     x.due = jd.has(kj) && !(isNum(tt) && dser !== null && Math.floor(tt) >= dser) && (saldo < 0 || (s0 != null && s0 < 0) || bayar > 0);
     if (!x.due) x.st = x.bayar > 0 ? 'Tdk terjadwal (bayar)' : 'Tidak terjadwal';
     all.push(x); if ((!PB.sales || x.sales === PB.sales) && (!PB.cl || x.cl === PB.cl)) { rowsAll.push(x); if (x.due) rows.push(x); }
   }
-  return { d, jd, cut, all, rows, rowsAll };
+  const res = { d, jd, cut, all, rows, rowsAll }; PB._m = res; return res;
+}
+/* rincian uang masuk satu mitra pada tanggal terpilih, persis dari mutasi OtomaX */
+function pbPayRow(x, span) {
+  const f0 = nf0.format, M = PB._m || {}, ok = x.pays.filter(p => p.ok), no = x.pays.filter(p => !p.ok);
+  const rows = x.pays.map(p => `<tr class="${p.ok ? '' : 'pbpx'}"><td class="num">${esc(p.t)}</td><td class="n${p.ok ? '' : ' muted'}">${f0(p.jml)}</td><td>${esc(p.jn || '')}</td><td class="pbket">${esc(p.ket || '')}</td><td class="n">${p.sa == null ? '–' : f0(N(p.sa))}</td><td>${p.ok ? '<span class="selpos">dihitung bayar</span>' : '<span class="muted">tidak dihitung</span>'}</td></tr>`).join('');
+  return `<tr class="pbpayrow"><td colspan="${span}"><div class="pbpd"><div class="pbpdh"><b>Uang masuk ${esc(x.id)} · ${esc(txt(x.nama))}</b><span class="muted">${esc(fLong(serOfIso(M.d || isoOf(E.todaySerial()))))} sampai jam ${esc(M.cut || '23:59')} · ${f0(ok.length)} kali dihitung, total Rp ${f0(ok.reduce((t, p) => t + p.jml, 0))}${no.length ? ` · ${f0(no.length)} tidak dihitung (refund/komisi/bonus/koreksi)` : ''} · sumber: mutasi OtomaX ${esc(x.src)}</span></div>
+    <table class="pbpt"><thead><tr><th>JAM MASUK</th><th class="n">JUMLAH</th><th>JENIS</th><th>KETERANGAN (MUTASI)</th><th class="n">SALDO AKHIR</th><th>DIHITUNG</th></tr></thead><tbody>${rows}</tbody></table></div></td></tr>`;
 }
 function pbExport(rows) {
   const header = ['ID MITRA', 'NAMA MITRA', 'SALES', 'CLUSTER', 'LEVEL', 'STATUS AKUN', 'JADWAL', 'SALDO MINUS DI OTOMAX', 'LIMIT', 'TAGIHAN', 'JUMLAH BAYAR', 'SELISIH', 'STATUS', 'BAYAR TERAKHIR (JAM)'];
-  X.writeXlsx([{ name: 'PEMBAYARAN MITRA', header, rows: rows.map(x => [x.id, x.nama, x.sales, x.cl, x.lv, x.akun, x.kj === '-' ? 'BELUM DIJADWAL' : x.kj, x.saldo, x.lmt, x.tag, x.bayar, x.sel, x.st, x.last]), fmt: header.map((h, i) => i >= 7 && i <= 11 ? 'n' : ''), widths: header.map((h, i) => i === 1 || i === 2 ? 34 : 16) }]).then(b => download(b, `${stamp()}_PEMBAYARAN_MITRA_HARIAN.xlsx`));
+  X.writeXlsx([{ name: 'PEMBAYARAN MITRA', header, rows: rows.map(x => [x.id, x.nama, x.sales, x.cl, x.lv, x.akun, x.kj === '-' ? 'BELUM DIJADWAL' : x.kj, x.saldo, x.lmt, x.tag, x.bayar, x.sel, x.st, x.last]), fmt: header.map((h, i) => i >= 7 && i <= 11 ? 'n' : ''), widths: header.map((h, i) => i === 1 || i === 2 ? 34 : 16) },
+    { name: 'RINCIAN BAYAR', header: ['ID MITRA', 'NAMA MITRA', 'SALES', 'CLUSTER', 'TANGGAL', 'JAM MASUK', 'JUMLAH', 'JENIS', 'KETERANGAN (MUTASI)', 'SALDO AKHIR', 'DIHITUNG BAYAR'],
+      rows: rows.flatMap(x => (x.pays || []).map(p => [x.id, x.nama, x.sales, x.cl, (PB._m || {}).d || '', p.t, p.jml, p.jn || '', p.ket || '', p.sa == null ? '' : N(p.sa), p.ok ? 'YA' : 'TIDAK'])),
+      fmt: ['', '', '', '', '', '', 'n', '', '', 'n', ''], widths: [14, 30, 30, 12, 12, 10, 14, 8, 60, 14, 12] }]).then(b => download(b, `${stamp()}_PEMBAYARAN_MITRA_HARIAN.xlsx`));
 }
 
 /* ===== Unduh tabel apa adanya: Excel / PDF / JPG ===== */
@@ -3077,7 +3111,7 @@ function pbSumTable(sumRows, rows, M) {
     const mk = PB.msort.c, md = PB.msort.d, mv = (x, k) => k === 'tag' || k === 'sel' ? (x.due ? x[k] : 0) : k === 'lmt' ? (x.lmt == null ? 0 : x.lmt) : x[k];
     const ms = (by.get(s.sales) || []).filter(x => pbHit(x, TQ)).sort((p, q) => !mk ? (q.due - p.due) || p.sel - q.sel || txt(p.nama).localeCompare(txt(q.nama), 'id')
       : (['id', 'nama', 'lv', 'kj'].includes(mk) ? md * txt(p[mk]).localeCompare(txt(q[mk]), 'id') : md * (mv(p, mk) - mv(q, mk))) || txt(p.nama).localeCompare(txt(q.nama), 'id'));
-    const body = ms.map(x => `<tr class="${TQ.length && TQ.includes(txt(x.id).toLowerCase()) ? 'pbhit' : ''}"${x.due ? '' : ' style="opacity:.75"'}><td class="num">${pbMark(x.id, TQ)}</td><td class="wrapcell">${pbMark(x.nama, TQ)}</td><td>${esc(sdShort(x.lv))}${x.akun === 'TERBLOKIR' ? ' <span class="selneg">BLOKIR</span>' : ''}</td><td>${esc(x.kj === '-' ? 'BELUM DIJADWAL' : x.kj)}${x.due ? '' : ' <span class="muted">(tdk terjadwal)</span>'}</td><td class="n selneg">${f0(x.saldo)}</td><td class="n">${x.lmt == null ? '-' : f0(x.lmt)}</td><td class="n">${x.due ? f0(x.tag) : '-'}</td><td class="n">${f0(x.bayar)}</td><td class="n ${x.due ? selCls(x.sel) : ''}">${x.due ? f0(x.sel) : '-'}</td></tr>`).join('');
+    const body = ms.map(x => `<tr class="${TQ.length && TQ.includes(txt(x.id).toLowerCase()) ? 'pbhit' : ''}"${x.due ? '' : ' style="opacity:.75"'}><td class="num">${pbMark(x.id, TQ)}</td><td class="wrapcell">${pbMark(x.nama, TQ)}</td><td>${esc(sdShort(x.lv))}${x.akun === 'TERBLOKIR' ? ' <span class="selneg">BLOKIR</span>' : ''}</td><td>${esc(x.kj === '-' ? 'BELUM DIJADWAL' : x.kj)}${x.due ? '' : ' <span class="muted">(tdk terjadwal)</span>'}</td><td class="n selneg">${f0(x.saldo)}</td><td class="n">${x.lmt == null ? '-' : f0(x.lmt)}</td><td class="n">${x.due ? f0(x.tag) : '-'}</td><td class="n">${x.pays.length ? `<button class="pbpay${PB.payOpen.has(x.src + '|' + x.id) ? ' on' : ''}" type="button" data-act="pb-pay" data-v="${esc(x.src + '|' + x.id)}" aria-expanded="${PB.payOpen.has(x.src + '|' + x.id)}" title="Lihat jam &amp; keterangan pembayaran dari mutasi OtomaX">${f0(x.bayar)} <span class="pbpayn">${x.pays.length}×</span></button>` : f0(x.bayar)}</td><td class="n ${x.due ? selCls(x.sel) : ''}">${x.due ? f0(x.sel) : '-'}</td></tr>${PB.payOpen.has(x.src + '|' + x.id) ? pbPayRow(x, 9) : ''}`).join('');
     out.push(`<tr class="pbsub"><td colspan="12" style="padding:0 0 8px 24px"><table class="pbm"><thead><tr><th data-act="pb-msort" data-v="id" style="cursor:pointer" title="Klik untuk mengurutkan">ID MITRA${PB.msort.c === 'id' ? (PB.msort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th data-act="pb-msort" data-v="nama" style="cursor:pointer" title="Klik untuk mengurutkan">NAMA MITRA${PB.msort.c === 'nama' ? (PB.msort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th data-act="pb-msort" data-v="lv" style="cursor:pointer" title="Klik untuk mengurutkan">LEVEL${PB.msort.c === 'lv' ? (PB.msort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th data-act="pb-msort" data-v="kj" style="cursor:pointer" title="Klik untuk mengurutkan">JADWAL${PB.msort.c === 'kj' ? (PB.msort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-msort" data-v="saldo" style="cursor:pointer" title="Klik untuk mengurutkan">SALDO MINUS DI OTOMAX${PB.msort.c === 'saldo' ? (PB.msort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-msort" data-v="lmt" style="cursor:pointer" title="Klik untuk mengurutkan">LIMIT${PB.msort.c === 'lmt' ? (PB.msort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-msort" data-v="tag" style="cursor:pointer" title="Klik untuk mengurutkan">TAGIHAN${PB.msort.c === 'tag' ? (PB.msort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-msort" data-v="bayar" style="cursor:pointer" title="Klik untuk mengurutkan">TOTAL TERBAYAR${PB.msort.c === 'bayar' ? (PB.msort.d > 0 ? ' ▲' : ' ▼') : ''}</th><th class="n" data-act="pb-msort" data-v="sel" style="cursor:pointer" title="Klik untuk mengurutkan">SELISIH${PB.msort.c === 'sel' ? (PB.msort.d > 0 ? ' ▲' : ' ▼') : ''}</th></tr></thead><tbody>${body || '<tr><td colspan="9" class="muted">Tidak ada mitra terjadwal.</td></tr>'}<tr class="tot"><td colspan="4">Total ${f0(ms.length)} mitra</td><td class="n selneg">${f0(ms.reduce((t, x) => t + x.saldo, 0))}</td><td class="n">${f0(ms.reduce((t, x) => t + (x.lmt || 0), 0))}</td><td class="n">${f0(ms.reduce((t, x) => t + (x.due ? x.tag : 0), 0))}</td><td class="n">${f0(ms.reduce((t, x) => t + x.bayar, 0))}</td><td class="n">${f0(ms.reduce((t, x) => t + (x.due ? x.sel : 0), 0))}</td></tr></tbody></table></td></tr>`);
   }
   const T = k => f0(sumRows.reduce((t, s) => t + s[k], 0));
@@ -3115,7 +3149,10 @@ VIEWS.bayar = () => {
   const today = isoOf(E.todaySerial()), made = Object.entries(PB.data).map(([s, x]) => `${s} ${String(x.made).slice(0, 10) === today ? '' : esc(fLong(serOfIso(String(x.made).slice(0, 10)))) + ' '}${esc(String(x.made).slice(11, 16))}`).join(' · ');
   const stale = Object.entries(PB.data).filter(([s, x]) => String(x.made).slice(0, 10) < today).map(([s]) => s), noLim = Object.entries(PB.data).filter(([s, x]) => !x.hasLim).map(([s]) => s);
   const excl = Object.values(PB.data).reduce((t, x) => t + (x.excl || 0), 0);
-  const warn = (noLim.length ? `<div class="histbar" style="margin:0 0 10px"><span><b>Uang masuk mitra pulsa belum tersinkron (${esc(noLim.join(', '))}).</b> Ganti otomax_sync.ps1 di server dengan versi terbaru lalu klik Refresh — sebelum itu, mitra ber-limit akan selalu terbaca belum bayar.</span></div>` : '')
+  const limW = Object.entries(PB.data).filter(([s, x]) => !x.nLim).map(([s, x]) => {
+    const c = (x.limScan || []).filter(r => r.kunci), cand = c.length ? c.map(r => `${esc(r.t)}.${esc(r.c)} (terisi ${nf0.format(N(r.nz))})`).join(', ') : '';
+    return `<b>${esc(s)}:</b> ${x.limScan === undefined ? 'skrip sinkron di server belum versi terbaru (belum mencari kolom limit).' : cand ? 'kolom limit belum terpilih; kandidat di database: ' + cand + '.' : 'tidak ada kolom limit / plafon di database OtomaX.'}`; });
+  const warn = (limW.length ? `<div class="histbar" style="margin:0 0 10px"><span><b>Limit saldo belum terbaca dari OtomaX</b>, jadi kolom LIMIT tampil "-" (ini bukan soal sudah bayar atau belum). ${limW.join(' ')} ${CROLE === 'admin' ? 'Pasang otomax_sync.ps1 terbaru di server lalu klik Refresh; jendela sinkron akan menulis baris "kolom limit".' : 'Hubungi administrator.'}</span></div>` : '') + (noLim.length ? `<div class="histbar" style="margin:0 0 10px"><span><b>Uang masuk mitra pulsa belum tersinkron (${esc(noLim.join(', '))}).</b> Ganti otomax_sync.ps1 di server dengan versi terbaru lalu klik Refresh — sebelum itu, mitra ber-limit akan selalu terbaca belum bayar.</span></div>` : '')
     + (stale.length ? `<div class="histbar" style="margin:0 0 10px"><span><b>Data OtomaX ${esc(stale.join(', '))} belum diperbarui hari ini.</b> Klik Refresh untuk meminta server menyinkronkan.</span></div>` : '');
   const ctl = `<div class="hrctl" style="margin-bottom:8px"><label>Tanggal <input type="date" data-pb="d" value="${esc(M.d)}"></label><label>Sampai jam <input type="time" data-pb="t" value="${esc(PB.t)}"></label><span class="muted">Jadwal:</span>${chips}<button class="btn sm" type="button" data-act="pb-jd-all">Semua jadwal</button><button class="btn sm" type="button" data-act="pb-jd-today">Jadwal hari ini</button><label>Sales <select data-pb="sales">${opt(sls, PB.sales)}</select></label><label>Cluster <select data-pb="cl">${opt(cls, PB.cl)}</select></label><label>Level <select data-pb="lv"><option value="">Yang punya limit</option><option value="__no"${PB.lv === '__no' ? ' selected' : ''}>Tanpa limit</option><option value="__all"${PB.lv === '__all' ? ' selected' : ''}>Semua mitra</option>${lvs.map(v => `<option${v === PB.lv ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label><button class="btn sm${PB.nd ? ' pri' : ''}" type="button" data-act="pb-nd">Tampilkan yang tidak terjadwal</button><button class="btn sm pri" type="button" data-act="pb-refresh"${PB.busy || (OX.sync && OX.sync.on) ? ' disabled' : ''} title="${CLD && CROLE === 'admin' ? 'Minta server MR1 &amp; MR2 menyinkronkan OtomaX, lalu muat ulang' : 'Muat ulang data OtomaX terbaru dari cloud'}">${OX.sync && OX.sync.on ? 'Menyinkronkan OtomaX…' : PB.busy ? 'Memuat…' : '⟳ Refresh'}</button></div>`;
   const kp = kgrid([kcard('Total mitra', f0(tot), PB.sales ? esc(PB.sales) : 'semua jadwal'), kcard('Terjadwal', f0(rows.length), `jadwal ${[...M.jd].join(', ') || '–'}`), kcard('Sudah bayar', f0(sudah.length) + ' akun', `Rp ${f0(by)} dari tagihan Rp ${f0(tag)}`), kcard('Belum bayar', f0(belum.length) + ' akun', `tagihan Rp ${f0(belum.reduce((t, x) => t + x.tag, 0))}`, belum.length ? 'neg' : ''), kcard('Tingkat bayar', rows.length ? nf2.format(sudah.length / rows.length * 100) + '%' : '–', `pas ${f0(cnt('Pas'))} · kurang ${f0(cnt('Kurang'))} · lebih ${f0(cnt('Lebih'))}`)]);
@@ -5578,6 +5615,7 @@ function bind() {
       case 'pb-jd-today': PB.jd = null; UI.page.pbdet = 0; render(); break;
       case 'pb-x': if (PB.last) pbExport(PB.last); break;
       case 'pb-tog': if (PB.open.has(v)) PB.open.delete(v); else PB.open.add(v); render(); break;
+      case 'pb-pay': if (PB.payOpen.has(v)) PB.payOpen.delete(v); else PB.payOpen.add(v); render(); break;
       case 'pb-clrf': PB.sales = ''; PB.cl = ''; render(); break;
       case 'pb-lvall': PB.lv = '__all'; render(); break;
       case 'pb-open-all': pbModel()[PB.nd ? 'rowsAll' : 'rows'].forEach(x => PB.open.add(x.sales)); render(); break;
@@ -6007,7 +6045,7 @@ async function oxFetchOne(src) {
   if (!u8) return null;
   const j = JSON.parse(await gunzipText(u8)), d = { meta: j.meta || {} };
   for (const k of ['level', 'reseller', 'saldoHarian', 'trxHarian', 'trxLevel', 'mutasiHarian', 'depositHarian']) d[k] = oxObj(j[k]);
-  d.trxKet = j.trxKet ? oxObj(j.trxKet) : null; d.mutasiLimit = j.mutasiLimit ? oxObj(j.mutasiLimit) : null; d.saldoAwal7 = j.saldoAwal7 ? oxObj(j.saldoAwal7) : null; d.resLimit = j.resLimit ? oxObj(j.resLimit) : null; d.hasMit = !!(j.mutasiMitra && j.trxMitra); d.mutasiMitra = oxObj(j.mutasiMitra); d.trxMitra = oxObj(j.trxMitra); d.mitraAktif = j.mitraAktif ? j.mitraAktif.rows : null; d.trxJalur = j.trxJalur ? oxObj(j.trxJalur) : null; d.mitraJalur = j.mitraJalur ? j.mitraJalur.rows : null;
+  d.trxKet = j.trxKet ? oxObj(j.trxKet) : null; d.mutasiLimit = j.mutasiLimit ? oxObj(j.mutasiLimit) : null; d.saldoAwal7 = j.saldoAwal7 ? oxObj(j.saldoAwal7) : null; d.resLimit = j.resLimit ? oxObj(j.resLimit) : null; d.limScan = j.limScan ? oxObj(j.limScan) : undefined; d.limPick = j.limPick || ''; d.hasMit = !!(j.mutasiMitra && j.trxMitra); d.mutasiMitra = oxObj(j.mutasiMitra); d.trxMitra = oxObj(j.trxMitra); d.mitraAktif = j.mitraAktif ? j.mitraAktif.rows : null; d.trxJalur = j.trxJalur ? oxObj(j.trxJalur) : null; d.mitraJalur = j.mitraJalur ? j.mitraJalur.rows : null;
   d.trxHarian.sort((a, b) => a.tgl < b.tgl ? -1 : a.tgl > b.tgl ? 1 : 0);
   return d;
 }
