@@ -1182,6 +1182,42 @@ tr.tkid.pbhit>td:first-child{box-shadow:inset 3px 0 0 var(--acc)}
 .msrow.idle:hover{background:transparent}
 .msrow.idle .msidle{grid-column:2/-1;font-style:italic;font-size:12.5px;color:var(--bad)}
 @media (max-width:760px){.msrow.idle{grid-template-columns:1fr}.msrow.idle .msidle{grid-column:1/-1}}
+
+/* ===== Pembayaran Mitra Harian: garis kolom tipis & kolom rapat (Ringkasan per cluster, per sales, Daftar mitra) ===== */
+#view [data-tid=pbdet] .tblwrap{width:fit-content;max-width:100%}
+#view [data-tid=pbdet] table{width:auto}
+#view [data-tid=pbdet] :is(th,td){padding:4px 8px;border-right:1px solid var(--line);line-height:1.3}
+#view [data-tid=pbdet] thead th{padding:6px 8px;font-size:11.5px}
+#view [data-tid=pbdet] :is(th,td):last-child{border-right:0}
+#view [data-tid=pbdet] .cfb{margin-left:4px;padding:2px 4px}
+@media (min-width:701px){
+  #view :is([data-tid=pbcl],[data-tid=pbsales]) .tblwrap{width:fit-content;max-width:100%}
+  #view :is([data-tid=pbcl],[data-tid=pbsales]) table{width:auto}
+  #view :is([data-tid=pbcl],[data-tid=pbsales]) :is(th,td){padding:4px 8px;border-right:1px solid var(--line);line-height:1.3}
+  #view :is([data-tid=pbcl],[data-tid=pbsales]) thead th{padding:6px 8px;font-size:11.5px}
+  #view :is([data-tid=pbcl],[data-tid=pbsales]) :is(th,td):last-child{border-right:0}
+  #view :is([data-tid=pbcl],[data-tid=pbsales]) .cfb{margin-left:4px;padding:2px 4px}
+  #view [data-tid=pbsales] .pbpay{padding:1px 6px}
+  #view [data-tid=pbsales] .pblastj{font-size:10.5px}
+  #view [data-tid=pbsales] .sidchip{padding:0 7px}
+  #view [data-tid=pbsales] .tcar{margin-right:4px}
+  #view [data-tid=pbsales] tr.pbpayrow>td{border-right:0}
+  #view [data-tid=pbsales] .pbpd :is(th,td){border-right:0;padding:5px 8px}
+}
+
+/* ===== Bar paling atas dibekukan di semua menu (tidak ikut tergulir) ===== */
+header.top{position:sticky;top:0;z-index:30;box-shadow:0 1px 0 var(--line)}
+.bar{top:var(--hdrH,0px)}
+.pvp{top:calc(var(--hdrH,0px) + 12px);max-height:calc(100vh - var(--hdrH,0px) - 24px)}
+@media (max-width:700px){
+  /* di HP: tombol-tombol atas dijadikan satu baris yang bisa digeser, supaya bar beku tidak memakan layar */
+  .top .wrap{padding-block:8px;gap:6px 10px}
+  .top .actions{flex-wrap:nowrap;overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none;flex:1 1 100%;padding-bottom:2px}
+  .top .actions::-webkit-scrollbar{display:none}
+  .top .actions>*{flex:none}
+  .ptitle h1{font-size:18px}
+}
+@media (min-width:701px){.top .ptitle h1{font-size:19px}}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -2143,7 +2179,7 @@ function fmt(v, f) {
   if (E.isErr(v)) return v.err || '#VALUE!';
   if (!isNum(v)) return txt(v);
   switch (f) {
-    case 'm': case 'i': return nf0.format(Math.round(v));
+    case 'm': case 'i': return nf0.format(Math.round(v) || 0);   // || 0: tanpa "-0"
     case 'dt': return fDate(v);
     case 'd1': return nf1.format(v);
     case 'd2': return nf2.format(v);
@@ -2420,6 +2456,8 @@ function shell() {
 </div></div>
 <dialog id="dlg"></dialog><div id="toast" role="status"></div><div id="tip"></div><div class="pop" id="pop" hidden></div><div class="pop menu" id="menu" hidden></div>`;
   navRender();
+  { const hd = document.querySelector('header.top'), setH = () => document.documentElement.style.setProperty('--hdrH', (hd ? hd.offsetHeight : 0) + 'px');   // bar atas dibekukan: tingginya dipakai bar filter di bawahnya
+    setH(); if (hd && window.ResizeObserver) new ResizeObserver(setH).observe(hd); else addEventListener('resize', setH); }
   document.body.classList.toggle('sideoff', lsGet('ar-sm40-side') === '0');
   { const sb = $('#sideBtn'); if (sb) sb.onclick = () => { const off = document.body.classList.toggle('sideoff'); lsSet('ar-sm40-side', off ? '0' : '1'); }; }
   const st = $('#sideTog'); if (st) st.onclick = () => { const o = $('#side').classList.toggle('open'); st.setAttribute('aria-expanded', o); };
@@ -3187,16 +3225,21 @@ function pbModel() {
   };
   const arM = new Map(); for (const r of R.ar) { const k = r[A.SUMBER] + '|' + oxn(r[A['ID CICILAN']]); if (!arM.has(k)) arM.set(k, r); }
   const seen = new Set(), sm = pclSalesMap();
+  // nama, jadwal & level mitra diambil dari OtomaX terbaru (nama di Database impor bisa sudah lama, mis. "05 SN …" yang di OtomaX sudah "05 SL …")
+  const lvFull = new Map(); for (const m of sdList()) { const c = oxn(String(m.lvl || '').split(' - ')[0]); if (c && !lvFull.has(c)) lvFull.set(c, m.lvl); }
   for (const m of sdList()) {
-    if (PB.lv === '__all') { } else if (PB.lv === '__no') { if (/LIMIT/i.test(m.lvl)) continue; } else if (PB.lv ? m.lvl !== PB.lv : !/LIMIT/i.test(m.lvl)) continue;
     const src = m.src, id = m.id, k = src + '|' + oxn(id); if (seen.has(k)) continue;
+    const rs = PB.data && PB.data[src] ? PB.data[src].rs.get(oxn(id)) : null;
+    if (PB.data && PB.data[src] && PB.data[src].rs.size && !rs) continue;   // ID tidak ada lagi di OtomaX (dihapus): tidak dihitung
+    const nama = rs && txt(rs.n) ? txt(rs.n) : m.name, lvl = (rs && rs.lv && lvFull.get(oxn(rs.lv))) || m.lvl;
+    if (PB.lv === '__all') { } else if (PB.lv === '__no') { if (/LIMIT/i.test(lvl)) continue; } else if (PB.lv ? lvl !== PB.lv : !/LIMIT/i.test(lvl)) continue;
     const nmS = pbSalesName(m), sq = sm.get(src + '|' + nmS); if (!sq) continue; seen.add(k);
-    const r = arM.get(k), tk = /(?:^|[\s(\-_.\/])(SN|SL|RB|SH)(?=$|[\s)\-_.\/])/.exec(String(m.name || '').toUpperCase()), kj = tk ? tk[1] : String((r && r[A['KODE JADWAL']]) || '').trim().toUpperCase(), tt = r ? r[A['TGL TRX']] : null;
-    const py = pay.get(k), bayar = py ? py.s : 0, rs = PB.data && PB.data[src] ? PB.data[src].rs.get(oxn(id)) : null, saldo = rs ? N(rs.s) : (r ? N(r[A.SALDO]) : 0);
+    const r = arM.get(k), tk = /(?:^|[\s(\-_.\/])(SN|SL|RB|SH)(?=$|[\s)\-_.\/])/.exec(String(nama || '').toUpperCase()), kj = tk ? tk[1] : String((r && r[A['KODE JADWAL']]) || '').trim().toUpperCase(), tt = r ? r[A['TGL TRX']] : null;
+    const py = pay.get(k), bayar = py ? py.s : 0, saldo = rs ? N(rs.s) : (r ? N(r[A.SALDO]) : 0);
     const lmv = PB.data && PB.data[src] && PB.data[src].lm ? PB.data[src].lm.get(oxn(id)) : undefined;
     const s0 = PB.data && PB.data[src] && PB.data[src].sa0 ? PB.data[src].sa0.get(d + '|' + oxn(id)) : undefined, tagAr = r ? N(r[A['CICILAN PERTAGIHAN']]) : 0;
     const lp = lastOf(src, id);
-    const x = { lastPay: lp, akhir: lp ? lp.tgl : '', sid: sq.id, sa0: s0 == null ? null : s0, lmt: lmv == null ? null : -Math.abs(lmv), src, id, nama: m.name, lv: m.lvl, akun: rs ? (N(rs.a) && !N(rs.sp) ? 'AKTIF' : 'TERBLOKIR') : '-', sales: nmS, lim: /LIMIT/i.test(m.lvl), cl: sq.cl, kj: kj || '-', saldo, tag: tagAr > 0 ? tagAr : (s0 != null && s0 < 0 ? -s0 : 0), bayar, last: py ? py.last : '', pays: py ? py.it.sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0) : [] };
+    const x = { lastPay: lp, akhir: lp ? lp.tgl : '', sid: sq.id, sa0: s0 == null ? null : s0, lmt: lmv == null ? null : -Math.abs(lmv), src, id, nama, namaDb: m.name, lv: lvl, akun: rs ? (N(rs.a) && !N(rs.sp) ? 'AKTIF' : 'TERBLOKIR') : '-', sales: nmS, lim: /LIMIT/i.test(lvl), cl: sq.cl, kj: kj || '-', saldo, tag: tagAr > 0 ? tagAr : (s0 != null && s0 < 0 ? -s0 : 0), bayar, last: py ? py.last : '', pays: py ? py.it.sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0) : [] };
     x.sel = x.bayar - x.tag;
     x.st = x.bayar <= 0 ? 'Belum bayar' : !(x.tag > 0) ? 'Sudah bayar' : Math.abs(x.sel) <= PB_TOL ? 'Pas' : x.sel < 0 ? 'Kurang' : 'Lebih';
     x.due = jd.has(kj) && !(isNum(tt) && dser !== null && Math.floor(tt) >= dser) && (saldo < 0 || (s0 != null && s0 < 0) || bayar > 0);
@@ -3353,7 +3396,7 @@ function pbClTable(M) {
 }
 /* cari mitra per ID / nama; beberapa kata dipisah koma (tempel dari Excel otomatis jadi koma) */
 const pbTerms = q => String(q || '').toLowerCase().split(/[,;]+/).map(x => x.trim()).filter(Boolean);
-const pbHit = (x, T) => !T.length || T.some(t => txt(x.id).toLowerCase().includes(t) || txt(x.nama).toLowerCase().includes(t));
+const pbHit = (x, T) => !T.length || T.some(t => txt(x.id).toLowerCase().includes(t) || txt(x.nama).toLowerCase().includes(t) || (x.namaDb && txt(x.namaDb).toLowerCase().includes(t)));
 function pbMark(v, T) {
   const s0 = txt(v); if (!T.length) return esc(s0);
   const lo = s0.toLowerCase(), mk = [];
@@ -6617,13 +6660,18 @@ function oxCheck(OXS, OXD) {
   OX.chk = OX.chk || {}; if (OX.chk[OXS] && OX.chk[OXS].sig === sig) return OX.chk[OXS].res;
   const rs = new Map(); for (const r of OXD.reseller) rs.set(oxn(r.k), r);
   const db = D.db, nm = new Map(), issues = [], add = (j, id, name, a, b, c, k) => issues.push([j, id, name || '', a, b, c, k || '']);
-  let nFound = 0, lvBad = 0, upBad = 0; const dbIds = new Set(), lab = new Map(), dbFix = { lv: [], up: [], add: [] };
+  let nFound = 0, lvBad = 0, upBad = 0, nmBad = 0, idBad = 0, dupN = 0; const dbIds = new Set(), lab = new Map(), dbFix = { lv: [], up: [], add: [], nm: [], id: [], dup: [] };
+  const sp = v => txt(v).replace(/[\s\u00a0]+/g, ' ').trim();   // nama dibandingkan tanpa beda spasi
   db.level.forEach(l => { const c = lvN(sdShort(l)).toUpperCase(); if (!lab.has(c)) lab.set(c, l); });
   for (let i = 0; i < db.id.length; i++) {
-    const id = oxn(db.id[i]); if (!id || dbIds.has(id)) continue; dbIds.add(id); nm.set(id, db.name[i]);
+    const id = oxn(db.id[i]); if (!id) continue;
+    if (dbIds.has(id)) { dupN++; dbFix.dup.push(i); add('ID ganda di DATABASE', db.id[i], db.name[i], '', '', '', 'baris ganda dihapus, yang dipakai satu baris saja'); continue; }
+    dbIds.add(id); nm.set(id, db.name[i]);
     const r = rs.get(id);
-    if (!r) { add('ID tidak ada di OtomaX', db.id[i], db.name[i], '', '', '', 'bisa juga mitra yang sudah dihapus di OtomaX'); continue; }
+    if (!r) { add('ID tidak ada di OtomaX', db.id[i], db.name[i], '', '', '', 'bisa juga mitra yang sudah dihapus di OtomaX; tidak ditampilkan di menu PULSA'); continue; }
     nFound++;
+    if (txt(db.id[i]) !== txt(r.k)) { idBad++; dbFix.id.push([i, txt(r.k)]); add('Penulisan ID beda', db.id[i], db.name[i], txt(db.id[i]), txt(r.k), ''); }
+    if (sp(db.name[i]) !== sp(r.n)) { nmBad++; dbFix.nm.push([i, txt(r.n)]); add('Nama beda', db.id[i], db.name[i], txt(db.name[i]), txt(r.n), ''); }
     const l1 = lvN(sdShort(db.level[i])).toUpperCase(), l2 = lvN(r.lv).toUpperCase();
     if (l1 !== l2) { lvBad++; dbFix.lv.push([i, l2]); add('Level beda', db.id[i], db.name[i], l1, l2, ''); }
     const u1 = oxn(db.upline[i]), u2 = oxn(r.up);
@@ -6667,7 +6715,8 @@ function oxCheck(OXS, OXD) {
     add('Transaksi akad ADA di OtomaX, TIDAK ada di DATA TRX', t.k, nm.get(oxn(t.k)) || (rs.get(oxn(t.k)) || {}).n, '', N(t.hb), '', `${t.tgl} · ${t.p} · H.JUAL ${nf0.format(N(t.hj))}`); }
   let tDash = 0; for (const a of tk.values()) for (const c of a) if (!c.u) { tDash++; add('Transaksi ada di DATA TRX, tidak ada di OtomaX', c.r[0], nm.get(oxn(c.r[0])), N(c.r[4]), '', '', `${c.r[3]} · H.JUAL ${nf0.format(N(c.r[5]))}`); }
   const sum = [
-    ['DATABASE: ID mitra', dbIds.size, rs.size, nFound, (dbIds.size - nFound) + onlyOx],
+    ['DATABASE: ID mitra', dbIds.size, rs.size, nFound, (dbIds.size - nFound) + onlyOx + dupN + idBad],
+    ['DATABASE: nama mitra sama', nFound, nFound, nFound - nmBad, nmBad],
     ['DATABASE: level sama', nFound, nFound, nFound - lvBad, lvBad],
     ['DATABASE: upline sama', nFound, nFound, nFound - upBad, upBad],
     ['DATA TRX: transaksi akad', (D.trx || []).length, tOx, tOk, tDash + (tOx - tOk) + tHj],
@@ -6689,7 +6738,10 @@ const AR_MIN = 10000, arMs = lv => /^MS\b/i.test(String(lv || '').trim()), arQua
 const oxKetDp = (ket, hj) => { const s = String(ket == null ? '' : ket).replace(/[.,\s]/g, ''); if (!/^\d+$/.test(s)) return 0; const v = +s; return v > 0 && (!hj || v <= hj + 1) ? v : 0; };
 function oxApply(src, d) {
   const c = oxCheck(src, d); if (!c) return null;
-  const f = c.dbFix, D = S.data[src], lb = l => c.lab.get(lvN(l).toUpperCase()) || lvN(l), rs = c.rs, st = { mut: 0, lv: 0, up: 0, add: 0, trx: 0, ar: 0, arNew: 0, dp: 0 };
+  const f = c.dbFix, D = S.data[src], lb = l => c.lab.get(lvN(l).toUpperCase()) || lvN(l), rs = c.rs, st = { mut: 0, lv: 0, up: 0, add: 0, trx: 0, ar: 0, arNew: 0, dp: 0, nm: 0, id: 0, dup: 0, arNm: 0 };
+  // DATABASE wajib mengikuti OtomaX: nama & penulisan ID persis seperti di OtomaX
+  for (const [i, n] of f.nm || []) { D.db.name[i] = n; st.nm++; }
+  for (const [i, k] of f.id || []) { D.db.id[i] = k; st.id++; }
   for (const [i, code] of f.lv) { D.db.level[i] = lb(code); st.lv++; }
   for (const [i, up] of f.up) { D.db.upline[i] = up; st.up++; }
   for (const r of f.add) { D.db.id.push(r.k); D.db.name.push(r.n); D.db.level.push(lb(r.lv)); D.db.upline.push(r.up || ''); st.add++; }
@@ -6710,13 +6762,17 @@ function oxApply(src, d) {
   // AR: saldo & tanggal aktivitas terakhir dari OtomaX; akad baru yang saldonya minus masuk AR
   const arIds = new Set();
   for (const a of D.ar || []) { const id = oxn(a[0]); arIds.add(id); const r = rs.get(id); if (!r) continue;
+    if (txt(a[1]).replace(/[\s\u00a0]+/g, ' ').trim() !== txt(r.n).replace(/[\s\u00a0]+/g, ' ').trim()) { a[1] = txt(r.n); st.arNm++; }   // nama di AR ikut OtomaX
+    if (txt(a[0]) !== txt(r.k)) a[0] = txt(r.k);
     const sv = N(r.s); if (Math.abs(N(a[2]) - sv) > 1) { a[2] = sv; st.ar++; }
     const ta = oxSer(r.ta); if (ta != null && (!isNum(a[3]) || ta > a[3])) a[3] = ta; }
   for (const t of D.trx || []) { const id = oxn(t[0]); if (arIds.has(id)) continue; const r = rs.get(id);   // akun beralamat akad yang belum ada di AR: masuk bila level MS dan saldo minus lebih dari Rp 10.000
     if (!r || !arQual(lb(r.lv), N(r.s))) continue;
     arIds.add(id); D.ar.push([t[0], r.n, N(r.s), oxSer(r.ta), '']); st.arNew++; }
   if (st.arNew || st.ar) { D.meta = D.meta || {}; D.meta.ar = Object.assign({}, D.meta.ar || {}, { at: new Date().toISOString(), n: D.ar.length }); }
-  if (f.lv.length + f.up.length + f.add.length) { D.meta = D.meta || {}; D.meta.db = Object.assign({}, D.meta.db || {}, { at: new Date().toISOString(), n: D.db.id.length }); }
+  if (st.arNm && !(st.arNew || st.ar)) { D.meta = D.meta || {}; D.meta.ar = Object.assign({}, D.meta.ar || {}, { at: new Date().toISOString(), n: D.ar.length }); }
+  if ((f.dup || []).length) { for (const i of f.dup.slice().sort((a, b) => b - a)) { D.db.id.splice(i, 1); D.db.name.splice(i, 1); D.db.level.splice(i, 1); D.db.upline.splice(i, 1); st.dup++; } }   // baris ganda dihapus paling akhir (indeks lain sudah dipakai di atas)
+  if (f.lv.length + f.up.length + f.add.length + st.nm + st.id + st.dup) { D.meta = D.meta || {}; D.meta.db = Object.assign({}, D.meta.db || {}, { at: new Date().toISOString(), n: D.db.id.length }); }
   if (OX.chk) delete OX.chk[src];
   return st;
 }
@@ -6731,9 +6787,9 @@ async function oxAutoSync(force, manual) {
       const sig = String(d.meta.dibuat); if (sig > (OX.madeAt || '')) OX.madeAt = sig; if (!force && OXDONE[k] === sig) continue;
       const st = oxApply(src, d); OXDONE[k] = sig; if (st) tot.push([src, st]);
     }
-    const ch = tot.filter(([, s]) => s.mut + s.lv + s.up + s.add + s.trx + s.ar + s.arNew + s.dp > 0);
+    const ch = tot.filter(([, s]) => s.mut + s.lv + s.up + s.add + s.trx + s.ar + s.arNew + s.dp + s.nm + s.id + s.dup + s.arNm > 0);
     OX.autoBusy = false;
-    if (ch.length) { recompute(); TREND.sig = null; persist(); render(); toast('Otomatis disamakan dengan OtomaX — ' + ch.map(([s, x]) => `${s}: ${x.add} ID baru, ${x.lv + x.up} level/upline, ${x.trx} akad, ${x.dp} DP, ${x.mut} mutasi, ${x.ar + x.arNew} saldo AR`).join(' · '), 9000); }
+    if (ch.length) { recompute(); TREND.sig = null; persist(); render(); toast('Otomatis disamakan dengan OtomaX — ' + ch.map(([s, x]) => `${s}: ${x.add} ID baru, ${x.nm + x.arNm} nama, ${x.id} penulisan ID, ${x.dup} ID ganda dihapus, ${x.lv + x.up} level/upline, ${x.trx} akad, ${x.dp} DP, ${x.mut} mutasi, ${x.ar + x.arNew} saldo AR`).join(' · '), 9000); }
     if (!ch.length && manual) toast(tot.length ? 'Dashboard sudah sama dengan OtomaX (data ' + tot.map(([s]) => s).join(' + ') + ').' : 'Data OtomaX untuk penyamaan belum ada di cloud.', 6000);
     OX.autoRes = tot; OX.autoAt = Date.now();
   } catch (e) { console.error(e); if (manual) toast('Gagal menyamakan: ' + (e.message || e), 7000); }
