@@ -1359,9 +1359,10 @@ table.ost tr.tot td{background:var(--line2)}
 .ivjdw .chip .muted{font-size:11.5px}
 table.ost td.ivpay{color:var(--good);font-weight:600}
 .ivdash .kpis{margin-bottom:0}
+.oshint{font-size:12px}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="11 Des 2026 \u00b7 16.20";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="11 Des 2026 \u00b7 16.50";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -4196,7 +4197,7 @@ function osTree(id, st, first, cols, nodes, tot) {
   const tr = tot ? `<tr class="tot"><td class="arcl osn">TOTAL</td>${cols.map(c => cell(c, tot)).join('')}</tr>` : '';
   return `<div class="tblwrap ostw" data-tid="${id}" style="max-height:none"><table class="arc ost"><thead><tr><th class="l">${first}</th>${cols.map(c => `<th class="${c.n ? 'n' : ''}">${esc(c.l)}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td class="arcl" colspan="${cols.length + 1}"><span class="muted">Tidak ada data untuk pilihan ini.</span></td></tr>`}${tr}</tbody></table></div>`;
 }
-const osClChk = (v, st, sums, fm) => `<div class="oschk" role="group" aria-label="Pilih cluster"><span class="muted">Cluster:</span>${OS_CL.filter(c => sums.has(c)).map(c => `<label class="oscl${!st.cl || st.cl.has(c) ? ' on' : ''}"><input type="checkbox" data-oscl="${v}" value="${c}"${!st.cl || st.cl.has(c) ? ' checked' : ''}><span>${OS_CLK[c] ? OS_CLK[c] + ' ' : ''}${c}</span><small>${fm(sums.get(c))}</small></label>`).join('')}<button class="btn sm" type="button" data-act="oscl-all" data-v="${v}">Semua</button><button class="btn sm" type="button" data-act="oscl-none" data-v="${v}">Kosongkan</button></div>`;
+const osClChk = (v, st, sums, fm) => `<div class="oschk" role="group" aria-label="Pilih cluster"><span class="muted">Cluster:</span>${OS_CL.filter(c => sums.has(c)).map(c => { const on = !!(st.cl && st.cl.has(c)); return `<label class="oscl${on ? ' on' : ''}"><input type="checkbox" data-oscl="${v}" value="${c}"${on ? ' checked' : ''}><span>${OS_CLK[c] ? OS_CLK[c] + ' ' : ''}${c}</span><small>${fm(sums.get(c))}</small></label>`; }).join('')}<button class="btn sm${st.cl ? '' : ' pri'}" type="button" data-act="oscl-all" data-v="${v}">Semua cluster</button><span class="muted oshint">${st.cl ? `${st.cl.size} cluster dipilih` : 'centang cluster yang mau dilihat; tanpa centang = semua cluster'}</span></div>`;
 const osOpenBtns = v => `<button class="btn sm" type="button" data-act="os-all" data-v="${v}:open">Buka semua sales</button><button class="btn sm" type="button" data-act="os-all" data-v="${v}:close">Tutup semua</button>`;
 
 /* ---------- INVOICE SALES: dashboard pembayaran realtime + tagihan mitra yang jadwalnya jatuh di periode terpilih ---------- */
@@ -4257,6 +4258,27 @@ function ivsSel() {
   const items = all.filter(x => (!IVS.cl || IVS.cl.has(x.cl)) && (!TQ.length || TQ.some(t => (x.id + ' ' + x.nama + ' ' + x.sid + ' ' + x.snm).toLowerCase().includes(t))));
   return { P, all, items, sums, TQ };
 }
+/* CB (laba cash basis) mitra cicilan di daftar invoice: dari data mutasi M-SOLUTION (sama dengan LAPORAN FINANCE); hari setelah data mutasi terakhir
+   diperkirakan = uang masuk OtomaX × (LABA ÷ H.JUAL) akad yang terakhir menerima pembayaran */
+function ivsCB(P, items) {
+  const C = CBX, a = serOfIso(P.a), b = serOfIso(P.b), want = new Set(items.filter(x => IV_CIC.includes(x.lv)).map(x => x.src + '|' + oxn(x.id)));
+  const lastImp = {}; for (const s in RCUR.mi || {}) lastImp[s] = RCUR.mi[s].d1;
+  const has = !!(RCUR.cb && RCUR.cb.length), ratio = new Map(), rd = new Map(); let imp = 0, est = 0;
+  for (const r of RCUR.cb || []) {
+    const k = r[C.SUMBER] + '|' + oxn(r[C['ID MITRA']]); if (!want.has(k)) continue;
+    const d = Math.floor(r[C.TANGGAL]); if (d >= a && d <= b) imp += N(r[C.CB]);
+    const po = N(r[C['% OMSET']]); if (po > 0 && N(r[C.FINAL]) > 0 && (!rd.has(k) || d >= rd.get(k))) { rd.set(k, d); ratio.set(k, po); }
+  }
+  for (const src in PB.data || {}) {
+    const li = lastImp[src] == null ? -Infinity : lastImp[src];
+    for (const m of PB.data[src].mut) {
+      const t = String(m.tgl).slice(0, 10); if (t < P.a || t > P.b || serOfIso(t) <= li) continue;
+      const k = src + '|' + oxn(m.k), po = ratio.get(k); if (po && want.has(k)) est += N(m.jml) * po;
+    }
+  }
+  const lv = Object.values(lastImp), last = lv.length ? isoOf(Math.min(...lv)) : P.a;
+  return { has, imp, est, last };
+}
 VIEWS.invsales = () => {
   if (!CLD) return '<div class="card empty">Menu ini memakai data OtomaX dan hanya tersedia di versi online (setelah login).</div>';
   if (!PB.data && !PB.busy && !PB.err) pbLoad(); else if (PB.data && !PB.busy && Date.now() - PB.at > 300000) pbLoad();
@@ -4279,17 +4301,23 @@ VIEWS.invsales = () => {
   const dIn = IVS.per === 'r' ? `<label>Dari <input type="date" data-ivs="a" value="${esc(P.a)}"></label><label>Sampai <input type="date" data-ivs="b" value="${esc(P.b)}"></label>` : `<label>Tanggal <input type="date" data-ivs="d" value="${esc(P.d)}"></label>`;
   const old = P.lo && P.a < P.lo ? `<div class="histbar" style="margin:10px 0 0"><span>Uang masuk dari OtomaX hanya tersedia sejak <b>${esc(fDmy(P.lo))}</b>; pembayaran sebelum tanggal itu tidak ikut terhitung di SUDAH BAYAR.</span></div>` : '';
   const nPay = tot.nPay, nAll = tot.n || 0, nLim = items.filter(x => x.lmt != null).length;
-  const kp = kgrid([kcard('Sudah bayar', fShort(tot.bayar), `${f0(nPay)} dari ${f0(nAll)} mitra · ${nAll ? nf1.format(nPay / nAll * 100) : 0}%`, tot.bayar ? 'pos' : ''),
-    kcard('Belum bayar', `${f0(nAll - nPay)} <small>mitra</small>`, `tagihan ${fShort(tot.tagB)}`, nAll - nPay ? 'neg' : ''),
-    kcard('Tagihan sekarang', fShort(tot.tag), `${f0(tot.nMin)} mitra minus`),
-    kcard('Limit saldo', fShort(-tot.lmt), `${f0(nLim)} mitra ber-limit`),
+  let k4;   // kartu ke-4: GABUNGAN = limit saldo, PULSA = selisih tagihan − bayar, CICILAN = CB
+  if (IVS.tab === 'c') {
+    const cb = ivsCB(P, items);
+    k4 = !cb.has ? kcard('CB', '–', 'data mutasi M-SOLUTION belum ada di dashboard')
+      : kcard('CB', fShort(cb.imp + cb.est), cb.est || cb.last < P.b ? `data mutasi s.d. ${esc(fDmy(cb.last))}${cb.est ? ` + perkiraan ${fShort(cb.est)} dari uang masuk OtomaX` : ''}` : 'laba cash basis periode ini', cb.imp + cb.est ? 'pos' : '');
+  } else if (IVS.tab === 'p') k4 = kcard('Selisih tagihan − bayar', fShort(tot.tag - tot.bayar), `${fShort(tot.tag)} − ${fShort(tot.bayar)}`);
+  else k4 = kcard('Limit saldo', fShort(-tot.lmt), `${f0(nLim)} mitra ber-limit`);
+  const kp = kgrid([kcard('Belum bayar', `${f0(nAll - nPay)} <small>mitra</small>`, `tagihan ${fShort(tot.tagB)}`, nAll - nPay ? 'neg' : ''),
+    kcard('Sudah bayar', fShort(tot.bayar), `${f0(nPay)} dari ${f0(nAll)} mitra · ${nAll ? nf1.format(nPay / nAll * 100) : 0}%`, tot.bayar ? 'pos' : ''),
+    kcard('Tagihan sekarang', fShort(tot.tag), `${f0(tot.nMin)} mitra minus`), k4,
     kcard('Data OtomaX', esc(sync || '–'), esc(fLong(serOfIso(String(PB.made || '').slice(0, 10)) || E.todaySerial())) + (P.live ? ' · realtime' : ''))]);
   const ctl = `<section class="card ivdash"><div class="cardhead"><div><h2>INVOICE SALES</h2><p class="cap">Dashboard pembayaran realtime dari OtomaX MR1 + MR2 (sinkron terakhir ${esc(sync)}). <b>SUDAH BAYAR</b> = uang masuk mitra di periode terpilih (refund, komisi, bonus dan sejenisnya tidak dihitung); <b>SALDO TAGIHAN</b> = saldo OtomaX sekarang. Yang tampil hanya mitra yang jadwal tagihnya jatuh di periode itu. <b>${esc(tinfo[1])}</b>: level ${esc(tinfo[2])}; MS masuk bila saldo minus minimal Rp 1.000, level pulsa bila minus minimal Rp 1.000 <b>atau</b> punya limit saldo. Sales = akun SC/SAM terdekat di atas mitra pada rantai upline OtomaX.</p></div></div>
     <div class="hrctl">${dIn}${per}<span class="ivper">${esc(P.lab)}${P.live ? ` · s.d. sinkron ${esc(sync)}` : ''}</span></div>
     <div class="hrctl" style="margin-top:10px">${tabs}<input class="search ivq" type="search" data-tq="ivq" aria-label="Cari mitra atau sales" placeholder="Cari ID / nama mitra atau sales…" value="${esc((UI.tq && UI.tq.ivq) || '')}" autocomplete="off"></div>${osClChk('ivs', IVS, sums, o => `${fShort(o.tag)}${o.bayar ? ` · bayar ${fShort(o.bayar).replace(/^Rp\s*/, '')}` : ''}`)}${old}
     <div style="margin-top:14px">${kp}</div></section>`;
   const allCl = OS_CL.filter(c => sums.has(c)), selCl = allCl.filter(c => !IVS.cl || IVS.cl.has(c));
-  const clTxt = !selCl.length ? 'Belum ada cluster dipilih' : selCl.length === allCl.length ? 'Semua cluster' : selCl.map(c => (OS_CLK[c] ? OS_CLK[c] + ' ' : '') + c).join(', ');
+  const clTxt = !IVS.cl ? 'Semua cluster' : !selCl.length ? 'Cluster terpilih tidak punya mitra di pilihan ini' : selCl.map(c => (OS_CLK[c] ? OS_CLK[c] + ' ' : '') + c).join(', ');
   const jdOn = IV_JD.filter(([k]) => P.jd.has(k)), jdTxt = jdOn.length ? jdOn.map(([k, l]) => k === '-' ? l : `${k} (${l})`).join(' + ') : 'belum dipilih';
   const jdChips = `<div class="ivjdw"><span class="muted">Jadwal:</span>${IV_JD.map(([k, l]) => `<button class="chip" type="button" data-act="ivs-jd" data-v="${k}" aria-pressed="${P.jd.has(k)}" title="${esc(l)}">${k === '-' ? 'Belum terjadwal' : `${k} <span class="muted">${l}</span>`}</button>`).join('')}<button class="btn sm" type="button" data-act="ivs-jda">Semua jadwal</button>${IVS.jd ? `<button class="btn sm" type="button" data-act="ivs-jd0">Sesuai tanggal</button>` : ''}</div>`;
   const tb = osTree('ivs', IVS, 'CLUSTER / ID &amp; NAMA SALES / ID &amp; NAMA MITRA', cols, nodes, tot);
@@ -7147,7 +7175,7 @@ function bind() {
     if (t.dataset.ms) { const k = t.dataset.ms; if (k === 'add') { if (t.value) { const cur = mslIds(UI.tq.msq); if (!cur.includes(t.value)) UI.tq.msq = cur.concat(t.value).join(', '); } } else { MSL[k] = t.value; MSL.per = 'c'; if (k === 'f' && (!MSL.t || MSL.t < t.value)) MSL.t = t.value; if (k === 't' && (!MSL.f || MSL.f > t.value)) MSL.f = t.value; } render(); return; }
     if (t.dataset.pb) { PB[t.dataset.pb] = t.value; if (t.dataset.pb === 'cl' && PB.sales && PB.data) { const m = pbModel(); if (!m.all.some(x => x.sales === PB.sales && (!PB.cl || x.cl === PB.cl))) PB.sales = ''; } UI.page.pbdet = 0; render(); return; }
     if (t.dataset.hrjm) { UI.hr.jm = t.value; UI.page = {}; render(); return; }
-    if (t.dataset.oscl) { const st = osSt(t.dataset.oscl); if (!st.cl) st.cl = new Set(OS_CL); if (t.checked) st.cl.add(t.value); else st.cl.delete(t.value); if (OS_CL.every(c => st.cl.has(c))) st.cl = null; render(); return; }
+    if (t.dataset.oscl) { const st = osSt(t.dataset.oscl); if (!st.cl) st.cl = new Set(); if (t.checked) st.cl.add(t.value); else st.cl.delete(t.value); if (!st.cl.size) st.cl = null; render(); return; }
     if (t.dataset.pcs) { PCS[t.dataset.pcs] = t.value; render(); return; }
     if (t.dataset.ivs) { if (t.value) { IVS[t.dataset.ivs] = t.value; IVS.jd = null; } render(); return; }
     if (t.dataset.hrm) { const k = t.dataset.hrm; if (k === 'from' || k === 'to') HRM[k] = t.value ? serOfIso(t.value) : null; else HRM[k] = t.value; UI.page.hmitra = 0; render(); return; }
