@@ -5596,9 +5596,15 @@ async function oxSalEnsure() {
   if (!CLD || OX.salBusy || (OX.sal && Date.now() - OX.salAt < 30 * 60000)) return;
   OX.salBusy = true;
   try {
-    const m = new Map();
-    for (const k of ['mr1', 'mr2']) { if (!S.data[k.toUpperCase()]) continue; const d = await oxFetchOne(k); if (!d) continue; for (const r of d.reseller) m.set(k + '|' + oxn(r.k), N(r.s)); }
-    OX.sal = m; OX.salAt = Date.now();
+    const m = new Map(), rsl = {}, sa0 = new Map(); let at = '';
+    for (const k of ['mr1', 'mr2']) {
+      if (!S.data[k.toUpperCase()]) continue; const d = await oxFetchOne(k); if (!d) continue;
+      for (const r of d.reseller) m.set(k + '|' + oxn(r.k), N(r.s));
+      rsl[k.toUpperCase()] = d.reseller;
+      for (const r of d.saldoAwal7 || []) sa0.set(k + '|' + String(r.tgl).slice(0, 10) + '|' + oxn(r.k), N(r.sa));   // saldo jam 00:00 (hanya yang minus), 7 hari terakhir
+      const dib = String((d.meta && d.meta.dibuat) || ''); if (dib > at) at = dib;
+    }
+    OX.sal = m; OX.rsl = rsl; OX.sa0 = sa0; OX.oxAt = at; OX.salAt = Date.now();
   } catch (e) { OX.sal = OX.sal || new Map(); OX.salAt = Date.now(); }
   OX.salBusy = false; if (UI.tab === 'harian') render();
 }
@@ -5675,29 +5681,67 @@ function harianBayar(last, rg) {
   }
   const payRows = [...pay.values()].filter(x => x.bayar > 0);   // akun yang hanya setor DP tidak dihitung sebagai bayar
   // yang terjadwal tapi tidak bayar
-  const non = []; let tagJ = 0, nJ = 0;
-  for (const d of days) {
+  const non = [], nSrc = {}; let tagJ = 0, nJ = 0, salJ = 0;
+  const jm = UI.hr.jm || 'all', useOx = !!(OX.rsl && Object.keys(OX.rsl).length);
+  if (useOx) {
+    /* populasi dari OtomaX (MR1 + MR2): mitra level MS dengan saldo minus lebih dari Rp 1.000 pada jam 00:00 hari itu
+       (saldo_awal OtomaX; bila tidak ada di riwayat 7 hari, dipakai saldo sekarang). Data AR impor hanya untuk tagihan, H.BELI/H.JUAL & selisih. */
+    const dbm = new Map(); for (const m of sdList()) dbm.set(m.src + '|' + oxn(m.id), m);
+    const qq = parseQ(UI.q), anyF = FF.some(([k]) => UI.ex[k] && UI.ex[k].size) || qq.length;
+    const okAR = anyF ? new Set(filteredAR().map(r => r[A.SUMBER] + '|' + oxn(r[A['ID CICILAN']]))) : null;
+    for (const S in OX.rsl) {
+      const rs = OX.rsl[S], sk = S.toLowerCase(), byK = new Map(); for (const r of rs) byK.set(oxn(r.k), r);
+      for (const r of rs) {
+        if (oxn(r.lv) !== 'MS') continue;
+        const id = txt(r.k), key = S + '|' + oxn(id), ar = arAll.get(key), db = dbm.get(key), nama = txt(r.n) || (db ? db.name : id);
+        const upR = byK.get(oxn(r.up)), up = upR ? txt(upR.n) : txt(r.up);
+        const sales = (ar && txt(ar[A['NAMA UPLINE SALES']])) || (db && db.sales !== '(tanpa sales)' ? db.sales : '') || '(tanpa sales)';
+        const at = E.nameAttrs(nama), kj = at.kj;
+        if (anyF) {
+          if (ar) { if (!okAR.has(key)) continue; }
+          else {   // mitra yang belum ada di Data AR: saring dengan data OtomaX / Database
+            const p = []; p[A.SUMBER] = S; p[A.CLUSTER] = at.cl; p[A.LEVEL] = db ? db.lvl : 'MS'; p[A['JADWAL TAGIHAN']] = at.jd; p[A['TIM BATCH']] = at.tim; p[A['STATUS MITRA']] = at.st;
+            p[A['NAMA UPLINE SALES']] = sales; p[A['ID UPLINE SALES']] = db ? db.salesId : ''; p[A['ID CICILAN']] = id; p[A.NAMA] = nama; p[A['NAMA UPLINE']] = up; p[A['ID UPLINE']] = txt(r.up);
+            if (!filteredAR([p]).length) continue;
+          }
+        }
+        const td = serOfIso(String(r.td || '').slice(0, 10));
+        for (const d of days) {
+          const v0 = OX.sa0.get(sk + '|' + isoOf(d) + '|' + oxn(id)), s0 = v0 === undefined ? N(r.s) : v0;
+          if (!(s0 < -1000)) continue;
+          if (jm === 'jadwal' && !hrSched(kj, sDate(d).getUTCDay())) continue;
+          const tt = ar ? ar[A['TGL TRX']] : null; if (isNum(tt) && Math.floor(tt) >= d) continue;   // akad hari itu / sesudahnya belum ditagih
+          if (isNum(td) && td >= d) continue;                                                       // akun baru dibuat hari itu
+          nJ++; salJ += s0; nSrc[S] = (nSrc[S] || 0) + 1;
+          const tag = ar ? N(ar[A['CICILAN PERTAGIHAN']]) : null; tagJ += tag || 0;
+          if (pay.has(d + '|' + key)) continue;
+          non.push({ d, src: S, id, nama, sales, up, hb: ar ? N(ar[A['HARGA BELI']]) : null, hj: ar ? N(ar[A['HARGA JUAL']]) : null, laba: ar ? N(ar[A.LABA]) : null, tag, sel: ar ? N(ar[A.SELISIH]) : null, s0, kj: at.jd });
+        }
+      }
+    }
+  } else for (const d of days) {
     const wd = sDate(d).getUTCDay();
     for (const r of filteredAR()) {
       if (!hrSched(r[A['KODE JADWAL']], wd) || !(N(r[A.SALDO]) < 0)) continue;
       const tt = r[A['TGL TRX']]; if (isNum(tt) && Math.floor(tt) >= d) continue;
       const k = d + '|' + r[A.SUMBER] + '|' + oxn(r[A['ID CICILAN']]);
-      nJ++; tagJ += N(r[A['CICILAN PERTAGIHAN']]);
+      nJ++; tagJ += N(r[A['CICILAN PERTAGIHAN']]); salJ += N(r[A.SALDO]); nSrc[r[A.SUMBER]] = (nSrc[r[A.SUMBER]] || 0) + 1;
       if (pay.has(k)) continue;
-      non.push({ d, src: r[A.SUMBER], id: r[A['ID CICILAN']], nama: r[A.NAMA], sales: txt(r[A['NAMA UPLINE SALES']]) || '(tanpa sales)', up: r[A['NAMA UPLINE']], hb: N(r[A['HARGA BELI']]), hj: N(r[A['HARGA JUAL']]), laba: N(r[A.LABA]), tag: N(r[A['CICILAN PERTAGIHAN']]), sel: N(r[A.SELISIH]) });
+      non.push({ d, src: r[A.SUMBER], id: r[A['ID CICILAN']], nama: r[A.NAMA], sales: txt(r[A['NAMA UPLINE SALES']]) || '(tanpa sales)', up: r[A['NAMA UPLINE']], hb: N(r[A['HARGA BELI']]), hj: N(r[A['HARGA JUAL']]), laba: N(r[A.LABA]), tag: N(r[A['CICILAN PERTAGIHAN']]), sel: N(r[A.SELISIH]), s0: N(r[A.SALDO]), kj: txt(r[A['JADWAL TAGIHAN']]) });
     }
   }
   const sum = (a, k) => a.reduce((t, x) => t + (x[k] || 0), 0), tagN = sum(non, 'tag'), bayarT = sum(payRows, 'bayar');
   const mk = (extra, tail) => [{ l: 'TANGGAL', get: x => fLong(x.d) }, { l: 'NAMA SALES', get: x => x.sales, w: 1 }, { l: 'ID MITRA', get: x => x.id }, { l: 'NAMA MITRA', get: x => x.nama, w: 1 }, { l: 'NAMA UPLINE', get: x => x.up, w: 1 }, { l: 'H.BELI', get: x => x.hb, f: 'm', n: 1 }, { l: 'H.JUAL', get: x => x.hj, f: 'm', n: 1 }, { l: 'LABA', get: x => x.laba, f: 'm', n: 1 }]
     .concat(extra, [tail || { l: 'SELISIH', get: x => x.sel, f: 'm', n: 1 }, { l: 'SALDO MINUS DI OTOMAX', get: x => sal(x.src, x.id), f: 'm', n: 1, cls: () => 'selneg', fcls: 'selneg' }]);
-  const cp = mk([{ l: 'BAYAR', get: x => x.bayar, f: 'm', n: 1 }, { l: 'DP HARI ITU', get: x => x.dp, f: 'm', n: 1 }], { l: 'CB', get: x => x.cb, f: 'm', n: 1, cls: () => 'cbblue', fcls: 'cbblue' }), cn = mk([{ l: 'TAGIHAN JADWAL', get: x => x.tag, f: 'm', n: 1 }]);
-  const mkFoot = (cols, key) => fr => cols.map((c, i) => i === 0 ? `Total ${nf0.format(fr.length)} akun` : c.l === 'H.BELI' ? nf0.format(fr.reduce((t, x) => t + x.hb, 0)) : c.l === 'H.JUAL' ? nf0.format(fr.reduce((t, x) => t + x.hj, 0)) : c.l === 'LABA' ? nf0.format(fr.reduce((t, x) => t + x.laba, 0)) : c.l === 'BAYAR' ? nf0.format(fr.reduce((t, x) => t + x.bayar, 0)) : c.l === 'CB' ? nf0.format(fr.reduce((t, x) => t + x.cb, 0)) : c.l === 'TAGIHAN JADWAL' ? nf0.format(fr.reduce((t, x) => t + x.tag, 0)) : c.l === 'DP HARI ITU' ? nf0.format(fr.reduce((t, x) => t + x.dp, 0)) : c.l === 'SALDO MINUS DI OTOMAX' ? nf0.format(fr.reduce((t, x) => t + N(sal(x.src, x.id)), 0)) : '');
+  const cp = mk([{ l: 'BAYAR', get: x => x.bayar, f: 'm', n: 1 }, { l: 'DP HARI ITU', get: x => x.dp, f: 'm', n: 1 }], { l: 'CB', get: x => x.cb, f: 'm', n: 1, cls: () => 'cbblue', fcls: 'cbblue' }), cn = mk([{ l: 'JADWAL', get: x => x.kj }, { l: 'SALDO JAM 00:00', get: x => x.s0, f: 'm', n: 1, cls: () => 'selneg' }, { l: 'TAGIHAN JADWAL', get: x => x.tag, f: 'm', n: 1 }]);
+  const mkFoot = (cols, key) => fr => cols.map((c, i) => i === 0 ? `Total ${nf0.format(fr.length)} akun` : c.l === 'H.BELI' ? nf0.format(fr.reduce((t, x) => t + x.hb, 0)) : c.l === 'H.JUAL' ? nf0.format(fr.reduce((t, x) => t + x.hj, 0)) : c.l === 'LABA' ? nf0.format(fr.reduce((t, x) => t + x.laba, 0)) : c.l === 'BAYAR' ? nf0.format(fr.reduce((t, x) => t + x.bayar, 0)) : c.l === 'CB' ? nf0.format(fr.reduce((t, x) => t + x.cb, 0)) : c.l === 'TAGIHAN JADWAL' ? nf0.format(fr.reduce((t, x) => t + (x.tag || 0), 0)) : c.l === 'SALDO JAM 00:00' ? nf0.format(fr.reduce((t, x) => t + (x.s0 || 0), 0)) : c.l === 'DP HARI ITU' ? nf0.format(fr.reduce((t, x) => t + x.dp, 0)) : c.l === 'SALDO MINUS DI OTOMAX' ? nf0.format(fr.reduce((t, x) => t + N(sal(x.src, x.id)), 0)) : '');
   if (!UI.sort.hbyr) UI.sort.hbyr = { c: 1, d: 1 };
   if (!UI.sort.htdk) UI.sort.htdk = { c: 1, d: 1 };
   const chips = days.map(d => `<span class="chip" style="display:inline-flex;gap:6px;align-items:center" aria-pressed="true">${DAYN[sDate(d).getUTCDay()]} ${fLong(d)}${UI.hr.days.length ? `<button type="button" data-act="hrdayx" data-v="${d}" title="Hapus tanggal" style="border:0;background:none;cursor:pointer;color:inherit;font-weight:700">×</button>` : ''}</span>`).join('');
   const dayInfo = days.length === 1 ? (() => { const wd = sDate(days[0]).getUTCDay(); return `Hari ${DAYN[wd]}: jadwal ${wd === 0 ? 'HARIAN saja' : ['SENIN-KAMIS', 'SELASA-JUMAT', 'RABU-SABTU'].filter((_, i) => [[1, 4], [2, 5], [3, 6]][i].includes(wd)).join(' dan ') + ' dan HARIAN'}.`; })() : `${nf0.format(days.length)} tanggal dipilih; tiap tanggal memakai jadwalnya sendiri (SN = Senin & Kamis, SL = Selasa & Jumat, RB = Rabu & Sabtu, SH = harian).`;
-  const ctl = `<div class="hrctl" style="margin-bottom:8px"><span class="muted">Tanggal:</span><div class="chips">${chips}</div><label>Pilih tanggal <input type="date" id="hrdayin" value="${isoOf(days[days.length - 1])}"></label><span class="muted">(tiap tanggal yang dipilih ditambahkan; hapus dengan ×)</span><button class="btn sm" type="button" data-act="hrdayrg">Pakai periode di bawah</button>${UI.hr.days.length ? '<button class="btn sm ghost" type="button" data-act="hrdayreset">Kembali ke hari terpilih</button>' : ''}</div><p class="cap">${dayInfo} Saldo minus di OtomaX ${OX.sal ? 'dari sinkron ' + (OX.salAt ? new Date(OX.salAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '') : 'sedang dimuat…'}. Klik ▾ pada kolom NAMA SALES untuk memilih satu atau beberapa sales.</p>`;
-  const kp2 = kgrid([kcard('Terjadwal bayar', nf0.format(nJ) + ' akun', `estimasi jika semua bayar ${fShort(tagJ)}`), kcard('Sudah bayar', nf0.format(payRows.length) + ' akun', `uang masuk ${fShort(bayarT)}`), kcard('Tidak bayar', nf0.format(non.length) + ' akun', `tagihan jadwal ${fShort(tagN)}`, non.length ? 'neg' : ''), kcard('Tingkat bayar', nJ ? nf2.format((nJ - non.length) / nJ * 100) + '%' : '–', 'dari akun yang terjadwal')]);
+  const ctl = `<div class="hrctl" style="margin-bottom:8px"><span class="muted">Tanggal:</span><div class="chips">${chips}</div><label>Pilih tanggal <input type="date" id="hrdayin" value="${isoOf(days[days.length - 1])}"></label><span class="muted">(tiap tanggal yang dipilih ditambahkan; hapus dengan ×)</span><button class="btn sm" type="button" data-act="hrdayrg">Pakai periode di bawah</button>${UI.hr.days.length ? '<button class="btn sm ghost" type="button" data-act="hrdayreset">Kembali ke hari terpilih</button>' : ''}${useOx ? `<label>Terjadwal <select data-hrjm="1"><option value="all"${jm === 'all' ? ' selected' : ''}>Semua MS saldo minus</option><option value="jadwal"${jm === 'jadwal' ? ' selected' : ''}>Hanya jadwal hari itu</option></select></label>` : ''}</div><p class="cap">${useOx ? `Terjadwal bayar = mitra level MS di OtomaX ${esc(Object.keys(OX.rsl).join(' + '))} dengan saldo minus lebih dari Rp 1.000 pada jam 00:00 hari itu${jm === 'jadwal' ? ', hanya yang jadwalnya jatuh hari itu' : ' (semua jadwal)'}. ` : ''}${!useOx || jm === 'jadwal' ? dayInfo + ' ' : ''}Saldo minus di OtomaX ${OX.sal ? 'dari sinkron ' + (OX.salAt ? new Date(OX.salAt).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '') : 'sedang dimuat…'}. Klik ▾ pada kolom NAMA SALES untuk memilih satu atau beberapa sales.</p>`;
+  const srcTxt = Object.keys(nSrc).sort().map(k => `${k} ${nf0.format(nSrc[k])}`).join(' · ');
+  const kp2 = kgrid([kcard('Terjadwal bayar', nf0.format(nJ) + ' akun', `${srcTxt ? srcTxt + ' · ' : ''}saldo minus ${fShort(-salJ)}${tagJ ? ` · estimasi tagihan ${fShort(tagJ)}` : ''}`), kcard('Sudah bayar', nf0.format(payRows.length) + ' akun', `uang masuk ${fShort(bayarT)}`), kcard('Tidak bayar', nf0.format(non.length) + ' akun', `tagihan jadwal ${fShort(tagN)}`, non.length ? 'neg' : ''), kcard('Tingkat bayar', nJ ? nf2.format((nJ - non.length) / nJ * 100) + '%' : '–', 'dari akun yang terjadwal')]);
   return `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Akun bayar &amp; tidak bayar</h2></div><span class="tbr">${hrmToggle()}</span></div>${ctl}${kp2}
   <h3 style="margin:14px 0 6px">Yang bayar (${nf0.format(payRows.length)} akun · ${fRp(bayarT)} · CB ${fRp(sum(payRows, 'cb'))})</h3><p class="cap" style="margin:0 0 6px">BAYAR = uang masuk − DP hari itu (DP akad baru dipisah). CB = LABA ÷ H.JUAL × BAYAR. Akun yang hari itu hanya setor DP tidak masuk daftar ini dan tidak menghasilkan CB, tetapi uang masuknya tetap dihitung di omset.</p>${payRows.length ? table('hbyr', cp, payRows, { foot: mkFoot(cp), title: 'Akun yang bayar', pageSize: 50 }) : '<p class="note">Belum ada pembayaran pada tanggal ini.</p>'}
   <h3 style="margin:18px 0 6px">Yang tidak bayar (${nf0.format(non.length)} akun · tagihan jadwal ${fRp(tagN)})</h3>${non.length ? table('htdk', cn, non, { foot: mkFoot(cn), title: 'Akun jadwal tapi tidak bayar', pageSize: 50 }) : '<p class="note">Semua akun terjadwal sudah bayar.</p>'}</section>`;
@@ -6614,6 +6658,7 @@ function bind() {
     if (t.dataset.ark) { const k = t.dataset.ark; ARK[k] = t.value; if (k === 'a') ARK.aUser = true; if (k === 'b' && ARK.a === ARK.b) ARK.a = ''; if (k === 'dcl') UI.page.arkmit = 0; render(); return; }
     if (t.dataset.ms) { const k = t.dataset.ms; if (k === 'add') { if (t.value) { const cur = mslIds(UI.tq.msq); if (!cur.includes(t.value)) UI.tq.msq = cur.concat(t.value).join(', '); } } else { MSL[k] = t.value; MSL.per = 'c'; if (k === 'f' && (!MSL.t || MSL.t < t.value)) MSL.t = t.value; if (k === 't' && (!MSL.f || MSL.f > t.value)) MSL.f = t.value; } render(); return; }
     if (t.dataset.pb) { PB[t.dataset.pb] = t.value; if (t.dataset.pb === 'cl' && PB.sales && PB.data) { const m = pbModel(); if (!m.all.some(x => x.sales === PB.sales && (!PB.cl || x.cl === PB.cl))) PB.sales = ''; } UI.page.pbdet = 0; render(); return; }
+    if (t.dataset.hrjm) { UI.hr.jm = t.value; UI.page = {}; render(); return; }
     if (t.dataset.hrm) { const k = t.dataset.hrm; if (k === 'from' || k === 'to') HRM[k] = t.value ? serOfIso(t.value) : null; else HRM[k] = t.value; UI.page.hmitra = 0; render(); return; }
     if (t.dataset.snap) { const k = t.dataset.snap; RSN[k] = t.value; if (k === 'd') { RSN.rows = null; RSN.err = ''; snapLoad(); return; } render(); return; }
     if (t.dataset.rslf) { const k = t.dataset.rslf; RSL.f[k] = k === 'poin' ? t.checked : t.value; render(); return; }
