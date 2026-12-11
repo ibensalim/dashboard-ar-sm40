@@ -1235,6 +1235,92 @@ header.top{position:sticky;top:0;z-index:30;box-shadow:0 1px 0 var(--line)}
 .arksub h3{margin:0 0 8px;font-size:15px}
 .arkbars{margin:4px 0 12px;max-width:820px}
 .arknotes{margin:12px 0 0;padding-left:18px;font-size:13px;color:var(--ink2);line-height:1.55}
+
+/* ===== AR SERVER PULSA: tata letak "Weekly KOL Performance" ===== */
+.arkv .t-good{color:var(--good);font-weight:600}.arkv .t-bad{color:var(--bad);font-weight:600}.arkv .t-neu{color:var(--ink2)}
+.arkv .dash{color:var(--ink2);opacity:.7}
+.arkhd .eyebrow{font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2);font-weight:600}
+.arkhd h2{font-size:21px;margin:3px 0 4px;letter-spacing:-.01em}
+.arksrc{font-size:12.5px;color:var(--ink2);line-height:1.5}.arksrc b{color:var(--ink)}
+.arksh{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:4px}
+.arksh h2{margin:0}
+.arkn{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:7px;background:var(--acc);color:#fff;font-size:13px;font-weight:700;flex:none}
+.arkpb{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--acc);border-radius:10px;padding:8px 12px;margin:10px 0 12px}
+.arkpb .lbl{font-size:12px;font-weight:700;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em;margin-right:2px}
+.arkpb select{min-height:32px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--panel);color:var(--ink);font-size:13px;max-width:100%}
+.arkpb .info{font-size:12.5px;color:var(--ink2);margin-left:4px}
+.arktk{display:flex;align-items:stretch;height:36px;border:1px solid var(--line);border-radius:10px;overflow:hidden;margin-top:12px;background:var(--panel)}
+.arktk .lab{flex:none;display:flex;align-items:center;gap:7px;padding:0 12px;background:var(--acc);color:#fff;font-size:12px;font-weight:700;letter-spacing:.03em;white-space:nowrap}
+.arktk .lab i{width:7px;height:7px;border-radius:50%;background:#fff;animation:arkblink 1.4s infinite}
+.arktk .vw{flex:1;overflow:hidden;position:relative;-webkit-mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent);mask-image:linear-gradient(90deg,transparent,#000 24px,#000 calc(100% - 24px),transparent)}
+.arktk .track{display:inline-flex;white-space:nowrap;height:100%;align-items:center;animation:arktk var(--tk,60s) linear infinite;will-change:transform}
+.arktk:hover .track{animation-play-state:paused}
+.arktk .it{display:inline-flex;align-items:center;gap:6px;font-size:13px;padding:0 16px;border-right:1px solid var(--line)}
+.arktk .it .k{color:var(--ink2)}
+@keyframes arktk{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+@keyframes arkblink{50%{opacity:.25}}
+@media (prefers-reduced-motion:reduce){.arktk .track{animation:none}.arktk .vw{overflow-x:auto}}
+.arkkpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin:0 0 12px}
+.arkkpi{border:1px solid var(--line);border-radius:10px;padding:12px 14px 10px;background:var(--panel);min-width:0}
+.arkkpi .t{font-size:12.5px;color:var(--ink2);font-weight:600}.arkkpi .t small{font-weight:500;opacity:.85}
+.arkkpi .v{font-size:26px;font-weight:650;margin:6px 0 4px;white-space:nowrap;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+.arkkpi .v small{font-size:15px;font-weight:600;color:var(--ink2);margin-right:3px}
+.arkkpi .dl{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px}
+.arkkpi .m{font-size:12.5px;color:var(--ink2);margin-top:6px}
+.arkspark{display:block}
+.arkspark.lg{width:100%;height:34px;margin-top:8px}
+.arkspark path{fill:none;stroke:var(--ink2);stroke-width:1.5;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}
+.arkspark .pa{fill:var(--panel);stroke:var(--ink2);stroke-width:1.5}.arkspark .pb{fill:var(--acc);stroke:var(--panel);stroke-width:1.5}
+.arkpill{display:inline-flex;align-items:center;gap:3px;border-radius:999px;padding:2px 8px;font-weight:650;font-size:12.5px;white-space:nowrap;background:var(--line2);color:var(--ink2)}
+.arkpill.good{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good)}.arkpill.bad{background:color-mix(in srgb,var(--bad) 14%,transparent);color:var(--bad)}
+.arkcard{border:1px solid var(--line);border-radius:10px;background:var(--panel);margin-top:12px;min-width:0}
+.arkcard>.h{display:flex;align-items:baseline;gap:6px 10px;flex-wrap:wrap;padding:12px 14px 0}
+.arkcard>.h h3{font-size:14.5px;margin:0}.arkcard>.h .sub{font-size:12.5px;color:var(--ink2)}
+.arkcard>.b{padding:10px 14px 14px}
+.arktw{overflow-x:auto;-webkit-overflow-scrolling:touch}
+table.arkt{border-collapse:separate;border-spacing:0;width:100%;font-size:13px}
+.arkt th,.arkt td{padding:7px 10px;white-space:nowrap}
+.arkt thead th{font-size:11.5px;font-weight:650;color:var(--ink2);text-align:right;border-bottom:1px solid var(--line);background:var(--line2)}
+.arkt thead tr:first-child th{border-bottom:0;padding-bottom:2px}
+.arkt thead th.grp{color:var(--ink);font-size:12px;text-align:center}
+.arkt th.l,.arkt td.l{text-align:left}
+.arkt .gs{border-left:1px solid var(--line)}
+.arkt td{text-align:right;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line)}
+.arkt tbody tr:hover td{background:var(--hi)}
+.arkt tr.tot td{font-weight:650;border-top:2px solid var(--acc);border-bottom:0;background:var(--line2)}
+.arkt tr.sub td{color:var(--ink2)}
+.arkt tr[data-act]{cursor:pointer}
+.arkt tr.sel td{background:var(--hi)}.arkt tr.sel td.l{box-shadow:inset 3px 0 0 var(--acc)}
+.arkt .cat{display:flex;align-items:center;gap:8px}
+.arkt .cat i{width:9px;height:9px;border-radius:3px;flex:none}.arkt .cat i.none{border:1px solid var(--line)}
+.arkt .cat b{font-weight:600}.arkt .cat small{color:var(--ink2);font-size:11.5px}
+.arkt td.trd{padding-top:3px;padding-bottom:3px;width:96px}
+.arkstk svg{width:100%;height:auto;display:block}
+.arkstk .gl{stroke:var(--line2);stroke-width:1}.arkstk .bl{stroke:var(--line);stroke-width:1}
+.arkstk .tk{font-size:11px;fill:var(--ink2)}.arkstk .tk.sel{fill:var(--ink);font-weight:650}.arkstk .cl{font-size:11.5px;fill:var(--ink);font-weight:650}
+.arktabs{display:flex;gap:6px;flex-wrap:wrap;padding:12px 14px 0}
+.arktab{font:inherit;font-size:13px;font-weight:600;border:1px solid var(--line);background:var(--panel);color:var(--ink);border-radius:8px;padding:6px 12px;cursor:pointer;display:inline-flex;align-items:center;gap:7px}
+.arktab:hover{background:var(--hi)}
+.arktab[aria-selected=true]{background:var(--acc);border-color:var(--acc);color:#fff}
+.arktab i{width:8px;height:8px;border-radius:2px}
+.arkhb{display:grid;gap:8px;max-width:860px}
+.arkhb .r{display:grid;grid-template-columns:86px minmax(0,1fr) 74px;align-items:center;gap:10px;font-size:12.5px}
+.arkhb .nm{font-weight:600;text-align:right}
+.arkhb .tr{position:relative;height:16px;border-left:1px solid var(--line)}
+.arkhb .bar{position:absolute;left:0;top:2px;bottom:2px;border-radius:0 4px 4px 0;min-width:1px}
+.arkhb .tick{position:absolute;top:-2px;bottom:-2px;width:2px;background:var(--ink2);border-radius:1px}
+.arkhb .val{font-variant-numeric:tabular-nums}
+.arktwo{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px}
+.arktwo>.arkcard,.arktwo>div>.arkcard:first-child{margin-top:0}
+.arknl{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.arknl li{display:flex;gap:10px;align-items:flex-start;font-size:13px;padding:9px 12px;border-radius:8px;background:var(--line2)}
+.arknl li.warn{background:var(--hi)}
+.arknl .tag{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.04em;white-space:nowrap;padding-top:1px;min-width:86px}
+.arkhow{margin:0;padding-left:18px;color:var(--ink2);font-size:13px}.arkhow li{margin:3px 0}
+@media (max-width:980px){.arkkpis{grid-template-columns:repeat(2,minmax(0,1fr))}.arktwo{grid-template-columns:1fr}}
+@media (max-width:560px){.arkkpis{grid-template-columns:1fr}.arkhb .r{grid-template-columns:70px minmax(0,1fr) 60px}.arknl li{flex-direction:column;gap:2px}}
+.arkv .cardhead.arksh{justify-content:flex-start;align-items:center}
+.arkv .cardhead.arksh>.muted{font-size:13px}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
 <script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};</script>
@@ -3536,7 +3622,7 @@ const ARK_INFO = {
   GT: { l: 'Total AR', d: '', x: 'KOL 1–5 + Mitra Dead AR', p: '' } };
 const ARK_COL = { K1: '--a1', K2: '--a2', K3: '--a3', K4: '--a4', K5: '--a5', DEAD: '--a6' };
 const ARK = { busy: false, err: '', days: null, parts: {}, live: null, a: '', b: 'live', per: (() => { try { const v = localStorage.getItem('ar-sm40-arkper'); return v === 'w' || v === 'm' ? v : 'd'; } catch (e) { return 'd'; } })(),
-  cl: 'JAKTIM', kol: 'BAD', dk: 'ALL', dcl: '', det: null, detBusy: false, prog: '', loadedAt: 0, miss: {}, cocok: {}, arhMiss: [], arhAt: {} };
+  cl: 'JAKTIM', kol: 'K1', dk: 'ALL', dcl: '', det: null, detBusy: false, prog: '', loadedAt: 0, miss: {}, cocok: {}, arhMiss: [], arhAt: {} };
 const isAdmUI = () => CROLE === 'admin' || (typeof CLEVEL !== 'undefined' && (CLEVEL === 'super' || CLEVEL === 'admin'));
 
 const arkSer = t => { const m = /^(\d{4}-\d{2}-\d{2})(?:[ T](\d{2}):(\d{2}))?/.exec(String(t || '')); if (!m) return null; const d = serOfIso(m[1]); return d == null ? null : d + (m[2] ? (+m[2] * 60 + +m[3]) / 1440 : 0); };
@@ -3677,7 +3763,7 @@ async function arkLoad() {
     if (parts.length) {
       const T = at.slice(0, 10), ref = serOfIso(T);
       const p = parts.map(x => arkCompute(x.rows, ref, ref + 1, true)), live = arkMerge(p);
-      ARK.live = Object.assign(live, { at, T, names, srcs: parts.map(x => x.rows[0] && x.rows[0].src).filter(Boolean) });
+      ARK.live = Object.assign(live, { at, T, names, srcs: parts.map(x => x.rows[0] && x.rows[0].src).filter(Boolean), ms: p.map((r, i) => Object.assign({ src: (parts[i].rows[0] || {}).src || '' }, r.meta)) });
     } else ARK.live = null;
     if (!ARK.live) { ARK.err = 'Data OtomaX belum ada di cloud. Pastikan sinkron OtomaX berjalan.'; return; }
     // 2) riwayat: cache browser + ringkasan foto 00:00 di cloud
@@ -3759,6 +3845,58 @@ const arkTone = (k, d) => !d || k === 'GT' || k === 'NOL' ? '' : (k === 'K1' ? d
 const arkPct = (a, b) => a ? (b - a) / Math.abs(a) * 100 : null;
 const arkPctS = v => v == null ? '–' : (v > 0 ? '+' : '') + nf1.format(v) + '%';
 
+/* ===== AR SERVER PULSA: tata letak mengikuti dashboard "Weekly KOL Performance" (Ismail), data langsung dari OtomaX ===== */
+const ARK_SEV = { K1: '--a1', K2: '--a3', K3: '--a3', K4: '--a3', K5: '--a5', DEAD: '--a6', BAD: '--a4' };
+const ARK_STACK = [
+  { l: 'KOL 1', c: '--a1', v: s => arkAR(s, 'K1') },
+  { l: 'KOL 2–4', c: '--a3', v: s => arkAR(s, 'K2') + arkAR(s, 'K3') + arkAR(s, 'K4') },
+  { l: 'KOL 5', c: '--a5', v: s => arkAR(s, 'K5') },
+  { l: 'Mitra Dead AR', c: '--a6', v: s => arkAR(s, 'DEAD') }];
+const akGTm = (s, c) => arkM(s, 'GT', c) + arkM(s, 'NOL', c);   // Grand Total mitra = semua kategori + Saldo Nol (sama dengan file Excel)
+const akX = (s, k, c) => !s ? null : { m: k === 'GT' ? akGTm(s, c) : arkM(s, k, c), ar: k === 'NOL' ? 0 : arkAR(s, k, c) };
+const akN = v => (v < 0 ? '−' : '') + nf0.format(Math.abs(Math.round(v)));
+const akS = v => (v > 0 ? '+' : v < 0 ? '−' : '') + nf0.format(Math.abs(Math.round(v)));
+const akDec = (v, d) => Math.abs(v).toLocaleString('id-ID', { minimumFractionDigits: d, maximumFractionDigits: d });
+const akC = v => { const a = Math.abs(v), s = v < 0 ? '−' : ''; return a >= 1e9 ? s + akDec(v / 1e9, 2) + ' M' : a >= 1e6 ? s + akDec(v / 1e6, 1) + ' jt' : a >= 1e3 ? s + akDec(v / 1e3, 0) + ' rb' : s + nf0.format(a); };
+const akSC = v => (v > 0 ? '+' : v < 0 ? '−' : '') + akC(Math.abs(v));
+const akP = (v, sg) => { if (v == null || !isFinite(v)) return '–'; const a = Math.abs(v * 100); return (sg ? (v > 0 ? '+' : v < 0 ? '−' : '') : (v < 0 ? '−' : '')) + akDec(a, a > 0 && a < 0.1 ? 2 : 1) + '%'; };
+const akG = (a, b) => a == null || b == null ? null : a === 0 ? (b === 0 ? 0 : null) : b / a - 1;
+const akT = (k, d) => !d ? 'neu' : k === 'K1' ? (d > 0 ? 'good' : 'bad') : ['K2', 'K3', 'K4', 'K5', 'DEAD', 'BAD'].includes(k) ? (d < 0 ? 'good' : 'bad') : 'neu';   // KOL 1 naik = baik; KOL 2–5 / Dead turun = baik
+const akAr = d => d > 0 ? '▲' : d < 0 ? '▼' : '';
+const AK_DASH = '<span class="dash">–</span>';
+const akPct = (k, a, b) => a == null || b == null ? AK_DASH : `<span class="t-${akT(k, b - a)}">${akAr(b - a)} ${akG(a, b) == null ? 'baru' : akP(akG(a, b), true)}</span>`;
+const akDel = (k, a, b) => a == null || b == null ? AK_DASH : `<span class="t-${akT(k, b - a)}">${akS(b - a)}</span>`;
+const akPill = (k, a, b) => `<span class="arkpill ${akT(k, b - a)}">${akAr(b - a)} ${akG(a, b) == null ? 'baru' : akP(akG(a, b), true)}</span>`;
+function akSpark(vals, vs, w, h, big) {   // garis tren; titik terang = utama, titik kosong = pembanding
+  w = w || 88; h = h || 26; const p = 4, idx = vals.map((v, i) => v == null ? -1 : i).filter(i => i >= 0);
+  if (idx.length < 2) return '';
+  let mn = Math.min(...idx.map(i => vals[i])), mx = Math.max(...idx.map(i => vals[i])); if (mx === mn) { mx += 1; mn -= 1; }
+  const X = i => p + i * (w - 2 * p) / (vals.length - 1), Y = v => h - p - (v - mn) / (mx - mn) * (h - 2 * p);
+  const d = idx.map((i, j) => (j ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(vals[i]).toFixed(1)).join('');
+  const ia = vs.indexOf(ARK.a), ib = vs.indexOf(ARK.b), dot = (i, c) => i >= 0 && vals[i] != null ? `<circle class="${c}" cx="${X(i).toFixed(1)}" cy="${Y(vals[i]).toFixed(1)}" r="3.5"/>` : '';
+  return `<svg class="arkspark${big ? ' lg' : ''}" viewBox="0 0 ${w} ${h}"${big ? ' preserveAspectRatio="none"' : ` width="${w}" height="${h}"`} aria-hidden="true"><path d="${d}"/>${ia !== ib ? dot(ia, 'pa') : ''}${dot(ib, 'pb')}</svg>`;
+}
+const akCat = (k, extra) => k === 'GT' ? '<div class="cat"><i class="none" style="border:0"></i><b>Grand Total</b></div>'
+  : `<div class="cat"><i${ARK_SEV[k] ? ` style="background:var(${ARK_SEV[k]})"` : ' class="none"'}></i><b>${ARK_INFO[k].l}</b>${ARK_INFO[k].d && ARK_INFO[k].d !== '—' ? `<small>${ARK_INFO[k].d}</small>` : ''}${extra || ''}</div>`;
+const akHead = (first, la, lb, trend) => `<thead><tr><th class="l"></th><th class="grp gs" colspan="3">${esc(la)}</th><th class="grp gs" colspan="3">${esc(lb)}</th><th class="grp gs" colspan="3">Growth</th><th class="gs"></th></tr>
+  <tr><th class="l">${first}</th><th class="gs">Mitra</th><th>Saldo AR (Rp)</th><th>%</th><th class="gs">Mitra</th><th>Saldo AR (Rp)</th><th>%</th><th class="gs">Mitra</th><th>Saldo AR (Rp)</th><th>%</th><th class="gs l">${trend}</th></tr></thead>`;
+/* tabel KOL satu wilayah (regional / satu cluster): baris = kategori */
+function akKolTable(tid, A, B, c, ser, la, lb, opt) {
+  const ks = ['K1', 'K2', 'K3', 'K4', 'K5', 'DEAD', 'NOL'].filter(k => !(opt.hideDead && k === 'DEAD')), vs = ser.map(x => x.v);
+  const gA = arkAR(A, 'GT', c), gB = arkAR(B, 'GT', c), sh = (x, g) => g ? akP(x / g) : AK_DASH;
+  const line = k => {
+    const a = akX(A, k, c), b = akX(B, k, c), nol = k === 'NOL', gt = k === 'GT';
+    const vals = ser.map(x => nol ? arkM(x.s, 'NOL', c) : gt ? arkAR(x.s, 'GT', c) : arkAR(x.s, k, c));
+    const act = gt ? '' : ` data-act="ark-det" data-v="${k}${c ? '|' + c : ''}" title="Lihat daftar mitra ${esc(ARK_INFO[k].l)}${c ? ' ' + esc(c) : ''}"`;
+    return `<tr class="${gt ? 'tot' : nol ? 'sub' : ''}"${act}><td class="l">${akCat(k)}</td>
+      <td class="gs n">${nf0.format(a.m)}</td><td class="n">${nol ? AK_DASH : nf0.format(a.ar)}</td><td class="n">${nol ? AK_DASH : sh(a.ar, gA)}</td>
+      <td class="gs n">${nf0.format(b.m)}</td><td class="n">${nol ? AK_DASH : nf0.format(b.ar)}</td><td class="n">${nol ? AK_DASH : sh(b.ar, gB)}</td>
+      <td class="gs n">${akDel(k, a.m, b.m)}</td><td class="n">${nol ? AK_DASH : akDel(k, a.ar, b.ar)}</td><td class="n">${nol ? AK_DASH : akPct(k, a.ar, b.ar)}</td>
+      <td class="gs trd">${akSpark(vals, vs)}</td></tr>`;
+  };
+  return `<div class="arktw" data-tid="${tid}"><table class="arkt">${akHead('Kategori', la, lb, 'Tren saldo')}<tbody>${ks.map(line).join('')}${line('GT')}</tbody></table></div>`;
+}
+
 VIEWS.arkol = () => {
   if (!CLD) return '<div class="card empty">Menu ini memakai data OtomaX dan hanya tersedia di versi online (setelah login).</div>';
   if (!ARK.live && !ARK.busy && !ARK.err) arkLoad(); else if (ARK.live && !ARK.busy && Date.now() - ARK.loadedAt > 300000) arkLoad();
@@ -3772,102 +3910,147 @@ VIEWS.arkol = () => {
     ARK.a = per === 'd' ? (dates.find(d => d <= oxAdd(L.T, -7) && d !== ARK.b) || dates.filter(d => d !== ARK.b).pop() || ARK.b)   // bawaan: ±7 hari lalu
       : (opts[ib + 1] || opts.filter(v => v !== ARK.b)[0] || ARK.b);                                                            // bawaan: periode sebelumnya
   }
-  const A = arkSum(ARK.a), B = arkSum(ARK.b), labA = arkLab(ARK.a), labB = arkLab(ARK.b), nmA = arkLab(ARK.a, 'n');
+  const A = arkSum(ARK.a), B = arkSum(ARK.b), labA = arkLab(ARK.a), labB = arkLab(ARK.b), nmA = arkLab(ARK.a, 'n'), nmB = arkLab(ARK.b, 'n');
+  const hd = v => v === 'live' ? `Sekarang ${L.at.slice(11, 16)}` : per === 'd' ? fLong(serOfIso(v)) + (arkRek(v) ? ' *' : '') : arkLab(v, 'n') + (arkRek(v) ? ' *' : '');
+  const la = hd(ARK.a), lb = hd(ARK.b);
   const sel = (k, v) => `<select data-ark="${k}" aria-label="${k === 'a' ? 'Pembanding' : 'Utama'}">${periods.map(p => `<option value="${p.v}"${p.v === v ? ' selected' : ''}>${esc(arkLab(p.v))}${arkRek(p.v) ? ' *' : ''}${ARK.miss[p.v] ? ' (tanpa ' + esc(ARK.miss[p.v].join(', ')) + ')' : ''}</option>`).join('')}</select>`;
   const perChips = `<div class="chips arkper" role="group" aria-label="Periode perbandingan">${Object.entries(ARK_PER).map(([k, l]) => `<button class="chip" type="button" data-act="ark-per" data-v="${k}" aria-pressed="${per === k}">${l}</button>`).join('')}</div>`;
   const PRE = { d: [['d0', 'Sejak 00:00 hari ini'], ['d1', 'vs kemarin'], ['d7', 'vs 7 hari lalu'], ['d30', 'vs 30 hari lalu']],
     w: [['w1', 'Pekan ini vs pekan lalu'], ['w4', 'vs 4 pekan lalu']], m: [['m1', 'Bulan ini vs bulan lalu'], ['m3', 'vs 3 bulan lalu'], ['m12', 'vs 12 bulan lalu']] };
   const pre = PRE[per].map(([n, l]) => `<button class="btn sm" type="button" data-act="ark-pre" data-v="${n}">${l}</button>`).join('');
   const made = Object.entries(OX_CACHE).map(([k, c]) => `${k.toUpperCase()} ${esc(String(c.dibuat).slice(11, 16))}`).join(' · ') || esc(L.at.slice(11, 16));
-  const kc = (k, sub) => { const vb = arkAR(B, k), va = A ? arkAR(A, k) : null, d = va == null ? null : vb - va;
-    return kcard(ARK_INFO[k].l + (ARK_INFO[k].d && ARK_INFO[k].d !== '—' ? ` <span class="muted">· ${ARK_INFO[k].d}</span>` : ''), fShort(vb), `${f0(arkM(B, k))} mitra${sub || ''}${d == null ? '' : ` · <span class="${arkTone(k, d)}">${d > 0 ? '+' : ''}${f0(d)} (${arkPctS(arkPct(va, vb))})</span>`}`); };
-  const gtB = arkAR(B, 'GT');
-  const kp = kgrid([kc('GT'), kc('K1'), kc('BAD', gtB ? ` · porsi ${nf1.format(arkAR(B, 'BAD') / gtB * 100)}%` : ''), kc('K5'), kc('DEAD'), kcard('Saldo Nol', f0(arkM(B, 'NOL')) + ' mitra', A ? `${esc(nmA)}: ${f0(arkM(A, 'NOL'))} mitra` : '')]);
   const cocokTxt = Object.entries(ARK.cocok || {}).filter(([, c]) => c && c.total).map(([s, c]) => `${s} ${nf1.format(c.kol / c.total * 100)}%`).join(', ');
-  const rekN = dates.filter(d => (days[d].rek || []).length).length;
-  const warn = (!dates.length && !ARK.busy ? `<div class="histbar" style="margin:0 0 10px"><span><b>Riwayat belum ada di cloud.</b> ${adm ? 'Pasang otomax_sync.ps1 dan otomax_watch.ps1 terbaru di server MR1 dan MR2. Server menghitung ulang riwayat AR harian sejak awal data OtomaX (sekali, beberapa menit), lalu memperbaruinya tiap malam.' : 'Server sedang menyiapkan riwayat; hubungi administrator bila belum muncul.'}</span></div>` : '')
-    + (dates.length && ARK.arhMiss.length && !ARK.busy ? `<div class="histbar" style="margin:0 0 10px"><span>${ARK.arhMiss.length >= arkSrcs().length ? `<b>Riwayat hitung ulang dari OtomaX belum ada</b>, jadi riwayat baru dari foto jam 00:00 (mulai ${esc(fLong(serOfIso(dates[dates.length - 1])))}).` : `<b>Riwayat hitung ulang ${esc(ARK.arhMiss.join(', '))} belum ada</b>, jadi tanggal lama ${esc(ARK.arhMiss.join(', '))} hanya dari foto jam 00:00.`} ${adm ? 'Pasang otomax_sync.ps1 dan otomax_watch.ps1 terbaru di server itu.' : 'Hubungi administrator.'}</span></div>` : '');
-  const head = `<section class="card"><div class="cardhead"><div><h2>AR SERVER PULSA</h2><p class="cap">AR mitra pulsa per KOL, langsung dari OtomaX (MR1 + MR2). Sekarang = sinkron terakhir (${made}); riwayat = posisi jam 00:00 tiap hari${rekN ? ` (tanda * = dihitung ulang dari saldo_awal + aktivitas OtomaX${cocokTxt ? `, kecocokan KOL dengan tgl_aktivitas ${esc(cocokTxt)}` : ''})` : ''}.${per !== 'd' ? ` ${per === 'w' ? 'Pekan = Senin–Minggu.' : ''} Nilai tiap periode = posisi akhir periode (titik terakhir yang ada).` : ''} Umur AR dihitung dari aktivitas terakhir sampai acuan H-1; level ${ARK_EXCL.join(', ')} tidak dihitung. Saldo ditampilkan sebagai nilai positif (nominal AR).</p></div></div>${warn}
-    <div class="hrctl arkctl">${perChips}<label>Pembanding ${sel('a', ARK.a)}</label><span class="muted">→</span><label>Utama ${sel('b', ARK.b)}</label>${pre}${ARK.busy ? `<span class="muted">${esc(ARK.prog)}</span>` : `<button class="btn sm" type="button" data-act="ark-load">Muat ulang</button>`}</div>${ARK.a === ARK.b ? '<p class="muted" style="margin:0 0 8px">Belum ada periode sebelumnya untuk dibandingkan.</p>' : ''}${kp}</section>`;
-  if (!A || !B) return head;
-
-  // 1) tabel KOL regional
-  const rowsR = ['K1', 'K2', 'K3', 'K4', 'K5', 'DEAD', 'NOL'].map(k => ({ k, mA: arkM(A, k), aA: arkAR(A, k), mB: arkM(B, k), aB: arkAR(B, k) }));
-  const kolCols = (gt) => [{ l: 'KATEGORI', get: r => ARK_INFO[r.k].l, html: (v, r) => `<span class="arkdot" style="background:var(${ARK_COL[r.k] || '--line'})"></span><b>${esc(v)}</b>` },
-    { l: 'UMUR', get: r => ARK_INFO[r.k].d }, { l: 'MITRA (PEMBANDING)', get: r => r.mA, f: 'i', n: 1 }, { l: 'AR (PEMBANDING)', get: r => r.k === 'NOL' ? null : r.aA, f: 'm', n: 1 },
-    { l: 'MITRA (UTAMA)', get: r => r.mB, f: 'i', n: 1 }, { l: 'AR (UTAMA)', get: r => r.k === 'NOL' ? null : r.aB, f: 'm', n: 1 },
-    { l: 'SELISIH AR', get: r => r.k === 'NOL' ? r.mB - r.mA : r.aB - r.aA, f: 'm', n: 1, cls: (v, r) => arkTone(r.k, v) },
-    { l: 'GROWTH', get: r => arkPct(r.k === 'NOL' ? r.mA : r.aA, r.k === 'NOL' ? r.mB : r.aB), d: v => arkPctS(v), n: 1, cls: (v, r) => arkTone(r.k, v) },
-    { l: 'PORSI', get: r => r.k === 'NOL' || !gt ? null : r.aB / gt * 100, d: v => v == null ? '' : nf1.format(v) + '%', n: 1 }];
-  const footK = (S0, S1, c) => fr => ['Total AR', '', f0(arkM(S0, 'GT', c)), f0(arkAR(S0, 'GT', c)), f0(arkM(S1, 'GT', c)), f0(arkAR(S1, 'GT', c)), f0(arkAR(S1, 'GT', c) - arkAR(S0, 'GT', c)), arkPctS(arkPct(arkAR(S0, 'GT', c), arkAR(S1, 'GT', c))), '100%'];
-  const regT = table('arkreg', kolCols(gtB), rowsR, { all: true, title: 'Tabel KOL regional', foot: footK(A, B),
-    tree: { key: r => r.k, kids: () => [], open: new Set(ARK.dcl ? [] : [ARK.dk]), act: 'ark-det', label: 'daftar mitra kategori ini' } });
-  const s1 = `<section class="card"><div class="cardhead"><div><h2>Tabel KOL regional</h2><p class="cap">Pembanding <b>${esc(labA)}</b> → utama <b>${esc(labB)}</b>. Klik baris untuk melihat daftar mitranya. Hijau = membaik (KOL 1 naik, KOL 2–5 / Dead turun).</p></div><span class="tbr">${dlBtns('arkreg', 'AR KOL regional')}</span></div>${regT}</section>`;
-
-  // 2) komposisi saldo AR per periode (grafik batang bertumpuk) + tabel perkembangan
-  const PN = { d: 'tanggal', w: 'pekan', m: 'bulan' }[per];
+  const rekN = dates.filter(d => (days[d].rek || []).length).length, PN = { d: 'tanggal', w: 'pekan', m: 'bulan' }[per];
+  const gapDays = (() => { const ca = ARK.a === 'live' ? L.T : ARK.a, cb = ARK.b === 'live' ? L.T : ARK.b; return Math.round(serOfIso(cb) - serOfIso(ca)) + (ARK.a === 'live' ? 1 : 0) - (ARK.b === 'live' ? -1 : 0) - 1; })();
+  const pbar = `<div class="arkpb"><span class="lbl">Perbandingan ${per === 'd' ? 'harian' : per === 'w' ? 'pekanan' : 'bulanan'}</span>${sel('a', ARK.a)}<span class="muted" aria-hidden="true">→</span>${sel('b', ARK.b)}<span class="info">${ARK.a === ARK.b ? 'belum ada periode sebelumnya' : `${f0(Math.max(0, gapDays))} hari · ${esc(nmA)} vs ${esc(nmB)}`}</span></div>`;
+  const warn = (!dates.length && !ARK.busy ? `<div class="histbar" style="margin:12px 0 0"><span><b>Riwayat belum ada di cloud.</b> ${adm ? 'Pasang otomax_sync.ps1 dan otomax_watch.ps1 terbaru di server MR1 dan MR2. Server menghitung ulang riwayat AR harian sejak awal data OtomaX (sekali, beberapa menit), lalu memperbaruinya tiap malam.' : 'Server sedang menyiapkan riwayat; hubungi administrator bila belum muncul.'}</span></div>` : '')
+    + (dates.length && ARK.arhMiss.length && !ARK.busy ? `<div class="histbar" style="margin:12px 0 0"><span>${ARK.arhMiss.length >= arkSrcs().length ? `<b>Riwayat hitung ulang dari OtomaX belum ada</b>, jadi riwayat baru dari foto jam 00:00 (mulai ${esc(fLong(serOfIso(dates[dates.length - 1])))}).` : `<b>Riwayat hitung ulang ${esc(ARK.arhMiss.join(', '))} belum ada</b>, jadi tanggal lama ${esc(ARK.arhMiss.join(', '))} hanya dari foto jam 00:00.`} ${adm ? 'Pasang otomax_sync.ps1 dan otomax_watch.ps1 terbaru di server itu.' : 'Hubungi administrator.'}</span></div>` : '');
+  // deret titik untuk tren & grafik (per tanggal: 62 hari terakhir)
   const serAll = periods.slice().reverse().map(p => ({ v: p.v, s: arkSum(p.v) })).filter(x => x.s);
   const ser = per === 'd' ? serAll.slice(-63) : serAll;
-  const st = ['K1', 'K2', 'K3', 'K4', 'K5', 'DEAD'], mx = Math.max(1, ...ser.map(x => arkAR(x.s, 'GT')));
-  const W = Math.max(1000, ser.length * 46 + 90), H = 300, pl = 70, pb = 34, bw = Math.min(26, (W - pl - 10) / ser.length * .72), gap = (W - pl - 10) / ser.length;
-  let svg = '';
-  for (let i = 0; i <= 4; i++) { const y = H - pb - (H - pb - 12) * i / 4; svg += `<line x1="${pl}" x2="${W - 6}" y1="${y}" y2="${y}" stroke="var(--line2)"/><text x="${pl - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="var(--ink2)">${esc(fShort(mx * i / 4))}</text>`; }
+  // info berjalan
+  const tk = [];
+  if (A && B) {
+    const chg = (k, a, b) => ` <span class="t-${akT(k, b - a)}">${akAr(b - a)} ${akP(akG(a, b), true)}</span>`;
+    tk.push(`<span class="k">Total saldo AR</span> <b>Rp ${akC(arkAR(B, 'GT'))}</b>${chg('GT', arkAR(A, 'GT'), arkAR(B, 'GT'))} <span class="k">vs ${esc(nmA)}</span>`);
+    tk.push(`<span class="k">KOL 1 · progres penjualan</span> <b>Rp ${akC(arkAR(B, 'K1'))}</b>${chg('K1', arkAR(A, 'K1'), arkAR(B, 'K1'))}`);
+    tk.push(`<span class="k">AR bermasalah KOL 2–5</span> <b>Rp ${akC(arkAR(B, 'BAD'))}</b>${chg('BAD', arkAR(A, 'BAD'), arkAR(B, 'BAD'))}`);
+    tk.push(`<span class="k">KOL 5 (&gt;60 hari)</span> <b>Rp ${akC(arkAR(B, 'K5'))}</b>${chg('K5', arkAR(A, 'K5'), arkAR(B, 'K5'))}`);
+    tk.push(`<span class="k">Mitra ber-AR</span> <b>${f0(arkM(B, 'GT'))}</b> <span class="t-neu">(${akS(arkM(B, 'GT') - arkM(A, 'GT'))})</span>`);
+    tk.push(`<span class="k">Saldo Nol</span> <b>${f0(arkM(B, 'NOL'))} mitra</b>`);
+    const rank = k => ARK_MAIN.map(c => ({ c, v: arkAR(A, k, c) ? arkAR(B, k, c) / arkAR(A, k, c) - 1 : null })).filter(x => x.v != null).sort((x, y) => y.v - x.v);
+    const k1 = rank('K1'), bad = rank('BAD');
+    if (k1.length) { tk.push(`<span class="k">KOL 1 naik terbesar</span> <b>${esc(k1[0].c)}</b> <span class="t-${akT('K1', k1[0].v)}">${akAr(k1[0].v)} ${akP(k1[0].v, true)}</span>`); const w = k1[k1.length - 1]; if (w.v < 0) tk.push(`<span class="k">KOL 1 turun terbesar</span> <b>${esc(w.c)}</b> <span class="t-bad">▼ ${akP(w.v, true)}</span>`); }
+    if (bad.length) { const b0 = bad[bad.length - 1]; if (b0.v < 0) tk.push(`<span class="k">AR bermasalah turun terbesar</span> <b>${esc(b0.c)}</b> <span class="t-good">▼ ${akP(b0.v, true)}</span>`); if (bad[0].v > 0) tk.push(`<span class="k">AR bermasalah naik terbesar</span> <b>${esc(bad[0].c)}</b> <span class="t-bad">▲ ${akP(bad[0].v, true)}</span>`); }
+  }
+  const tkH = tk.map(x => `<span class="it">${x}</span>`).join('');
+  const ticker = tk.length ? `<div class="arktk" aria-label="Info terkini"><div class="lab"><i></i>INFO TERKINI · ${esc(nmB.toUpperCase())}</div><div class="vw"><div class="track" style="--tk:${Math.max(30, tk.length * 7)}s">${tkH}${tkH.replace(/class="it"/g, 'class="it" aria-hidden="true"')}</div></div></div>` : '';
+  const head = `<section class="card arkhd"><div class="eyebrow">Madinah Reload · AR reload pulsa · langsung dari OtomaX</div><h2>AR SERVER PULSA · KOL Performance</h2>
+    <div class="arksrc">Sumber: <b>OtomaX MR1 + MR2</b> · sekarang = sinkron terakhir (${made}) · riwayat = posisi jam 00:00 tiap hari${dates.length ? ` · ${f0(dates.length)} tanggal (${esc(fLong(serOfIso(dates[dates.length - 1])))} – ${esc(fLong(serOfIso(dates[0])))})` : ''}${rekN ? ` · tanda * = dihitung ulang dari saldo_awal + aktivitas OtomaX${cocokTxt ? ` (kecocokan KOL ${esc(cocokTxt)})` : ''}` : ''} · ${ARK_MAIN.length} cluster</div>
+    <div class="hrctl arkctl" style="margin-top:12px">${perChips}<label>Bandingkan ${sel('a', ARK.a)}</label><span class="muted" aria-hidden="true">→</span><label>${sel('b', ARK.b)}</label>${pre}${ARK.busy ? `<span class="muted">${esc(ARK.prog)}</span>` : `<button class="btn sm" type="button" data-act="ark-load">Muat ulang</button>`}</div>${warn}${ticker}</section>`;
+  if (!A || !B) return `<div class="arkv">${head}</div>`;
+  const sh = (n, t, sub, dl) => `<div class="cardhead arksh"><span class="arkn">${n}</span><h2>${t}</h2>${sub ? `<span class="muted">${sub}</span>` : ''}${dl ? `<span class="tbr" style="margin-left:auto">${dl}</span>` : ''}</div>`;
+  const vs = ser.map(x => x.v);
+
+  // 1) REGIONAL: kartu ringkas, tabel KOL, komposisi
+  const card = (title, sub, k, extra) => {
+    const a = arkAR(A, k), b = arkAR(B, k), ma = k === 'GT' ? akGTm(A) : arkM(A, k), mb = k === 'GT' ? akGTm(B) : arkM(B, k);
+    return `<div class="arkkpi"><div class="t">${title} <small>${sub}</small></div><div class="v"><small>Rp</small>${akC(b)}</div>
+      <div class="dl">${akPill(k, a, b)}<span class="muted">${akSC(b - a)} vs ${esc(nmA)}</span></div>
+      <div class="m">${f0(mb)} mitra (${akS(mb - ma)})${extra ? ' · ' + extra : ''}</div>${akSpark(ser.map(x => arkAR(x.s, k)), vs, 240, 34, true)}</div>`;
+  };
+  const gB = arkAR(B, 'GT'), shr = k => gB ? akP(arkAR(B, k) / gB) + ' dari total' : '';
+  const kp = `<div class="arkkpis">${card('Total saldo AR', 'regional', 'GT', '')}${card('KOL 1', 'progres penjualan', 'K1', shr('K1'))}${card('AR bermasalah', 'KOL 2–5', 'BAD', shr('BAD'))}${card('KOL 5', '>60 hari', 'K5', shr('K5'))}</div>`;
+  const regT = akKolTable('arkreg', A, B, '', ser, la, lb, {});
+  // grafik komposisi bertumpuk (4 kelompok seperti file Excel)
+  const tot = ser.map(x => ARK_STACK.reduce((t, s) => t + s.v(x.s), 0)), mx = Math.max(1, ...tot);
+  const step = (() => { const r = mx / 4, p = Math.pow(10, Math.floor(Math.log10(r))), f = r / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 2.5 ? 2.5 : f <= 5 ? 5 : 10) * p; })(), ymax = Math.ceil(mx / step) * step || 1;
+  const W = Math.max(720, ser.length * 44 + 70), H = 280, ml = 56, mr = 10, mt = 26, mb = 30, ph = H - mt - mb, slot = (W - ml - mr) / ser.length, bw = Math.min(26, slot * .7), Y = v => mt + ph - v / ymax * ph;
+  const axl = v => v === 0 ? '0' : v >= 1e9 ? akDec(v / 1e9, v % 1e9 ? 1 : 0) + ' M' : v >= 1e6 ? akDec(v / 1e6, 0) + ' jt' : nf0.format(v);
+  const rtop = (x, y, w, h, r) => { r = Math.min(r, h, w / 2); return `M${x} ${y + h}V${y + r}Q${x} ${y} ${x + r} ${y}H${x + w - r}Q${x + w} ${y} ${x + w} ${y + r}V${y + h}Z`; };
+  let g = '';
+  for (let v = 0; v <= ymax + 1; v += step) g += `<line class="${v ? 'gl' : 'bl'}" x1="${ml}" x2="${W - mr}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text class="tk" x="${ml - 8}" y="${(Y(v) + 4).toFixed(1)}" text-anchor="end">${axl(v)}</text>`;
+  const every = ser.length <= 24 ? 1 : Math.ceil(ser.length / 24);
   ser.forEach((x, i) => {
-    let y = H - pb; const cx = pl + gap * i + (gap - bw) / 2;
-    for (const k of st) { const v = arkAR(x.s, k); if (v <= 0) continue; const h = v / mx * (H - pb - 12); y -= h; svg += `<rect x="${cx.toFixed(1)}" y="${y.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(.5, h).toFixed(1)}" fill="var(${ARK_COL[k]})"><title>${esc(arkLab(x.v))}${arkRek(x.v) ? ' (hitung ulang)' : ''} · ${ARK_INFO[k].l}: Rp ${f0(v)} (${f0(arkM(x.s, k))} mitra)</title></rect>`; }
-    if (ser.length <= 22 || i % Math.ceil(ser.length / 22) === 0 || x.v === 'live') svg += `<text x="${(cx + bw / 2).toFixed(1)}" y="${H - pb + 14}" text-anchor="middle" font-size="10.5" fill="var(--ink2)">${esc(arkLab(x.v, 's'))}${arkRek(x.v) ? '*' : ''}</text>`;
+    const cx = ml + slot * i + slot / 2, x0 = cx - bw / 2; let base = 0;
+    const segs = ARK_STACK.map(s => ({ s, v: s.v(x.s) })).filter(o => o.v > 0);
+    segs.forEach((o, j) => {
+      const y0 = Y(base), y1 = Y(base + o.v); base += o.v; const hh = y0 - y1 - (j ? 2 : 0); if (hh < .6) return;
+      const tt = `<title>${esc(arkLab(x.v))}${arkRek(x.v) ? ' (hitung ulang)' : ''} · ${o.s.l}: Rp ${f0(o.v)} · total Rp ${f0(tot[i])}</title>`;
+      g += j === segs.length - 1 ? `<path d="${rtop(x0, y1, bw, hh, 4)}" style="fill:var(${o.s.c})">${tt}</path>` : `<rect x="${x0.toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${hh.toFixed(1)}" style="fill:var(${o.s.c})">${tt}</rect>`;
+    });
+    const isSel = x.v === ARK.a || x.v === ARK.b;
+    if (isSel) g += `<text class="cl" x="${cx.toFixed(1)}" y="${(Y(tot[i]) - 7).toFixed(1)}" text-anchor="middle">${akC(tot[i])}</text>`;
+    if (isSel || i % every === 0 || x.v === 'live') g += `<text class="tk${isSel ? ' sel' : ''}" x="${cx.toFixed(1)}" y="${H - mb + 18}" text-anchor="middle">${esc(arkLab(x.v, 's'))}${arkRek(x.v) ? '*' : ''}</text>`;
   });
-  const legend = `<div class="legend arkleg">${st.map(k => `<span><i style="background:var(${ARK_COL[k]})"></i>${ARK_INFO[k].l}</span>`).join('')}</div>`;
+  const stackLeg = `<div class="legend arkleg">${ARK_STACK.map(s => `<span><i style="background:var(${s.c})"></i>${s.l}</span>`).join('')}</div>`;
   const trendRows = serAll.map((x, i) => ({ v: x.v, s: x.s, p: i ? serAll[i - 1].s : null })).reverse();
   const srcLab = v => v === 'live' ? 'sinkron terakhir' : arkRek(v) ? ((days[v].foto || []).length ? 'foto 00:00 + hitung ulang' : 'hitung ulang') : 'foto 00:00';
   const trendCols = [{ l: per === 'd' ? 'TANGGAL' : PN.toUpperCase(), get: x => per === 'd' ? arkLab(x.v) : arkLab(x.v, 'n') }]
     .concat(per === 'd' ? [] : [{ l: 'POSISI', get: x => x.v === 'live' ? `Sekarang ${L.at.slice(11, 16)}` : `${fLong(serOfIso(x.v))} 00:00` }])
-    .concat(st.map(k => ({ l: ARK_INFO[k].l.toUpperCase(), get: x => arkAR(x.s, k), f: 'm', n: 1 })), [
+    .concat(ARK_STACK.map(s => ({ l: s.l.toUpperCase(), get: x => s.v(x.s), f: 'm', n: 1 })), [
       { l: 'TOTAL AR', get: x => arkAR(x.s, 'GT'), f: 'm', n: 1 },
       { l: 'SELISIH TOTAL', get: x => x.p ? arkAR(x.s, 'GT') - arkAR(x.p, 'GT') : null, f: 'm', n: 1 },
       { l: 'GROWTH TOTAL', get: x => x.p ? arkPct(arkAR(x.p, 'GT'), arkAR(x.s, 'GT')) : null, d: v => arkPctS(v), n: 1 },
       { l: 'KOL 2–5', get: x => arkAR(x.s, 'BAD'), f: 'm', n: 1 },
       { l: 'GROWTH KOL 2–5', get: x => x.p ? arkPct(arkAR(x.p, 'BAD'), arkAR(x.s, 'BAD')) : null, d: v => arkPctS(v), n: 1, cls: v => arkTone('BAD', v) },
-      { l: 'PORSI KOL 2–5', get: x => arkAR(x.s, 'GT') ? arkAR(x.s, 'BAD') / arkAR(x.s, 'GT') * 100 : null, d: v => v == null ? '–' : nf1.format(v) + '%', n: 1 },
-      { l: 'MITRA AR', get: x => arkM(x.s, 'GT'), f: 'i', n: 1 }, { l: 'SALDO NOL', get: x => arkM(x.s, 'NOL'), f: 'i', n: 1 }, { l: 'SUMBER', get: x => srcLab(x.v) }]);
-  const trendT = table('arktrend', trendCols, trendRows, per === 'd' ? { title: 'Perkembangan AR per tanggal', pageSize: 62 } : { all: true, title: 'Perkembangan AR per ' + PN });
-  const s2 = `<section class="card"><div class="cardhead"><div><h2>Perkembangan AR per ${PN}</h2><p class="cap">Total AR regional ditumpuk per KOL${per === 'd' ? (serAll.length > ser.length ? ' (grafik 62 hari terakhir; pilih Per pekan / Per bulan untuk rentang panjang)' : '') : ', posisi akhir tiap ' + PN}. Arahkan kursor ke batang untuk angkanya; tanda * = hitung ulang dari OtomaX. Tabel: selisih & growth dibanding ${PN} sebelumnya.</p></div><span class="tbr">${dlBtns('arktrend', 'Perkembangan AR per ' + PN)}</span></div>${legend}
-    <div class="arkchart"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Komposisi saldo AR per ${PN}">${svg}</svg></div><details class="arkdt"${per === 'd' ? '' : ' open'}><summary>Tabel perkembangan per ${PN}</summary>${trendT}</details></section>`;
+      { l: 'MITRA BER-AR', get: x => arkM(x.s, 'GT'), f: 'i', n: 1 }, { l: 'SALDO NOL', get: x => arkM(x.s, 'NOL'), f: 'i', n: 1 }, { l: 'SUMBER', get: x => srcLab(x.v) }]);
+  const trendT = table('arktrend', trendCols, trendRows, per === 'd' ? { title: 'Komposisi saldo AR per tanggal', pageSize: 62 } : { all: true, title: 'Komposisi saldo AR per ' + PN });
+  const s1 = `<section class="card" id="arkreg">${sh(1, 'Regional', `${esc(nmA)} → ${esc(nmB)}`, '')}${pbar}${kp}
+    <div class="arkcard"><div class="h"><h3>Tabel KOL regional</h3><span class="sub">Saldo AR dalam Rupiah · % = porsi dari Grand Total · klik baris untuk daftar mitranya</span><span class="tbr" style="margin-left:auto">${dlBtns('arkreg', 'Tabel KOL regional')}</span></div><div class="b">${regT}</div></div>
+    <div class="arkcard"><div class="h"><h3>Komposisi saldo AR per ${PN}</h3><span class="sub">Total saldo mengendap regional, ditumpuk per KOL${per === 'd' && serAll.length > ser.length ? ' · 62 hari terakhir (pilih Per pekan / Per bulan untuk rentang panjang)' : ''}${rekN ? ' · * = hitung ulang' : ''}</span></div>${stackLeg.replace('class="legend arkleg"', 'class="legend arkleg" style="padding:10px 14px 0;margin:0"')}
+      <div class="b"><div class="arkchart arkstk"><svg viewBox="0 0 ${W} ${H}" style="min-width:${Math.min(W, 720)}px" role="img" aria-label="Komposisi saldo AR regional per ${PN}">${g}</svg></div>
+      <details class="arkdt"${per === 'd' ? '' : ' open'}><summary>Lihat sebagai tabel</summary><span class="tbr">${dlBtns('arktrend', 'Komposisi saldo AR per ' + PN)}</span>${trendT}</details></div></div></section>`;
 
-  // 3) per cluster
-  const cr = ARK_MAIN.map(c => ({ c, gA: arkAR(A, 'GT', c), gB: arkAR(B, 'GT', c), k1A: arkAR(A, 'K1', c), k1B: arkAR(B, 'K1', c), bA: arkAR(A, 'BAD', c), bB: arkAR(B, 'BAD', c), mB: arkM(B, 'GT', c) }));
-  const cluCols = [{ l: 'CLUSTER', get: r => r.c }, { l: 'TOTAL AR (PEMBANDING)', get: r => r.gA, f: 'm', n: 1 }, { l: 'TOTAL AR (UTAMA)', get: r => r.gB, f: 'm', n: 1 },
-    { l: 'SELISIH', get: r => r.gB - r.gA, f: 'm', n: 1 }, { l: 'GROWTH', get: r => arkPct(r.gA, r.gB), d: v => arkPctS(v), n: 1 },
-    { l: 'KOL 1 (UTAMA)', get: r => r.k1B, f: 'm', n: 1 }, { l: 'GROWTH KOL 1', get: r => arkPct(r.k1A, r.k1B), d: v => arkPctS(v), n: 1, cls: v => arkTone('K1', v) },
-    { l: 'KOL 2–5 (UTAMA)', get: r => r.bB, f: 'm', n: 1 }, { l: 'GROWTH KOL 2–5', get: r => arkPct(r.bA, r.bB), d: v => arkPctS(v), n: 1, cls: v => arkTone('BAD', v) },
-    { l: 'PORSI KOL 2–5', get: r => r.gB ? r.bB / r.gB * 100 : null, d: v => v == null ? '–' : nf1.format(v) + '%', n: 1 }, { l: 'MITRA AR (UTAMA)', get: r => r.mB, f: 'i', n: 1 }];
-  const cluT = table('arkclu', cluCols, cr, { all: true, title: 'AR per cluster', foot: fr => ['Total 9 cluster', f0(fr.reduce((t, r) => t + r.gA, 0)), f0(fr.reduce((t, r) => t + r.gB, 0)), f0(fr.reduce((t, r) => t + r.gB - r.gA, 0)), arkPctS(arkPct(fr.reduce((t, r) => t + r.gA, 0), fr.reduce((t, r) => t + r.gB, 0))), f0(fr.reduce((t, r) => t + r.k1B, 0)), '', f0(fr.reduce((t, r) => t + r.bB, 0)), '', '', f0(fr.reduce((t, r) => t + r.mB, 0))],
-    tree: { key: r => r.c, kids: () => [], open: new Set([ARK.cl]), act: 'ark-cl', label: 'rincian KOL cluster ini' } });
-  const otherAR = arkAR(B, 'GT') - cr.reduce((t, r) => t + r.gB, 0);
-  const cTabs = ARK_MAIN.map(c => `<button class="btn sm${ARK.cl === c ? ' pri' : ''}" type="button" data-act="ark-cl" data-v="${c}">${c}</button>`).join('');
-  const rowsC = ARK_KEYS.map(k => ({ k, mA: arkM(A, k, ARK.cl), aA: arkAR(A, k, ARK.cl), mB: arkM(B, k, ARK.cl), aB: arkAR(B, k, ARK.cl) }));
-  const cluK = table('arkclk', kolCols(arkAR(B, 'GT', ARK.cl)), rowsC, { all: true, title: 'KOL cluster ' + ARK.cl, foot: footK(A, B, ARK.cl),
-    tree: { key: r => r.k + '|' + ARK.cl, kids: () => [], open: new Set(ARK.dcl === ARK.cl ? [ARK.dk + '|' + ARK.cl] : []), act: 'ark-det', label: 'daftar mitra kategori ini' } });
-  const s3 = `<section class="card"><div class="cardhead"><div><h2>Per cluster</h2><p class="cap">Cluster dari 2 angka depan nama mitra (01 JAKTIM … 09 BANDUNG).${otherAR > 0 ? ` Di luar 9 cluster (MFLASH, akun lama, dll.): Rp ${f0(otherAR)}, tetap masuk total regional.` : ''} Klik baris cluster untuk rincian KOL-nya.</p></div><span class="tbr">${dlBtns('arkclu', 'AR per cluster')}</span></div>${cluT}
-    <div class="arksub"><h3>Rincian KOL · ${esc(ARK.cl)}</h3><div class="hrctl">${cTabs}</div>${cluK}</div></section>`;
+  // 2) PER CLUSTER: ringkasan semua cluster + rincian KOL per cluster
+  const cTot = { a: { GT: 0, K1: 0, BAD: 0 }, b: { GT: 0, K1: 0, BAD: 0 } };
+  const cRow = (name, a, b, cls, attrs, vals) => `<tr class="${cls}"${attrs || ''}><td class="l"><b>${esc(name)}</b></td>
+    <td class="gs n">${f0(a.GT)}</td><td class="n">${f0(b.GT)}</td><td class="n">${akDel('GT', a.GT, b.GT)}</td><td class="n">${akPct('GT', a.GT, b.GT)}</td>
+    <td class="gs n">${f0(b.K1)}</td><td class="n">${akPct('K1', a.K1, b.K1)}</td>
+    <td class="gs n">${f0(b.BAD)}</td><td class="n">${akPct('BAD', a.BAD, b.BAD)}</td><td class="n">${b.GT ? akP(b.BAD / b.GT) : AK_DASH}</td>
+    <td class="gs trd">${vals ? akSpark(vals, vs) : ''}</td></tr>`;
+  let cluH = `<div class="arktw" data-tid="arkclu"><table class="arkt"><thead><tr><th class="l"></th><th class="grp gs" colspan="4">Total saldo AR</th><th class="grp gs" colspan="2">KOL 1 · progres penjualan</th><th class="grp gs" colspan="3">AR bermasalah · KOL 2–5</th><th class="gs"></th></tr>
+    <tr><th class="l">Cluster</th><th class="gs">${esc(la)}</th><th>${esc(lb)}</th><th>Selisih</th><th>Growth</th><th class="gs">${esc(lb)}</th><th>Growth</th><th class="gs">${esc(lb)}</th><th>Growth</th><th>Porsi</th><th class="gs l">Tren total</th></tr></thead><tbody>`;
+  for (const c of ARK_MAIN) {
+    const a = { GT: arkAR(A, 'GT', c), K1: arkAR(A, 'K1', c), BAD: arkAR(A, 'BAD', c) }, b = { GT: arkAR(B, 'GT', c), K1: arkAR(B, 'K1', c), BAD: arkAR(B, 'BAD', c) };
+    for (const k in a) { cTot.a[k] += a[k]; cTot.b[k] += b[k]; }
+    cluH += cRow(c, a, b, ARK.cl === c ? 'sel' : '', ` data-act="ark-cl" data-v="${c}" title="Rincian KOL ${c}"`, ser.map(x => arkAR(x.s, 'GT', c)));
+  }
+  cluH += cRow(`Total ${ARK_MAIN.length} cluster`, cTot.a, cTot.b, 'tot', '', ser.map(x => ARK_MAIN.reduce((t, c) => t + arkAR(x.s, 'GT', c), 0))) + '</tbody></table></div>';
+  const otherAR = gB - cTot.b.GT;
+  const cTabs = `<div class="arktabs" role="tablist" aria-label="Pilih cluster">${ARK_MAIN.map(c => `<button class="arktab" role="tab" type="button" data-act="ark-cl" data-v="${c}" aria-selected="${ARK.cl === c}">${c}</button>`).join('')}</div>`;
+  const s2 = `<section class="card" id="arkclu">${sh(2, 'Per cluster', `${esc(nmA)} → ${esc(nmB)}`, '')}${pbar}
+    <div class="arkcard"><div class="h"><h3>Ringkasan semua cluster</h3><span class="sub">Klik baris cluster untuk melihat rinciannya di bawah${otherAR > 0 ? ` · di luar 9 cluster (MFLASH, akun lama, dll.): Rp ${f0(otherAR)}, tetap masuk total regional` : ''}</span><span class="tbr" style="margin-left:auto">${dlBtns('arkclu', 'Ringkasan semua cluster')}</span></div><div class="b">${cluH}</div></div>
+    <div class="arkcard"><div class="h"><h3>Rincian KOL per cluster · ${esc(ARK.cl)}</h3><span class="tbr" style="margin-left:auto">${dlBtns('arkclk', 'Rincian KOL ' + ARK.cl)}</span></div>${cTabs}<div class="b">${akKolTable('arkclk', A, B, ARK.cl, ser, la, lb, { hideDead: true })}</div></div></section>`;
 
-  // 4) per KOL: semua cluster untuk satu KOL
-  const kTabs = ['K1', 'K2', 'K3', 'K4', 'K5', 'BAD', 'DEAD'].map(k => `<button class="btn sm${ARK.kol === k ? ' pri' : ''}" type="button" data-act="ark-kol" data-v="${k}">${ARK_INFO[k].l}</button>`).join('');
-  const kr = ARK_MAIN.map(c => ({ c, mA: arkM(A, ARK.kol, c), aA: arkAR(A, ARK.kol, c), mB: arkM(B, ARK.kol, c), aB: arkAR(B, ARK.kol, c) })).sort((p, q) => q.aB - p.aB);
-  const kmx = Math.max(1, ...kr.map(r => Math.max(r.aA, r.aB)));
-  const kbars = bars(kr.map(r => ({ label: r.c, segs: [{ v: r.aB, color: ARK_COL[ARK.kol] || '--a4', tip: `${r.c} · ${labB}: Rp ${f0(r.aB)} (${f0(r.mB)} mitra)` }], val: fShort(r.aB), sub: `${esc(nmA)}: ${fShort(r.aA)}` })), kmx);
-  const kolT = table('arkkol', [{ l: 'CLUSTER', get: r => r.c }, { l: 'MITRA (PEMBANDING)', get: r => r.mA, f: 'i', n: 1 }, { l: 'AR (PEMBANDING)', get: r => r.aA, f: 'm', n: 1 }, { l: 'MITRA (UTAMA)', get: r => r.mB, f: 'i', n: 1 }, { l: 'AR (UTAMA)', get: r => r.aB, f: 'm', n: 1 },
-    { l: 'SELISIH', get: r => r.aB - r.aA, f: 'm', n: 1, cls: v => arkTone(ARK.kol, v) }, { l: 'GROWTH', get: r => arkPct(r.aA, r.aB), d: v => arkPctS(v), n: 1, cls: v => arkTone(ARK.kol, v) }], kr, { all: true, title: 'Per KOL ' + ARK_INFO[ARK.kol].l });
-  const s4 = `<section class="card"><div class="cardhead"><div><h2>Per KOL</h2><p class="cap">Perbandingan semua cluster untuk satu KOL (${esc(ARK_INFO[ARK.kol].l)}${ARK_INFO[ARK.kol].d ? ' · ' + esc(ARK_INFO[ARK.kol].d) : ''}), diurutkan dari AR terbesar.</p></div><span class="tbr">${dlBtns('arkkol', 'AR per KOL')}</span></div><div class="hrctl">${kTabs}</div><div class="arkbars">${kbars}</div>${kolT}</section>`;
+  // 3) PER KOL: semua cluster untuk satu KOL
+  if (!['K1', 'K2', 'K3', 'K4', 'K5', 'BAD'].includes(ARK.kol)) ARK.kol = 'K1';
+  const k = ARK.kol, ki = ARK_INFO[k];
+  const kTabs = `<div class="arktabs" role="tablist" aria-label="Pilih KOL">${['K1', 'K2', 'K3', 'K4', 'K5', 'BAD'].map(x => `<button class="arktab" role="tab" type="button" data-act="ark-kol" data-v="${x}" aria-selected="${k === x}"><i style="background:var(${ARK_SEV[x]})"></i>${ARK_INFO[x].l}</button>`).join('')}</div>`;
+  const kr = ARK_MAIN.map(c => ({ c, a: { m: arkM(A, k, c), ar: arkAR(A, k, c) }, b: { m: arkM(B, k, c), ar: arkAR(B, k, c) } }));
+  const TA = kr.reduce((t, r) => ({ m: t.m + r.a.m, ar: t.ar + r.a.ar }), { m: 0, ar: 0 }), TB = kr.reduce((t, r) => ({ m: t.m + r.b.m, ar: t.ar + r.b.ar }), { m: 0, ar: 0 });
+  const kmx = Math.max(1, ...kr.map(r => Math.max(r.a.ar, r.b.ar)));
+  const hb = `<div class="arkhb" role="img" aria-label="Saldo ${esc(ki.l)} per cluster">${kr.slice().sort((p, q) => q.b.ar - p.b.ar).map(r => `<div class="r" title="${esc(r.c)} · ${esc(ki.l)}&#10;${esc(nmA)}: Rp ${f0(r.a.ar)} · ${f0(r.a.m)} mitra&#10;${esc(nmB)}: Rp ${f0(r.b.ar)} · ${f0(r.b.m)} mitra&#10;Growth: ${akS(r.b.ar - r.a.ar)} (${akG(r.a.ar, r.b.ar) == null ? 'baru' : akP(akG(r.a.ar, r.b.ar), true)})">
+      <span class="nm">${esc(r.c)}</span><span class="tr"><span class="bar" style="width:${(r.b.ar / kmx * 100).toFixed(2)}%;background:var(${ARK_SEV[k]})"></span><span class="tick" style="left:calc(${(r.a.ar / kmx * 100).toFixed(2)}% - 1px)"></span></span><span class="val">${r.b.ar ? akC(r.b.ar) : '0'}</span></div>`).join('')}</div>`;
+  const kLine = (name, a, b, vals, cls) => `<tr class="${cls || ''}"><td class="l"><b>${esc(name)}</b></td>
+    <td class="gs n">${f0(a.m)}</td><td class="n">${f0(a.ar)}</td><td class="n">${TA.ar ? akP(a.ar / TA.ar) : AK_DASH}</td>
+    <td class="gs n">${f0(b.m)}</td><td class="n">${f0(b.ar)}</td><td class="n">${TB.ar ? akP(b.ar / TB.ar) : AK_DASH}</td>
+    <td class="gs n">${akDel(k, a.m, b.m)}</td><td class="n">${akDel(k, a.ar, b.ar)}</td><td class="n">${akPct(k, a.ar, b.ar)}</td><td class="gs trd">${akSpark(vals, vs)}</td></tr>`;
+  const kolT = `<div class="arktw" data-tid="arkkol"><table class="arkt">${akHead('Cluster', la, lb, 'Tren')}<tbody>${kr.map(r => kLine(r.c, r.a, r.b, ser.map(x => arkAR(x.s, k, r.c)))).join('')}${kLine('Total cluster', TA, TB, ser.map(x => ARK_MAIN.reduce((t, c) => t + arkAR(x.s, k, c), 0)), 'tot')}</tbody></table></div>`;
+  const s3 = `<section class="card" id="arkkol">${sh(3, 'Per KOL', 'Perbandingan semua cluster untuk satu KOL', '')}${pbar}
+    <div class="arkcard">${kTabs}<div class="h" style="padding-top:10px"><h3>${esc(ki.l)}${ki.d && ki.d !== '—' ? ' · ' + esc(ki.d) : ''}${ki.x ? ' · ' + esc(ki.x) : ''}</h3><span class="sub">${k === 'K1' ? 'Saldo naik = <span class="t-good">hijau</span>, turun = <span class="t-bad">merah</span>' : 'Saldo turun = <span class="t-good">hijau</span>, naik = <span class="t-bad">merah</span>'}</span><span class="tbr" style="margin-left:auto">${dlBtns('arkkol', 'Per KOL ' + ki.l)}</span></div>
+      <div class="legend arkleg" style="padding:10px 14px 0;margin:0"><span><i style="background:var(${ARK_SEV[k]});width:16px;height:9px;border-radius:0 3px 3px 0"></i>${esc(nmB)}</span><span><i style="background:var(--ink2);width:2px;height:13px;border-radius:1px"></i>${esc(nmA)}</span><span class="muted">diurutkan dari saldo terbesar</span></div>
+      <div class="b">${hb}<div style="margin-top:12px">${kolT}</div></div></div></section>`;
 
-  // 5) daftar mitra per KOL (tanggal utama)
-  let s5;
+  // 4) daftar mitra per KOL (titik utama)
+  let s4;
   const det = ARK.b === 'live' ? { d: 'live', list: L.list, names: L.names } : (ARK.det && ARK.det.d === ARK.b ? ARK.det : null);
-  if (!det) { if (!ARK.detBusy) setTimeout(() => arkDetLoad(ARK.b), 0); s5 = `<section class="card" id="arkdet"><div class="cardhead"><div><h2>Daftar mitra per KOL</h2></div></div><div class="empty muted">Memuat daftar mitra ${esc(labB)}…</div></section>`; }
-  else if (det.none) s5 = `<section class="card" id="arkdet"><div class="cardhead"><div><h2>Daftar mitra per KOL</h2></div></div><div class="empty muted">${esc(labB)} dihitung ulang dari OtomaX (ringkasan per cluster saja), jadi daftar per mitra tidak tersedia. Daftar mitra ada untuk Sekarang dan tanggal yang punya foto jam 00:00 (tanpa tanda *).<div style="margin-top:10px"><button class="btn sm" type="button" data-act="ark-blive">Tampilkan daftar Sekarang</button></div></div></section>`;
+  const s4h = sh(4, 'Daftar mitra per KOL', `${esc(labB)}`, det && !det.none ? dlBtns('arkmit', 'Daftar mitra AR KOL') : '');
+  if (!det) { if (!ARK.detBusy) setTimeout(() => arkDetLoad(ARK.b), 0); s4 = `<section class="card" id="arkdet">${s4h}<div class="empty muted">Memuat daftar mitra ${esc(labB)}…</div></section>`; }
+  else if (det.none) s4 = `<section class="card" id="arkdet">${s4h}<div class="empty muted">${esc(labB)} dihitung ulang dari OtomaX (ringkasan per cluster saja), jadi daftar per mitra tidak tersedia. Daftar mitra ada untuk Sekarang dan tanggal yang punya foto jam 00:00 (tanpa tanda *).<div style="margin-top:10px"><button class="btn sm" type="button" data-act="ark-blive">Tampilkan daftar Sekarang</button></div></div></section>`;
   else {
     const dkOpts = [['ALL', 'Semua AR'], ['K1', 'KOL 1'], ['K2', 'KOL 2'], ['K3', 'KOL 3'], ['K4', 'KOL 4'], ['K5', 'KOL 5'], ['BAD', 'KOL 2–5'], ['DEAD', 'Dead AR'], ['NOL', 'Saldo Nol']];
-    const chips = dkOpts.map(([k, l]) => `<button class="btn sm${ARK.dk === k ? ' pri' : ''}" type="button" data-act="ark-dk" data-v="${k}">${l}</button>`).join('');
+    const chips = dkOpts.map(([kk, l]) => `<button class="btn sm${ARK.dk === kk ? ' pri' : ''}" type="button" data-act="ark-dk" data-v="${kk}">${l}</button>`).join('');
     const clSel = `<select data-ark="dcl" aria-label="Cluster"><option value="">Semua cluster</option>${ARK_MAIN.concat(['MFLASH', 'LAINNYA']).map(c => `<option${ARK.dcl === c ? ' selected' : ''}>${c}</option>`).join('')}</select>`;
     const inK = x => ARK.dk === 'ALL' ? x.key !== 'NOL' : ARK.dk === 'BAD' ? ['K2', 'K3', 'K4', 'K5'].includes(x.key) : x.key === ARK.dk;
     const TQ = pbTerms(UI.tq && UI.tq.arkq), rowsM = (det.list || []).filter(x => inK(x) && (!ARK.dcl || x.cl === ARK.dcl) && (!TQ.length || TQ.some(t => x.id.toLowerCase().includes(t) || x.nama.toLowerCase().includes(t))));
@@ -3875,27 +4058,41 @@ VIEWS.arkol = () => {
       { l: 'UMUR AR (HARI)', get: x => x.umur, f: 'i', n: 1 }, { l: 'SALDO AR', get: x => -x.saldo, f: 'm', n: 1 }, { l: 'AKTIVITAS TERAKHIR', get: x => x.act },
       { l: 'LEVEL', get: x => x.lv }, { l: 'SALES / UPLINE', get: x => arkUpName((det.names || {})[x.src], x.up), w: 1 }, { l: 'ID UPLINE', get: x => x.up }, { l: 'SERVER', get: x => x.src }];
     if (!UI.sort.arkmit) UI.sort.arkmit = { c: 5, d: -1 };
-    s5 = `<section class="card" id="arkdet"><div class="cardhead"><div><h2>Daftar mitra per KOL</h2><p class="cap">Mitra yang masuk perhitungan pada <b>${esc(labB)}</b>. Umur AR = hari sejak aktivitas terakhir sampai acuan H-1. Klik baris KOL di tabel atas untuk langsung menyaring.</p></div><span class="tbr">${dlBtns('arkmit', 'Daftar mitra AR KOL')}</span></div>
+    s4 = `<section class="card" id="arkdet">${s4h}<p class="cap">Mitra yang masuk perhitungan pada <b>${esc(labB)}</b>. Umur AR = hari sejak aktivitas terakhir sampai acuan H-1. Klik baris KOL di tabel regional / cluster untuk langsung menyaring.</p>
       <div class="hrctl">${chips}${clSel}</div>${table('arkmit', mc, rowsM, { title: 'Daftar mitra AR KOL', pageSize: 100, foot: fr => mc.map((c, i) => i === 0 ? `Total ${f0(fr.length)} mitra` : c.l === 'SALDO AR' ? f0(fr.reduce((t, x) => t - x.saldo, 0)) : ''),
         tools: `<input class="search" type="search" data-tq="arkq" placeholder="Cari ID atau nama mitra…" value="${esc((UI.tq && UI.tq.arkq) || '')}" autocomplete="off">` })}</section>`;
   }
 
-  // 6) keterangan
-  const ket = `<section class="card"><div class="cardhead"><div><h2>Keterangan KOL &amp; catatan data</h2></div></div><div class="tblwrap" style="max-height:none"><table><thead><tr><th>KATEGORI</th><th>UMUR AR</th><th>KETERANGAN</th><th>PRIORITAS</th></tr></thead><tbody>
-    <tr><td><b>Lancar</b></td><td>0 hari</td><td>Tanpa tanggal aktivitas (tidak dihitung)</td><td>Normal</td></tr>${['K1', 'K2', 'K3', 'K4', 'K5', 'DEAD', 'NOL'].map(k => `<tr><td><span class="arkdot" style="background:var(${ARK_COL[k] || '--line'})"></span><b>${ARK_INFO[k].l}</b></td><td>${ARK_INFO[k].d}</td><td>${ARK_INFO[k].x}</td><td>${ARK_INFO[k].p}</td></tr>`).join('')}</tbody></table></div>
-    <ul class="notes arknotes"><li>Yang dihitung: saldo minus lebih dari Rp 999. Umur AR = acuan H-1 dikurangi aktivitas terakhir (tgl_aktivitas OtomaX). Rumus sama dengan dashboard AR KOL sebelumnya (upload Excel). Bila jam aktivitas belum ikut tersinkron, kategori KOL tetap sama persis karena batas KOL di angka hari bulat.</li>
-    <li>Sekarang: tanggal tarikan ${esc(fLong(serOfIso(L.T) + 1))}, acuan umur AR ${esc(fLong(serOfIso(L.T)))}. Foto jam 00:00 tanggal X: acuan X-1.</li>
-    <li>Level tidak dihitung: ${ARK_EXCL.join(', ')}. Sekarang: ${f0(L.meta.used)} dari ${f0(L.meta.rows)} akun dihitung, ${f0(L.meta.lancar)} saldo minus tanpa tanggal aktivitas (lancar).</li>
-    <li>Cluster dari 2 angka depan nama: 01 JAKTIM, 02 BEKASI, 03 TANGSEL, 04 TANGKOT, 05 DEPOK, 06 JAKBAR, 07 KARAWANG, 08 BOGOR, 09 BANDUNG; 20–29 MFLASH (hanya di total regional).</li>
-    ${Object.keys(ARK.miss).length ? `<li>Foto jam 00:00 yang belum lengkap: ${Object.entries(ARK.miss).sort().reverse().slice(0, 10).map(([d, m]) => `${esc(fLong(serOfIso(d)))} (tanpa ${esc(m.join(', '))})`).join(', ')}.</li>` : ''}
-    <li>Riwayat per tanggal: foto daftar reseller jam 00:00 (persis) diutamakan. Tanggal tanpa foto (tanda *) dihitung ulang server dari OtomaX: saldo jam 00:00 dari tabel saldo_awal, aktivitas terakhir = hari terakhir ada transaksi, inbox atau tiket deposit${cocokTxt ? `; kecocokan KOL dengan tgl_aktivitas asli saat ini: ${esc(cocokTxt)}` : ''}. Hitung ulang hanya berupa ringkasan per cluster (tanpa daftar mitra).</li>
-    ${(() => { const ov = Object.keys(ARK.parts || {}).sort().reverse().find(d => ['MR1', 'MR2'].some(s => ARK.parts[d][s] && ARK.parts[d][s + 'r'])); if (!ov) return '';
-      const ss = ['MR1', 'MR2'].filter(s => ARK.parts[ov][s] && ARK.parts[ov][s + 'r']), F = arkMerge(ss.map(s => arkUnpack(ARK.parts[ov][s]))), R = arkMerge(ss.map(s => arkUnpack(ARK.parts[ov][s + 'r'])));
-      return `<li>Cek hitung ulang vs foto 00:00 tanggal ${esc(fLong(serOfIso(ov)))} (${esc(ss.join(' + '))}): total AR Rp ${f0(arkAR(R, 'GT'))} vs Rp ${f0(arkAR(F, 'GT'))} (selisih ${arkPctS(arkPct(arkAR(F, 'GT'), arkAR(R, 'GT')))}), KOL 2–5 Rp ${f0(arkAR(R, 'BAD'))} vs Rp ${f0(arkAR(F, 'BAD'))} (selisih ${arkPctS(arkPct(arkAR(F, 'BAD'), arkAR(R, 'BAD')))}).</li>`; })()}
-    ${(() => { const cs = Object.entries(ARK.cocok || {}).filter(([, c]) => c && c.nRs); return cs.length ? `<li>Cek kelengkapan saldo_awal (saat hitung ulang terakhir): ${cs.map(([s, c]) => `${esc(s)} ${f0(c.nSa)} mitra saldo minus (Rp ${f0(-c.sSa)}) vs daftar reseller ${f0(c.nRs)} mitra (Rp ${f0(-c.sRs)})`).join('; ')}.</li>` : ''; })()}
-    <li>Per pekan (Senin–Minggu) dan per bulan: nilai periode = posisi akhir periode, yaitu foto jam 00:00 setelah hari terakhir periode (mis. November = posisi 1 Des 00:00); periode berjalan = sekarang.</li>
-    <li>Ringkasan riwayat disimpan di browser dan di cloud supaya halaman cepat dibuka.</li></ul></section>`;
-  return head + s1 + s2 + s3 + s4 + s5 + ket;
+  // 5) catatan data & keterangan
+  const notes = [];
+  const srcInfo = v => { if (v === 'live') { const ms = L.ms || []; return `sinkron terakhir ${made}; ${f0(L.meta.used)} dari ${f0(L.meta.rows)} akun dihitung${ms.length ? ' (' + ms.map(m => `${esc(m.src)} ${f0(m.rows)} baris`).join(', ') + ')' : ''}; acuan umur AR ${esc(fLong(serOfIso(L.T)))}`; }
+    const P = ARK.parts[v] || {}, fs = ['MR1', 'MR2'].filter(s => P[s]).map(s => `${s} ${f0((P[s].m || [])[0] || 0)} baris`), rs = ['MR1', 'MR2'].filter(s => !P[s] && P[s + 'r']);
+    return `${fs.length ? 'foto daftar reseller jam 00:00 (' + fs.join(', ') + ')' : ''}${fs.length && rs.length ? ' + ' : ''}${rs.length ? 'hitung ulang ' + rs.join(', ') : ''}; acuan umur AR ${esc(fLong(serOfIso(v) - 1))}`; };
+  notes.push(['info', `Utama <b>${esc(labB)}</b>: ${srcInfo(ARK.b)}.`]);
+  if (ARK.a !== ARK.b) notes.push(['info', `Pembanding <b>${esc(labA)}</b>: ${srcInfo(ARK.a)}.`]);
+  notes.push(['info', 'Mencocokkan dengan file Excel offline (Weekly KOL Performance): file tanggal X berisi data yang ditarik malam X-1 (acuan umur AR X-1), jadi bandingkan dengan <b>X · 00:00</b> di sini, bukan dengan Sekarang. "Sekarang" memakai acuan hari ini (umur AR semua mitra +1 hari) dan sudah memuat transaksi &amp; pembayaran hari ini. Hitungan lain sama: saldo minus lebih dari Rp 999, level MS, MSL, SALES tidak dihitung, Grand Total mitra termasuk Saldo Nol.']);
+  if (L.meta.lancar) notes.push(['info', `Sekarang: ${f0(L.meta.lancar)} mitra ber-AR tanpa tanggal aktivitas (status Lancar), tidak masuk KOL mana pun.`]);
+  if (rekN) notes.push(['warn', `${f0(rekN)} tanggal (tanda *) dihitung ulang server dari OtomaX: saldo jam 00:00 dari tabel saldo_awal, aktivitas terakhir = hari terakhir ada transaksi, inbox atau tiket deposit${cocokTxt ? `; kecocokan KOL dengan tgl_aktivitas asli: ${esc(cocokTxt)}` : ''}. Angkanya mendekati, bukan persis; tanggal yang punya foto 00:00 memakai foto.`]);
+  { const ov = Object.keys(ARK.parts || {}).sort().reverse().find(d => ['MR1', 'MR2'].some(s => ARK.parts[d][s] && ARK.parts[d][s + 'r']));
+    if (ov) { const ss = ['MR1', 'MR2'].filter(s => ARK.parts[ov][s] && ARK.parts[ov][s + 'r']), F = arkMerge(ss.map(s => arkUnpack(ARK.parts[ov][s]))), R = arkMerge(ss.map(s => arkUnpack(ARK.parts[ov][s + 'r'])));
+      notes.push(['info', `Cek hitung ulang vs foto 00:00 tanggal ${esc(fLong(serOfIso(ov)))} (${esc(ss.join(' + '))}): total AR Rp ${f0(arkAR(R, 'GT'))} vs Rp ${f0(arkAR(F, 'GT'))} (selisih ${arkPctS(arkPct(arkAR(F, 'GT'), arkAR(R, 'GT')))}), KOL 2–5 Rp ${f0(arkAR(R, 'BAD'))} vs Rp ${f0(arkAR(F, 'BAD'))}.`]); } }
+  { const cs = Object.entries(ARK.cocok || {}).filter(([, c]) => c && c.nRs); if (cs.length) notes.push(['info', `Cek kelengkapan saldo_awal: ${cs.map(([s, c]) => `${esc(s)} ${f0(c.nSa)} mitra saldo minus (Rp ${f0(-c.sSa)}) vs daftar reseller ${f0(c.nRs)} mitra (Rp ${f0(-c.sRs)})`).join('; ')}.`]); }
+  if (Object.keys(ARK.miss).length) notes.push(['warn', `Foto jam 00:00 yang belum lengkap: ${Object.entries(ARK.miss).sort().reverse().slice(0, 10).map(([d, m]) => `${esc(fLong(serOfIso(d)))} (tanpa ${esc(m.join(', '))})`).join(', ')}.`]);
+  if (otherAR > 0) notes.push(['info', `Saldo AR di luar 9 cluster (nama tanpa kode 01–09, mis. MFLASH 20–29 dan akun lama) Rp ${f0(otherAR)}: masuk regional (KOL / Mitra Dead AR), tidak di tabel cluster.`]);
+  const TAG = { info: 'Info', warn: 'Perlu dicek' };
+  const ketT = `<div class="arktw" data-tid="arkket"><table class="arkt"><thead><tr><th class="l">Kategori</th><th class="l">Hari tunggakan</th><th class="l">Status</th><th class="l">Prioritas penagihan</th></tr></thead><tbody>
+    <tr><td class="l"><div class="cat"><i class="none"></i><b>Lancar</b></div></td><td class="l">0 hari</td><td class="l">Tidak ada tunggakan</td><td class="l">Normal</td></tr>
+    ${['K1', 'K2', 'K3', 'K4', 'K5', 'DEAD', 'NOL'].map(x => `<tr><td class="l">${akCat(x).replace(/<small>.*?<\/small>/, '')}</td><td class="l">${ARK_INFO[x].d || ''}</td><td class="l" style="white-space:normal">${esc(ARK_INFO[x].x || '')}</td><td class="l">${esc(ARK_INFO[x].p || '')}</td></tr>`).join('')}</tbody></table></div>`;
+  const s5 = `<section class="card" id="arknote">${sh(5, 'Catatan data &amp; keterangan', '', '')}<div class="arktwo">
+    <div class="arkcard"><div class="h"><h3>Validasi data</h3><span class="sub">Dicek otomatis setiap kali data dimuat</span></div><div class="b"><ul class="arknl">${notes.map(([t, x]) => `<li class="${t}"><span class="tag">${TAG[t]}</span><span>${x}</span></li>`).join('')}</ul></div></div>
+    <div><div class="arkcard"><div class="h"><h3>Keterangan KOL</h3></div><div class="b">${ketT}</div></div>
+      <div class="arkcard"><div class="h"><h3>Cara data diperbarui</h3></div><div class="b"><ol class="arkhow">
+        <li>Tidak perlu upload Excel. Server MR1 dan MR2 mengirim daftar reseller ke cloud <b>tiap jam</b> (Sekarang) dan memotret posisinya <b>tiap jam 00:00</b> (riwayat harian).</li>
+        <li>Tanggal tanpa foto 00:00 dihitung ulang server dari saldo_awal OtomaX (tanda *), diperbarui tiap malam.</li>
+        <li>Umur AR = acuan H-1 dikurangi aktivitas terakhir (tgl_aktivitas). KOL 1 1–7 hari, KOL 2 8–14, KOL 3 15–30, KOL 4 31–60, KOL 5 &gt;60. Cluster dari 2 angka depan nama mitra.</li>
+        <li>Per pekan (Senin–Minggu) dan per bulan: nilai periode = posisi akhir periode (mis. November = 1 Des 00:00); periode berjalan = sekarang.</li></ol>
+        <p class="muted" style="font-size:12.5px;margin:10px 0 0">Saldo ditampilkan sebagai nilai positif (nominal AR). Selisih <b>+</b> artinya AR naik. Warna growth: <span class="t-good">KOL 1 naik = hijau</span> (progres penjualan), <span class="t-good">KOL 2–5 turun = hijau</span> (AR berkurang). Total dan Saldo Nol berwarna netral.</p></div></div></div></div></section>`;
+  return `<div class="arkv">${head}${s1}${s2}${s3}${s4}${s5}</div>`;
 };
 
 /* ===== MUTASI SALES (menu PULSA): jam mulai s/d akhir sales menembak (transfer saldo ke) mitra per hari, langsung dari mutasi OtomaX.
