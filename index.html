@@ -1351,9 +1351,17 @@ table.ost tr.tot td{background:var(--line2)}
 @media (max-width:700px){table.ost td.osn,table.ost th:first-child{min-width:190px;max-width:230px}.ivq{min-width:0;flex:1}}
 
 .sigline .sigver{display:block;margin-top:4px;font-family:inherit;font-style:normal;font-size:10.5px;letter-spacing:.02em;color:#5F5850}
+
+/* INVOICE SALES: periode, jadwal di judul, kolom bayar */
+.ivper{font-size:13px;color:var(--ink2)}
+.ivh .ivjdl{font-size:14px;font-weight:500;color:var(--ink2);margin-left:4px}
+.ivjdw{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:8px}
+.ivjdw .chip .muted{font-size:11.5px}
+table.ost td.ivpay{color:var(--good);font-weight:600}
+.ivdash .kpis{margin-bottom:0}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="11 Des 2026 \u00b7 16.01";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="11 Des 2026 \u00b7 16.20";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -4191,60 +4199,108 @@ function osTree(id, st, first, cols, nodes, tot) {
 const osClChk = (v, st, sums, fm) => `<div class="oschk" role="group" aria-label="Pilih cluster"><span class="muted">Cluster:</span>${OS_CL.filter(c => sums.has(c)).map(c => `<label class="oscl${!st.cl || st.cl.has(c) ? ' on' : ''}"><input type="checkbox" data-oscl="${v}" value="${c}"${!st.cl || st.cl.has(c) ? ' checked' : ''}><span>${OS_CLK[c] ? OS_CLK[c] + ' ' : ''}${c}</span><small>${fm(sums.get(c))}</small></label>`).join('')}<button class="btn sm" type="button" data-act="oscl-all" data-v="${v}">Semua</button><button class="btn sm" type="button" data-act="oscl-none" data-v="${v}">Kosongkan</button></div>`;
 const osOpenBtns = v => `<button class="btn sm" type="button" data-act="os-all" data-v="${v}:open">Buka semua sales</button><button class="btn sm" type="button" data-act="os-all" data-v="${v}:close">Tutup semua</button>`;
 
-/* ---------- INVOICE SALES: tagihan live per mitra ---------- */
-const IVS = { tab: 'g', cl: null, open: new Set(), closed: new Set() };
+/* ---------- INVOICE SALES: dashboard pembayaran realtime + tagihan mitra yang jadwalnya jatuh di periode terpilih ---------- */
+const IVS = { tab: 'g', cl: null, open: new Set(), closed: new Set(), d: '', per: 'd', a: '', b: '', jd: null };
 const IV_PUL = ['PLATINUM', 'GOLD', 'SILVER', 'BRONZE', 'MP', 'SH', 'START'], IV_CIC = ['MS'];
 const IV_TABS = [['g', 'GABUNGAN', 'PLATINUM, GOLD, SILVER, BRONZE, MP, SH, START, MS'], ['p', 'PULSA', 'PLATINUM, GOLD, SILVER, BRONZE, MP, SH, START'], ['c', 'CICILAN', 'MS']];
-function ivsItems() {
-  const out = [];
+const IV_PER = [['d', 'Hari itu'], ['7', '7 hari'], ['m', 'Bulan ini'], ['r', 'Dari–sampai']];
+const IV_JD = [['SN', 'Senin–Kamis'], ['SL', 'Selasa–Jumat'], ['RB', 'Rabu–Sabtu'], ['SH', 'Harian'], ['-', 'Belum terjadwal']];
+const isoAdd = (iso, n) => { const x = new Date(iso + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+const fDmy = iso => { const x = new Date(iso + 'T00:00:00Z'); return `${x.getUTCDate()} ${MON[x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
+/* periode terpilih: Hari itu / 7 hari (sampai tanggal) / bulan berjalan (1 s.d. tanggal) / dari–sampai; jadwal bawaan = gabungan jadwal semua hari di periode */
+function ivsPer() {
+  const today = isoOf(E.todaySerial()), d = IVS.d || today;
+  let a = d, b = d;
+  if (IVS.per === '7') a = isoAdd(d, -6); else if (IVS.per === 'm') a = d.slice(0, 8) + '01'; else if (IVS.per === 'r') { a = IVS.a || d; b = IVS.b || d; if (a > b) [a, b] = [b, a]; }
+  const days = []; for (let x = a; x <= b && days.length < 400; x = isoAdd(x, 1)) days.push(x);
+  const def = new Set(); for (const x of days) for (const j of pbDef(x)) def.add(j);
+  const made = String(PB.made || '').slice(0, 10), lo = made ? isoAdd(made, -45) : '';
+  const lab = a === b ? `${DAYN[pbWd(a)]}, ${fDmy(a)}` : `${fDmy(a)} – ${fDmy(b)}`;
+  return { today, d, a, b, days, def, jd: IVS.jd || def, lo, lab, live: b >= today, one: a === b };
+}
+const IV_ARJ = new WeakMap();
+function ivsArJ() {   // kode jadwal dari data AR impor (cadangan bila nama mitra di OtomaX tidak memuat SN / SL / RB / SH)
+  let m = IV_ARJ.get(R.ar); if (m) return m; m = new Map();
+  for (const r of R.ar || []) { const k = r[A.SUMBER] + '|' + oxn(r[A['ID CICILAN']]); if (!m.has(k)) m.set(k, String(r[A['KODE JADWAL']] || '').trim().toUpperCase()); }
+  if (R.ar) IV_ARJ.set(R.ar, m); return m;
+}
+function ivsItems(P) {
+  const out = [], arJ = ivsArJ(), pk = P.a + '|' + P.b;
   for (const src in PB.data || {}) {
     const D = PB.data[src], res = D._arr || (D._arr = [...D.rs.values()]), ix = osIdx(res), T = serOfIso(String(D.made || PB.made || '').slice(0, 10)) || E.todaySerial();
+    if (D._payK !== pk) {   // uang masuk yang dihitung bayar (tanpa refund, komisi, bonus, …) di periode terpilih, per mitra
+      const mp = new Map();
+      for (const m of D.mut) { const t = String(m.tgl), dd = t.slice(0, 10); if (dd < P.a || dd > P.b) continue; const k = oxn(m.k); let x = mp.get(k); if (!x) mp.set(k, x = { s: 0, n: 0, last: '' }); x.s += N(m.jml); x.n++; if (t > x.last) x.last = t; }
+      D._pay = mp; D._payK = pk;
+    }
     for (const [id, r] of D.rs) {
       const lv = oxn(r.lv), cic = IV_CIC.includes(lv), pul = IV_PUL.includes(lv); if (!cic && !pul) continue;
       if (IVS.tab === 'p' && !pul || IVS.tab === 'c' && !cic) continue;
-      const s = N(r.s), lim = D.lm ? D.lm.get(id) : null, hasL = lim != null && N(lim) !== 0;
-      if (!(s <= -1000 || (pul && hasL))) continue;   // MS: minus minimal Rp 1.000; pulsa: minus minimal Rp 1.000 atau punya limit saldo (pemakaian minus maupun plus)
-      const o = ix.of(id), nama = txt(r.n), tk = OS_JD.exec(nama.toUpperCase()), act = r.tt || r.ta || '', av = arkAct(act);
+      const s = N(r.s), lim = D.lm ? D.lm.get(id) : null, hasL = lim != null && N(lim) !== 0, py = D._pay.get(id), bayar = py ? py.s : 0;
+      const s0 = D.sa0 ? D.sa0.get(P.a + '|' + id) : undefined;
+      // MS: minus minimal Rp 1.000; pulsa: minus minimal Rp 1.000 atau punya limit saldo. Yang sudah lunas di periode ini tetap tampil (saldo jam 00:00 awal periode masih minus, atau MS yang membayar)
+      if (!(s <= -1000 || (pul && hasL) || (s0 != null && s0 <= -1000) || (cic && bayar > 0))) continue;
+      const nama = txt(r.n), tk = OS_JD.exec(nama.toUpperCase()), aj = arJ.get(src + '|' + id), kj = tk ? tk[1] : ['SN', 'SL', 'RB', 'SH'].includes(aj) ? aj : '-';
+      if (!P.jd.has(kj)) continue;
+      const o = ix.of(id), act = r.tt || r.ta || '', av = arkAct(act);
       const J = s < 0 && av != null ? T - av : null, kol = J == null ? '' : J <= 0 ? 'Lancar' : J <= 7 ? 'KOL 1' : J <= 14 ? 'KOL 2' : J <= 30 ? 'KOL 3' : J <= 60 ? 'KOL 4' : 'KOL 5';
-      let lp = (D.byK && D.byK.get(id) || []).find(m => m.ok) || null; const b = D.ba && D.ba.get(id); if (b && (!lp || String(b.tgl) > lp.tgl)) lp = { tgl: String(b.tgl), jml: N(b.jml) };
-      out.push({ src, id: txt(r.k), nama, lv, cl: o.cl, sid: o.s ? o.s.id : '', snm: o.s ? o.s.nama : '', s, tag: s < 0 ? -s : 0, lmt: hasL ? -Math.abs(N(lim)) : null, sisa: hasL ? s + Math.abs(N(lim)) : null,
-        kj: tk ? tk[1] : '-', act: String(act).slice(0, 16), umur: J == null ? null : Math.max(0, Math.ceil(J)), kol, lp, akun: N(r.a) && !N(r.sp) ? 'AKTIF' : 'TERBLOKIR' });
+      out.push({ src, id: txt(r.k), nama, lv, cl: o.cl, sid: o.s ? o.s.id : '', snm: o.s ? o.s.nama : '', s, tag: s < 0 ? -s : 0, lmt: hasL ? -Math.abs(N(lim)) : null,
+        kj, act: String(act).slice(0, 16), umur: J == null ? null : Math.max(0, Math.ceil(J)), kol, bayar, nb: py ? py.n : 0, lastB: py ? py.last : '', akun: N(r.a) && !N(r.sp) ? 'AKTIF' : 'TERBLOKIR' });
     }
   }
   return out;
+}
+/* pilihan aktif (tab, periode, jadwal, cluster, cari) → baris mitra; dipakai tabel, tombol Buka semua dan Ekspor */
+function ivsSel() {
+  const P = ivsPer(), all = ivsItems(P), TQ = pbTerms(UI.tq && UI.tq.ivq);
+  const sums = new Map(); for (const x of all) { let o = sums.get(x.cl); if (!o) sums.set(x.cl, o = { tag: 0, bayar: 0 }); o.tag += x.tag; o.bayar += x.bayar; }
+  const items = all.filter(x => (!IVS.cl || IVS.cl.has(x.cl)) && (!TQ.length || TQ.some(t => (x.id + ' ' + x.nama + ' ' + x.sid + ' ' + x.snm).toLowerCase().includes(t))));
+  return { P, all, items, sums, TQ };
 }
 VIEWS.invsales = () => {
   if (!CLD) return '<div class="card empty">Menu ini memakai data OtomaX dan hanya tersedia di versi online (setelah login).</div>';
   if (!PB.data && !PB.busy && !PB.err) pbLoad(); else if (PB.data && !PB.busy && Date.now() - PB.at > 300000) pbLoad();
   if (!PB.data) return `<div class="card empty">${PB.err ? esc(PB.err) : 'Memuat data OtomaX…'}</div>`;
-  const f0 = nf0.format, all = ivsItems(), TQ = pbTerms(UI.tq && UI.tq.ivq);
-  const sums = new Map(); for (const x of all) sums.set(x.cl, (sums.get(x.cl) || 0) + x.tag);
-  const items = all.filter(x => (!IVS.cl || IVS.cl.has(x.cl)) && (!TQ.length || TQ.some(t => (x.id + ' ' + x.nama + ' ' + x.sid + ' ' + x.snm).toLowerCase().includes(t))));
-  const mk = nd => Object.assign(nd, { s: 0, tag: 0, lmt: 0, sisa: 0, nMin: 0, lp: null }), add = (nd, x) => { nd.s += x.s; nd.tag += x.tag; nd.lmt += x.lmt || 0; nd.sisa += x.sisa || 0; if (x.s < 0) nd.nMin++; if (x.lp && (!nd.lp || x.lp.tgl > nd.lp.tgl)) nd.lp = x.lp; };
+  const f0 = nf0.format, { P, items, sums, TQ } = ivsSel();
+  const mk = nd => Object.assign(nd, { s: 0, tag: 0, lmt: 0, nMin: 0, bayar: 0, nPay: 0, tagB: 0 }), add = (nd, x) => { nd.s += x.s; nd.tag += x.tag; nd.lmt += x.lmt || 0; if (x.s < 0) nd.nMin++; nd.bayar += x.bayar; if (x.bayar > 0) nd.nPay++; else nd.tagB += x.tag; };
   const nodes = osBuild(items, mk, add, nd => nd.tag), tot = mk({ lvl: -1 }); for (const x of items) { add(tot, x); tot.n = (tot.n || 0) + 1; }
   if (TQ.length) for (const c of nodes) { IVS.closed.delete(c.key); for (const s of c.kids) IVS.open.add(s.key); }
   const mit = nd => nd.it, cnt = nd => nd.lvl === 2 ? nd.it.lv : `${f0(nd.n || 0)} mitra`;
+  const wkt = t => P.one ? t.slice(11, 16).replace(':', '.') : fOx(t).slice(0, 14);
   const cols = [{ l: 'LEVEL / MITRA', get: cnt }, { l: 'SALDO TAGIHAN', get: nd => nd.s, n: 1, fm: v => arcN(v), cls: v => v < 0 ? 'selneg' : '' },
-    { l: 'TAGIHAN (MINUS)', get: nd => nd.tag, n: 1, fm: v => arcN(v) }, { l: 'MITRA MINUS', get: nd => nd.lvl === 2 ? (nd.it.s < 0 ? 1 : 0) : nd.nMin, n: 1, fm: (v, nd) => nd.lvl === 2 ? (v ? '✓' : '') : f0(v) },
-    { l: 'LIMIT', get: nd => nd.lvl === 2 ? nd.it.lmt : nd.lmt, n: 1, fm: v => v == null ? '' : arcN(v) }, { l: 'SISA LIMIT', get: nd => nd.lvl === 2 ? nd.it.sisa : nd.sisa, n: 1, fm: v => v == null ? '' : arcN(v) },
-    { l: 'JADWAL', get: nd => nd.lvl === 2 ? (mit(nd).kj === '-' ? 'BELUM' : mit(nd).kj) : '' }, { l: 'UMUR AR (HARI)', get: nd => nd.lvl === 2 ? mit(nd).umur : null, n: 1, fm: v => v == null ? '' : f0(v) },
-    { l: 'KOL', get: nd => nd.lvl === 2 ? mit(nd).kol : '' }, { l: 'AKTIVITAS TERAKHIR', get: nd => nd.lvl === 2 ? mit(nd).act : '' },
-    { l: 'BAYAR TERAKHIR', get: nd => nd.lp, fm: v => v ? `${esc(fOx(v.tgl))} <span class="muted">Rp ${f0(v.jml)}</span>` : '' }, { l: 'STATUS AKUN', get: nd => nd.lvl === 2 ? mit(nd).akun : '', cls: v => v === 'TERBLOKIR' ? 'selneg' : '' }, { l: 'SERVER', get: nd => nd.lvl === 2 ? mit(nd).src : '' }];
+    { l: 'LIMIT SALDO', get: nd => nd.lvl === 2 ? nd.it.lmt : nd.lmt, n: 1, fm: v => v == null ? '' : arcN(v) },
+    { l: 'SUDAH BAYAR', get: nd => nd.bayar, n: 1, fm: v => v ? arcN(v) : '', cls: v => v > 0 ? 'ivpay' : '' },
+    { l: 'WAKTU BAYAR', get: nd => nd.lvl === 2 ? nd.it.lastB : nd.nPay, fm: (v, nd) => nd.lvl === 2 ? (v ? esc(wkt(v)) + (nd.it.nb > 1 ? ` <span class="muted">(${nd.it.nb}×)</span>` : '') : '<span class="muted">belum</span>') : `${f0(v)} <span class="muted">dari ${f0(nd.n || 0)} mitra</span>` },
+    { l: 'TGL AKTIVITAS', get: nd => nd.lvl === 2 ? mit(nd).act : '' }, { l: 'STATUS AKUN', get: nd => nd.lvl === 2 ? mit(nd).akun : '', cls: v => v === 'TERBLOKIR' ? 'selneg' : '' },
+    { l: 'UMUR AR (HARI)', get: nd => nd.lvl === 2 ? mit(nd).umur : null, n: 1, fm: v => v == null ? '' : f0(v) }, { l: 'KOL', get: nd => nd.lvl === 2 ? mit(nd).kol : '' }];
   const tabs = `<div class="chips" role="tablist">${IV_TABS.map(([k, l]) => `<button class="chip" type="button" role="tab" data-act="ivs-tab" data-v="${k}" aria-pressed="${IVS.tab === k}">${l}</button>`).join('')}</div>`;
-  const tinfo = IV_TABS.find(t => t[0] === IVS.tab);
-  const nS = new Set(items.filter(x => x.sid).map(x => x.src + '|' + x.sid)).size;
-  const kp = kgrid([kcard('Tagihan (saldo minus)', fShort(tot.tag), `${f0(tot.nMin)} mitra minus`), kcard('Mitra masuk invoice', f0(items.length), `${f0(nS)} sales · ${f0(nodes.length)} cluster`), kcard('Limit saldo', fShort(-tot.lmt), `sisa limit ${fShort(tot.sisa)}`), kcard('Data OtomaX', esc(String(PB.made || '').slice(11, 16) || '–'), esc(fLong(serOfIso(String(PB.made || '').slice(0, 10)) || E.todaySerial())))]);
-  const ctl = `<section class="card"><div class="cardhead"><div><h2>INVOICE SALES</h2><p class="cap">Tagihan live dari OtomaX MR1 + MR2 (sinkron terakhir ${esc(String(PB.made || '').slice(11, 16))}). <b>${esc(tinfo[1])}</b>: level ${esc(tinfo[2])}. Level MS masuk bila saldo minus minimal Rp 1.000; level pulsa masuk bila saldo minus minimal Rp 1.000 <b>atau</b> punya limit saldo (pemakaian minus maupun plus). Sales = akun SC/SAM terdekat di atas mitra pada rantai upline OtomaX.</p></div></div>
-    <div class="hrctl">${tabs}<input class="search ivq" type="search" data-tq="ivq" aria-label="Cari mitra atau sales" placeholder="Cari ID / nama mitra atau sales…" value="${esc((UI.tq && UI.tq.ivq) || '')}" autocomplete="off"></div>${osClChk('ivs', IVS, sums, v => fShort(v))}</section>`;
+  const tinfo = IV_TABS.find(t => t[0] === IVS.tab), sync = String(PB.made || '').slice(11, 16);
+  const per = `<div class="chips" role="group" aria-label="Periode">${IV_PER.map(([k, l]) => `<button class="chip" type="button" data-act="ivs-per" data-v="${k}" aria-pressed="${IVS.per === k}">${l}</button>`).join('')}</div>`;
+  const dIn = IVS.per === 'r' ? `<label>Dari <input type="date" data-ivs="a" value="${esc(P.a)}"></label><label>Sampai <input type="date" data-ivs="b" value="${esc(P.b)}"></label>` : `<label>Tanggal <input type="date" data-ivs="d" value="${esc(P.d)}"></label>`;
+  const old = P.lo && P.a < P.lo ? `<div class="histbar" style="margin:10px 0 0"><span>Uang masuk dari OtomaX hanya tersedia sejak <b>${esc(fDmy(P.lo))}</b>; pembayaran sebelum tanggal itu tidak ikut terhitung di SUDAH BAYAR.</span></div>` : '';
+  const nPay = tot.nPay, nAll = tot.n || 0, nLim = items.filter(x => x.lmt != null).length;
+  const kp = kgrid([kcard('Sudah bayar', fShort(tot.bayar), `${f0(nPay)} dari ${f0(nAll)} mitra · ${nAll ? nf1.format(nPay / nAll * 100) : 0}%`, tot.bayar ? 'pos' : ''),
+    kcard('Belum bayar', `${f0(nAll - nPay)} <small>mitra</small>`, `tagihan ${fShort(tot.tagB)}`, nAll - nPay ? 'neg' : ''),
+    kcard('Tagihan sekarang', fShort(tot.tag), `${f0(tot.nMin)} mitra minus`),
+    kcard('Limit saldo', fShort(-tot.lmt), `${f0(nLim)} mitra ber-limit`),
+    kcard('Data OtomaX', esc(sync || '–'), esc(fLong(serOfIso(String(PB.made || '').slice(0, 10)) || E.todaySerial())) + (P.live ? ' · realtime' : ''))]);
+  const ctl = `<section class="card ivdash"><div class="cardhead"><div><h2>INVOICE SALES</h2><p class="cap">Dashboard pembayaran realtime dari OtomaX MR1 + MR2 (sinkron terakhir ${esc(sync)}). <b>SUDAH BAYAR</b> = uang masuk mitra di periode terpilih (refund, komisi, bonus dan sejenisnya tidak dihitung); <b>SALDO TAGIHAN</b> = saldo OtomaX sekarang. Yang tampil hanya mitra yang jadwal tagihnya jatuh di periode itu. <b>${esc(tinfo[1])}</b>: level ${esc(tinfo[2])}; MS masuk bila saldo minus minimal Rp 1.000, level pulsa bila minus minimal Rp 1.000 <b>atau</b> punya limit saldo. Sales = akun SC/SAM terdekat di atas mitra pada rantai upline OtomaX.</p></div></div>
+    <div class="hrctl">${dIn}${per}<span class="ivper">${esc(P.lab)}${P.live ? ` · s.d. sinkron ${esc(sync)}` : ''}</span></div>
+    <div class="hrctl" style="margin-top:10px">${tabs}<input class="search ivq" type="search" data-tq="ivq" aria-label="Cari mitra atau sales" placeholder="Cari ID / nama mitra atau sales…" value="${esc((UI.tq && UI.tq.ivq) || '')}" autocomplete="off"></div>${osClChk('ivs', IVS, sums, o => `${fShort(o.tag)}${o.bayar ? ` · bayar ${fShort(o.bayar).replace(/^Rp\s*/, '')}` : ''}`)}${old}
+    <div style="margin-top:14px">${kp}</div></section>`;
+  const allCl = OS_CL.filter(c => sums.has(c)), selCl = allCl.filter(c => !IVS.cl || IVS.cl.has(c));
+  const clTxt = !selCl.length ? 'Belum ada cluster dipilih' : selCl.length === allCl.length ? 'Semua cluster' : selCl.map(c => (OS_CLK[c] ? OS_CLK[c] + ' ' : '') + c).join(', ');
+  const jdOn = IV_JD.filter(([k]) => P.jd.has(k)), jdTxt = jdOn.length ? jdOn.map(([k, l]) => k === '-' ? l : `${k} (${l})`).join(' + ') : 'belum dipilih';
+  const jdChips = `<div class="ivjdw"><span class="muted">Jadwal:</span>${IV_JD.map(([k, l]) => `<button class="chip" type="button" data-act="ivs-jd" data-v="${k}" aria-pressed="${P.jd.has(k)}" title="${esc(l)}">${k === '-' ? 'Belum terjadwal' : `${k} <span class="muted">${l}</span>`}</button>`).join('')}<button class="btn sm" type="button" data-act="ivs-jda">Semua jadwal</button>${IVS.jd ? `<button class="btn sm" type="button" data-act="ivs-jd0">Sesuai tanggal</button>` : ''}</div>`;
   const tb = osTree('ivs', IVS, 'CLUSTER / ID &amp; NAMA SALES / ID &amp; NAMA MITRA', cols, nodes, tot);
-  return `${ctl}${kp}<section class="card fsbox${fsCls('ivs')}"><div class="cardhead"><div><h2>Invoice ${esc(tinfo[1])}</h2><p class="cap">Klik baris cluster / sales untuk membuka atau menutup rinciannya. Urutan: tagihan terbesar dulu.</p></div><span class="tbr">${osOpenBtns('ivs')}<button class="btn sm pri" type="button" data-act="ivs-x">Ekspor Excel</button>${fsBtn('ivs')}</span></div>${tb}</section>`;
+  return `${ctl}<section class="card fsbox${fsCls('ivs')}"><div class="cardhead"><div><h2 class="ivh">${esc(clTxt)} <span class="ivjdl">· Jadwal ${esc(jdTxt)}</span></h2><p class="cap">Invoice ${esc(tinfo[1])} · ${esc(P.lab)}${IVS.jd ? '' : ' (jadwal mengikuti tanggal)'} · klik baris cluster / sales untuk membuka atau menutup rinciannya. Urutan: tagihan terbesar dulu.</p>${jdChips}</div><span class="tbr">${osOpenBtns('ivs')}<button class="btn sm pri" type="button" data-act="ivs-x">Ekspor Excel</button>${fsBtn('ivs')}</span></div>${tb}</section>`;
 };
 function ivsExport() {
-  const it = ivsItems().filter(x => !IVS.cl || IVS.cl.has(x.cl)), t = IV_TABS.find(x => x[0] === IVS.tab);
+  const { P, items } = ivsSel(), it = items.slice(), t = IV_TABS.find(x => x[0] === IVS.tab);
   it.sort((a, b) => OS_CL.indexOf(a.cl) - OS_CL.indexOf(b.cl) || (a.snm || '~').localeCompare(b.snm || '~') || b.tag - a.tag);
-  const header = ['CLUSTER', 'ID SALES', 'NAMA SALES', 'ID MITRA', 'NAMA MITRA', 'LEVEL', 'SALDO TAGIHAN', 'TAGIHAN (MINUS)', 'LIMIT', 'SISA LIMIT', 'JADWAL', 'UMUR AR (HARI)', 'KOL', 'AKTIVITAS TERAKHIR', 'BAYAR TERAKHIR', 'JUMLAH BAYAR TERAKHIR', 'STATUS AKUN', 'SERVER'];
-  X.writeXlsx([{ name: 'INVOICE ' + t[1], header, rows: it.map(x => [x.cl, x.sid, x.snm || '(tanpa sales)', x.id, x.nama, x.lv, x.s, x.tag, x.lmt, x.sisa, x.kj === '-' ? 'BELUM' : x.kj, x.umur, x.kol, x.act, x.lp ? fOx(x.lp.tgl) : '', x.lp ? x.lp.jml : '', x.akun, x.src]),
-    fmt: header.map((h, i) => [6, 7, 8, 9, 11, 15].includes(i) ? 'n' : ''), widths: header.map((h, i) => i === 2 || i === 4 ? 32 : 15) }]).then(b => download(b, `${stamp()}_INVOICE_SALES_${t[1]}.xlsx`));
+  const header = ['CLUSTER', 'ID SALES', 'NAMA SALES', 'ID MITRA', 'NAMA MITRA', 'LEVEL', 'SALDO TAGIHAN', 'LIMIT SALDO', 'SUDAH BAYAR', 'WAKTU BAYAR TERAKHIR', 'KALI BAYAR', 'TGL AKTIVITAS', 'STATUS AKUN', 'UMUR AR (HARI)', 'KOL', 'JADWAL'];
+  X.writeXlsx([{ name: 'INVOICE ' + t[1], header, rows: it.map(x => [x.cl, x.sid, x.snm || '(tanpa sales)', x.id, x.nama, x.lv, x.s, x.lmt, x.bayar || 0, x.lastB ? fOx(x.lastB) : '', x.nb || 0, x.act, x.akun, x.umur, x.kol, x.kj === '-' ? 'BELUM TERJADWAL' : x.kj]),
+    fmt: header.map((h, i) => [6, 7, 8, 10, 13].includes(i) ? 'n' : ''), widths: header.map((h, i) => i === 2 || i === 4 ? 32 : 15) }]).then(b => download(b, `${stamp()}_INVOICE_SALES_${t[1]}_${P.a}${P.a === P.b ? '' : '_sd_' + P.b}.xlsx`));
 }
 
 /* ---------- PENCAPAIAN SALES: laba pulsa & CB per hari dalam 1 bulan ---------- */
@@ -6975,11 +7031,15 @@ function bind() {
         render(); break; }
       case 'os-all': { const [w, m] = v.split(':'), st = osSt(w), tb = document.querySelector(`[data-tid="${w}"]`);
         if (m === 'close') { st.open.clear(); st.closed = new Set(OS_CL.map(c => 'c:' + c)); }
-        else { st.closed.clear(); const it = w === 'ivs' ? ivsItems() : pcsItems(PCS.ym).items; for (const x of it) st.open.add('s:' + (x.sid ? x.src + '|' + x.sid : x.cl + '|-')); }
+        else { st.closed.clear(); const it = w === 'ivs' ? ivsSel().items : pcsItems(PCS.ym).items; for (const x of it) st.open.add('s:' + (x.sid ? x.src + '|' + x.sid : x.cl + '|-')); }
         render(); break; }
       case 'oscl-all': osSt(v).cl = null; render(); break;
       case 'oscl-none': osSt(v).cl = new Set(); render(); break;
       case 'ivs-tab': IVS.tab = v; render(); break;
+      case 'ivs-per': if (v === 'r' && IVS.per !== 'r') { const P = ivsPer(); IVS.a = P.a; IVS.b = P.b; } else if (v !== 'r' && IVS.per === 'r' && IVS.b) IVS.d = IVS.b; IVS.per = v; IVS.jd = null; render(); break;
+      case 'ivs-jd': { const cur = new Set(ivsPer().jd); if (cur.has(v)) cur.delete(v); else cur.add(v); IVS.jd = cur; render(); break; }
+      case 'ivs-jda': IVS.jd = new Set(IV_JD.map(j => j[0])); render(); break;
+      case 'ivs-jd0': IVS.jd = null; render(); break;
       case 'pcs-tab': PCS.tab = v; render(); break;
       case 'ivs-x': ivsExport(); break;
       case 'pcs-x': pcsExport(); break;
@@ -7089,6 +7149,7 @@ function bind() {
     if (t.dataset.hrjm) { UI.hr.jm = t.value; UI.page = {}; render(); return; }
     if (t.dataset.oscl) { const st = osSt(t.dataset.oscl); if (!st.cl) st.cl = new Set(OS_CL); if (t.checked) st.cl.add(t.value); else st.cl.delete(t.value); if (OS_CL.every(c => st.cl.has(c))) st.cl = null; render(); return; }
     if (t.dataset.pcs) { PCS[t.dataset.pcs] = t.value; render(); return; }
+    if (t.dataset.ivs) { if (t.value) { IVS[t.dataset.ivs] = t.value; IVS.jd = null; } render(); return; }
     if (t.dataset.hrm) { const k = t.dataset.hrm; if (k === 'from' || k === 'to') HRM[k] = t.value ? serOfIso(t.value) : null; else HRM[k] = t.value; UI.page.hmitra = 0; render(); return; }
     if (t.dataset.snap) { const k = t.dataset.snap; RSN[k] = t.value; if (k === 'd') { RSN.rows = null; RSN.err = ''; snapLoad(); return; } render(); return; }
     if (t.dataset.rslf) { const k = t.dataset.rslf; RSL.f[k] = k === 'poin' ? t.checked : t.value; render(); return; }
