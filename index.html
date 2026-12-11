@@ -1361,9 +1361,11 @@ table.ost td.ivpay{color:var(--good);font-weight:600}
 .ivdash .kpis{margin-bottom:0}
 .oshint{font-size:12px}
 table.ost input.oscx{accent-color:var(--acc);margin:0 8px 0 0;vertical-align:-2px;pointer-events:none}
+.hrctl .oschk{margin-top:0}
+.oschk .muted{font-size:12.5px}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="11 Des 2026 \u00b7 16.59";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="11 Des 2026 \u00b7 19.56";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -4191,14 +4193,26 @@ function osTree(id, st, first, cols, nodes, tot) {
   const cell = (c, nd) => { const v = c.get(nd); return `<td class="${c.n ? 'n' : 'l'}${c.cls ? ' ' + (c.cls(v, nd) || '') : ''}">${c.fm ? c.fm(v, nd) : v == null ? '' : esc(String(v))}</td>`; };
   const walk = nd => {
     const has = nd.kids && nd.kids.length, op = has && isOpen(nd);
-    body += `<tr class="osl${nd.lvl}${op ? ' open' : ''}"${has ? ` data-act="os-tog" data-v="${id}|${esc(nd.key)}" title="${nd.lvl === 0 ? (op ? 'Hapus centang untuk menutup cluster ini' : 'Centang untuk memilih cluster ini (cluster lain ditutup)') : 'Klik untuk ' + (op ? 'menutup' : 'membuka') + ' rincian'}"` : ''}><td class="arcl osn"><span class="osin osin${nd.lvl}"></span><span class="oscar">${has ? (op ? '▾' : '▸') : ''}</span>${nd.lvl === 0 && has ? `<input type="checkbox" class="oscx" tabindex="-1" aria-label="Pilih cluster ${esc(nd.name)}"${op ? ' checked' : ''}>` : ''}${nd.label}</td>${cols.map(c => cell(c, nd)).join('')}</tr>`;
+    body += `<tr class="osl${nd.lvl}${op ? ' open' : ''}"${has ? ` data-act="os-tog" data-v="${id}|${esc(nd.key)}" title="Klik untuk ${op ? 'menutup' : 'membuka'} rincian"` : ''}><td class="arcl osn"><span class="osin osin${nd.lvl}"></span><span class="oscar">${has ? (op ? '▾' : '▸') : ''}</span>${nd.label}</td>${cols.map(c => cell(c, nd)).join('')}</tr>`;
     if (op) nd.kids.forEach(walk);
   };
   nodes.forEach(walk);
   const tr = tot ? `<tr class="tot"><td class="arcl osn">TOTAL</td>${cols.map(c => cell(c, tot)).join('')}</tr>` : '';
   return `<div class="tblwrap ostw" data-tid="${id}" style="max-height:none"><table class="arc ost"><thead><tr><th class="l">${first}</th>${cols.map(c => `<th class="${c.n ? 'n' : ''}">${esc(c.l)}</th>`).join('')}</tr></thead><tbody>${body || `<tr><td class="arcl" colspan="${cols.length + 1}"><span class="muted">Tidak ada data untuk pilihan ini.</span></td></tr>`}${tr}</tbody></table></div>`;
 }
-const osClChk = (v, st, sums, fm) => `<div class="oschk" role="group" aria-label="Pilih cluster"><span class="muted">Cluster:</span>${OS_CL.filter(c => sums.has(c)).map(c => `<label class="oscl${!st.cl || st.cl.has(c) ? ' on' : ''}"><input type="checkbox" data-oscl="${v}" value="${c}"${!st.cl || st.cl.has(c) ? ' checked' : ''}><span>${OS_CLK[c] ? OS_CLK[c] + ' ' : ''}${c}</span><small>${fm(sums.get(c))}</small></label>`).join('')}<button class="btn sm" type="button" data-act="oscl-all" data-v="${v}">Semua</button><button class="btn sm" type="button" data-act="oscl-none" data-v="${v}">Kosongkan</button></div>`;
+/* pilihan cluster: tombol seperti Filter global → daftar ceklis (cari, Ceklis semua, Hapus semua ceklis, "hanya", Selesai) */
+const osClChk = (v, st, sums) => {
+  const cs = OS_CL.filter(c => sums.has(c)), lab = c => (OS_CLK[c] ? OS_CLK[c] + ' ' : '') + c;
+  st._opts = cs.map(c => [c, sums.get(c).n || 0, lab(c)]);
+  const sel = cs.filter(c => !st.cl || st.cl.has(c)), all = sel.length === cs.length;
+  const t = all ? 'Semua' : !sel.length ? 'Tidak ada' : sel.length === 1 ? lab(sel[0]) : `${sel.length} dari ${cs.length}`;
+  return `<div class="oschk"><button class="fbtn${all ? '' : ' on'}" type="button" data-ospop="${v}" data-opens-pop>Cluster: <b>${esc(t)}</b></button>${all || sel.length < 2 ? '' : `<span class="muted">${esc(sel.map(lab).join(', '))}</span>`}</div>`;
+};
+function openOsPop(btn, w) {
+  const st = osSt(w), it = st._opts || [], keys = it.map(o => o[0]);
+  openChecklist(btn, { key: 'os:' + w, title: 'Cluster', items: it, excluded: new Set(keys.filter(c => st.cl && !st.cl.has(c))),
+    onChange: ex => { st.cl = ex.size ? new Set(keys.filter(c => !ex.has(c))) : null; render(); } });
+}
 const osOpenBtns = v => `<button class="btn sm" type="button" data-act="os-all" data-v="${v}:open">Buka semua sales</button><button class="btn sm" type="button" data-act="os-all" data-v="${v}:close">Tutup semua</button>`;
 
 /* ---------- INVOICE SALES: dashboard pembayaran realtime + tagihan mitra yang jadwalnya jatuh di periode terpilih ---------- */
@@ -4255,7 +4269,7 @@ function ivsItems(P) {
 /* pilihan aktif (tab, periode, jadwal, cluster, cari) → baris mitra; dipakai tabel, tombol Buka semua dan Ekspor */
 function ivsSel() {
   const P = ivsPer(), all = ivsItems(P), TQ = pbTerms(UI.tq && UI.tq.ivq);
-  const sums = new Map(); for (const x of all) { let o = sums.get(x.cl); if (!o) sums.set(x.cl, o = { tag: 0, bayar: 0 }); o.tag += x.tag; o.bayar += x.bayar; }
+  const sums = new Map(); for (const x of all) { let o = sums.get(x.cl); if (!o) sums.set(x.cl, o = { tag: 0, bayar: 0, n: 0 }); o.tag += x.tag; o.bayar += x.bayar; o.n++; }
   const items = all.filter(x => (!IVS.cl || IVS.cl.has(x.cl)) && (!TQ.length || TQ.some(t => (x.id + ' ' + x.nama + ' ' + x.sid + ' ' + x.snm).toLowerCase().includes(t))));
   return { P, all, items, sums, TQ };
 }
@@ -4315,14 +4329,14 @@ VIEWS.invsales = () => {
     kcard('Data OtomaX', esc(sync || '–'), esc(fLong(serOfIso(String(PB.made || '').slice(0, 10)) || E.todaySerial())) + (P.live ? ' · realtime' : ''))]);
   const ctl = `<section class="card ivdash"><div class="cardhead"><div><h2>INVOICE SALES</h2><p class="cap">Dashboard pembayaran realtime dari OtomaX MR1 + MR2 (sinkron terakhir ${esc(sync)}). <b>SUDAH BAYAR</b> = uang masuk mitra di periode terpilih (refund, komisi, bonus dan sejenisnya tidak dihitung); <b>SALDO TAGIHAN</b> = saldo OtomaX sekarang. Yang tampil hanya mitra yang jadwal tagihnya jatuh di periode itu. <b>${esc(tinfo[1])}</b>: level ${esc(tinfo[2])}; MS masuk bila saldo minus minimal Rp 1.000, level pulsa bila minus minimal Rp 1.000 <b>atau</b> punya limit saldo. Sales = akun SC/SAM terdekat di atas mitra pada rantai upline OtomaX.</p></div></div>
     <div class="hrctl">${dIn}${per}<span class="ivper">${esc(P.lab)}${P.live ? ` · s.d. sinkron ${esc(sync)}` : ''}</span></div>
-    <div class="hrctl" style="margin-top:10px">${tabs}<input class="search ivq" type="search" data-tq="ivq" aria-label="Cari mitra atau sales" placeholder="Cari ID / nama mitra atau sales…" value="${esc((UI.tq && UI.tq.ivq) || '')}" autocomplete="off"></div>${osClChk('ivs', IVS, sums, o => `${fShort(o.tag)}${o.bayar ? ` · bayar ${fShort(o.bayar).replace(/^Rp\s*/, '')}` : ''}`)}${old}
+    <div class="hrctl" style="margin-top:10px">${tabs}<input class="search ivq" type="search" data-tq="ivq" aria-label="Cari mitra atau sales" placeholder="Cari ID / nama mitra atau sales…" value="${esc((UI.tq && UI.tq.ivq) || '')}" autocomplete="off">${osClChk('ivs', IVS, sums)}</div>${old}
     <div style="margin-top:14px">${kp}</div></section>`;
   const allCl = OS_CL.filter(c => sums.has(c)), selCl = allCl.filter(c => !IVS.cl || IVS.cl.has(c));
   const clTxt = !selCl.length ? 'Belum ada cluster dipilih' : selCl.length === allCl.length ? 'Semua cluster' : selCl.map(c => (OS_CLK[c] ? OS_CLK[c] + ' ' : '') + c).join(', ');
   const jdOn = IV_JD.filter(([k]) => P.jd.has(k)), jdTxt = jdOn.length ? jdOn.map(([k, l]) => k === '-' ? l : `${k} (${l})`).join(' + ') : 'belum dipilih';
   const jdChips = `<div class="ivjdw"><span class="muted">Jadwal:</span>${IV_JD.map(([k, l]) => `<button class="chip" type="button" data-act="ivs-jd" data-v="${k}" aria-pressed="${P.jd.has(k)}" title="${esc(l)}">${k === '-' ? 'Belum terjadwal' : `${k} <span class="muted">${l}</span>`}</button>`).join('')}<button class="btn sm" type="button" data-act="ivs-jda">Semua jadwal</button>${IVS.jd ? `<button class="btn sm" type="button" data-act="ivs-jd0">Sesuai tanggal</button>` : ''}</div>`;
   const tb = osTree('ivs', IVS, 'CLUSTER / ID &amp; NAMA SALES / ID &amp; NAMA MITRA', cols, nodes, tot);
-  return `${ctl}<section class="card fsbox${fsCls('ivs')}"><div class="cardhead"><div><h2 class="ivh">${esc(clTxt)} <span class="ivjdl">· Jadwal ${esc(jdTxt)}</span></h2><p class="cap">Invoice ${esc(tinfo[1])} · ${esc(P.lab)}${IVS.jd ? '' : ' (jadwal mengikuti tanggal)'} · centang satu cluster di tabel untuk melihat sales-nya (cluster lain otomatis tertutup), klik baris sales untuk melihat mitranya. Urutan: tagihan terbesar dulu.</p>${jdChips}</div><span class="tbr">${osOpenBtns('ivs')}<button class="btn sm pri" type="button" data-act="ivs-x">Ekspor Excel</button>${fsBtn('ivs')}</span></div>${tb}</section>`;
+  return `${ctl}<section class="card fsbox${fsCls('ivs')}"><div class="cardhead"><div><h2 class="ivh">${esc(clTxt)} <span class="ivjdl">· Jadwal ${esc(jdTxt)}</span></h2><p class="cap">Invoice ${esc(tinfo[1])} · ${esc(P.lab)}${IVS.jd ? '' : ' (jadwal mengikuti tanggal)'} · klik baris cluster / sales untuk membuka atau menutup rinciannya. Urutan: tagihan terbesar dulu.</p>${jdChips}</div><span class="tbr">${osOpenBtns('ivs')}<button class="btn sm pri" type="button" data-act="ivs-x">Ekspor Excel</button>${fsBtn('ivs')}</span></div>${tb}</section>`;
 };
 function ivsExport() {
   const { P, items } = ivsSel(), it = items.slice(), t = IV_TABS.find(x => x[0] === IVS.tab);
@@ -4369,7 +4383,7 @@ VIEWS.pcsales = () => {
   if (CLD && !PUL.data && !RCUR.cov) return `<div class="card empty">${PUL.err ? esc(PUL.err) : 'Memuat data OtomaX…'}</div>`;
   const f0 = nf0.format, ms = pcsMonths(); if (!ms.length) return '<div class="card empty">Belum ada data transaksi pulsa atau CB.</div>';
   if (!PCS.ym || !ms.includes(PCS.ym)) PCS.ym = ms[ms.length - 1];
-  const M = pcsItems(PCS.ym), sums = new Map(); for (const x of M.items) sums.set(x.cl, (sums.get(x.cl) || 0) + x.tot);
+  const M = pcsItems(PCS.ym), sums = new Map(); for (const x of M.items) { let o = sums.get(x.cl); if (!o) sums.set(x.cl, o = { tot: 0, n: 0 }); o.tot += x.tot; o.n++; }
   const items = M.items.filter(x => !PCS.cl || PCS.cl.has(x.cl));
   const mk = nd => Object.assign(nd, { v: new Float64Array(M.nd), tot: 0, pul: 0, cb: 0 }), add = (nd, x) => { for (let i = 0; i < M.nd; i++) nd.v[i] += x.v[i]; nd.tot += x.tot; nd.pul += x.pul; nd.cb += x.cb; };
   const nodes = osBuild(items, mk, add, nd => nd.tot), tot = mk({ lvl: -1 }); for (const x of items) { add(tot, x); tot.n = (tot.n || 0) + 1; }
@@ -4383,10 +4397,10 @@ VIEWS.pcsales = () => {
   const nS = new Set(items.filter(x => x.sid).map(x => x.src + '|' + x.sid)).size;
   const kp = kgrid([kcard('Pencapaian ' + tinfo[1].toLowerCase(), fShort(tot.tot), mlab)].concat(PCS.tab === 'g' ? [kcard('Laba pulsa', fShort(tot.pul), 'semua level selain MS/MSL'), kcard('CB cicilan', fShort(tot.cb), 'level MS & MSL')] : [], [kcard('Sales', f0(nS), `${f0(items.length)} mitra · ${f0(nodes.length)} cluster`)]));
   const ctl = `<section class="card"><div class="cardhead"><div><h2>PENCAPAIAN SALES</h2><p class="cap"><b>${esc(tinfo[1])}</b>: ${esc(tinfo[2])}. Laba pulsa = harga jual − harga beli transaksi sukses (OtomaX). CB = laba cash basis cicilan (sama dengan LAPORAN FINANCE). Sales &amp; cluster diambil dari rantai upline OtomaX (akun SC/SAM terdekat di atas mitra).</p></div></div>
-    <div class="hrctl">${tabs}<label>Bulan <select data-pcs="ym">${ms.slice().reverse().map(k => { const [yy, mm] = k.split('-').map(Number); return `<option value="${k}"${k === PCS.ym ? ' selected' : ''}>${MONTHS[mm - 1]} ${yy}</option>`; }).join('')}</select></label></div>${osClChk('pcs', PCS, sums, v => fShort(v))}
+    <div class="hrctl">${tabs}<label>Bulan <select data-pcs="ym">${ms.slice().reverse().map(k => { const [yy, mm] = k.split('-').map(Number); return `<option value="${k}"${k === PCS.ym ? ' selected' : ''}>${MONTHS[mm - 1]} ${yy}</option>`; }).join('')}</select></label>${osClChk('pcs', PCS, sums)}</div>
     ${PCS.tab !== 'c' && CLD && !PUL.data ? '<p class="note">Data laba pulsa OtomaX sedang dimuat…</p>' : ''}${PCS.tab !== 'p' && !RCUR.cov ? '<p class="note">Data CB cicilan belum ada (perlu data mutasi M-SOLUTION).</p>' : ''}</section>`;
   const tb = osTree('pcs', PCS, 'CLUSTER / ID &amp; NAMA SALES / ID &amp; NAMA MITRA', cols, nodes, tot);
-  return `${ctl}${kp}<section class="card fsbox${fsCls('pcs')}"><div class="cardhead"><div><h2>Pencapaian ${esc(tinfo[1].toLowerCase())} per hari · ${esc(mlab)}</h2><p class="cap">Centang satu cluster di tabel untuk melihat sales-nya (cluster lain otomatis tertutup), klik baris sales untuk melihat mitranya. Urutan: pencapaian terbesar dulu. Geser ke kanan untuk tanggal berikutnya.</p></div><span class="tbr">${osOpenBtns('pcs')}<button class="btn sm pri" type="button" data-act="pcs-x">Ekspor Excel</button>${fsBtn('pcs')}</span></div>${tb}</section>`;
+  return `${ctl}${kp}<section class="card fsbox${fsCls('pcs')}"><div class="cardhead"><div><h2>Pencapaian ${esc(tinfo[1].toLowerCase())} per hari · ${esc(mlab)}</h2><p class="cap">Klik baris cluster / sales untuk membuka atau menutup rinciannya. Urutan: pencapaian terbesar dulu. Geser ke kanan untuk tanggal berikutnya.</p></div><span class="tbr">${osOpenBtns('pcs')}<button class="btn sm pri" type="button" data-act="pcs-x">Ekspor Excel</button>${fsBtn('pcs')}</span></div>${tb}</section>`;
 };
 function pcsExport() {
   const M = pcsItems(PCS.ym), it = M.items.filter(x => !PCS.cl || PCS.cl.has(x.cl)), t = PC_TABS.find(x => x[0] === PCS.tab);
@@ -6946,6 +6960,8 @@ function bind() {
     if (fsb) { UI.fs = UI.fs === fsb.dataset.fs ? null : fsb.dataset.fs; closePop(); render(); return; }
     const cfb = e.target.closest('[data-cf]');
     if (cfb) { const [id, i] = cfb.dataset.cf.split(':'); const key = `cf:${id}:${i}`; if (CL && CL.cfg.key === key) closePop(); else openColFilter(cfb, id, +i); return; }
+    const osp = e.target.closest('[data-ospop]');
+    if (osp) { e.stopPropagation(); const w = osp.dataset.ospop; if (CL && CL.cfg.key === 'os:' + w) closePop(); else openOsPop(osp, w); return; }
     const dpb = e.target.closest('[data-dpop]');
     if (dpb) { e.stopPropagation(); const kk = dpb.dataset.dpop; if (CL && CL.cfg.key === 'dp:' + kk) closePop(); else openDropPop(dpb, kk); return; }
     const cp = e.target.closest('[data-colpick]');
@@ -7056,7 +7072,7 @@ function bind() {
       case 'ark-per': if (v === 'd' || v === 'w' || v === 'm') { ARK.per = v; ARK.aUser = false; try { localStorage.setItem('ar-sm40-arkper', v); } catch (e) { /* abaikan */ } render(); } break;
       case 'ark-blive': ARK.b = 'live'; render(); break;
       case 'os-tog': { const i = v.indexOf('|'), st = osSt(v.slice(0, i)), k = v.slice(i + 1);
-        if (k.startsWith('c:')) { st.copen = st.copen.has(k) && st.copen.size === 1 ? new Set() : new Set([k]); } else { if (st.open.has(k)) st.open.delete(k); else st.open.add(k); }   // cluster: satu terbuka sekaligus
+        const S = k.startsWith('c:') ? st.copen : st.open; if (S.has(k)) S.delete(k); else S.add(k);
         render(); break; }
       case 'os-all': { const [w, m] = v.split(':'), st = osSt(w), tb = document.querySelector(`[data-tid="${w}"]`);
         if (m === 'close') { st.open.clear(); st.copen = new Set(); }
