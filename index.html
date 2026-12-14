@@ -1368,9 +1368,10 @@ table.ost input.oscx{accent-color:var(--acc);margin:0 8px 0 0;vertical-align:-2p
 .pulctl{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;margin:4px 0 14px}
 .pulctl .pulgrp{display:inline-flex;flex-wrap:wrap;gap:6px;align-items:center}
 .pulctl input[type=date]{min-height:32px}
+td.cbstrong{font-weight:700}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="14 Des 2026 \u00b7 11.50";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="14 Des 2026 \u00b7 12.00";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -7968,33 +7969,60 @@ function pulPer(M) {
   const prevLab = P.t === 'today' ? 'kemarin (sehari penuh)' : P.t === 'yday' ? `${fl(pb)}` : n === 1 ? fl(pb) : `${n} hari sebelumnya`;
   return { a, b, n, pa, pb, hasPrev: pb >= first, lab: lab || rng, rng, prevLab, today, first, live: b >= today };
 }
+/* rumus regional sama dengan sheet POIN & TRX CLUSTER (laporan Poin TRX CB Regional): 9 cluster + Mitra Digital */
+const PUL_CL9 = PUL_ORDER.filter(k => !k.startsWith('MD'));
+function pulReg(x) {
+  const o = { trx: 0, pp: 0, mdl: 0, cb: 0 }; if (!x) return Object.assign(o, { nd: 0, cbp: 0 });
+  for (const k of PUL_CL9) { const t = pulTot(x, k); o.trx += t.trx; o.pp += t.pl; o.cb += t.cb; }
+  for (const s2 of ['MR1', 'MR2']) { const m = x.md[s2]; o.trx += m.n; o.pp += m.l; o.mdl += m.l; }
+  o.nd = o.pp - o.mdl; o.cbp = o.cb + o.pp; return o;
+}
+function pulRegSum(M, a, b) {
+  const o = { trx: 0, pp: 0, nd: 0, cb: 0, cbp: 0, n: 0 };
+  for (const d of M.dates) { if (d < a || d > b) continue; const r = pulReg(M.day.get(d)); o.trx += r.trx; o.pp += r.pp; o.nd += r.nd; o.cb += r.cb; o.cbp += r.cbp; o.n++; }
+  return o;
+}
 function pulSum(M, a, b, key) {
-  const o = { pl: 0, trx: 0, cb: 0, cbp: 0, outN: 0, outL: 0 };
-  for (const d of M.dates) { if (d < a || d > b) continue; const x = M.day.get(d), t = pulTot(x, key); o.pl += t.pl; o.trx += t.trx; o.cb += t.cb; o.cbp += t.cbp; o.outN += x.out.n; o.outL += x.out.l; }
+  const o = { pl: 0, trx: 0, cb: 0, cbp: 0 };
+  for (const d of M.dates) { if (d < a || d > b) continue; const t = pulTot(M.day.get(d), key); o.pl += t.pl; o.trx += t.trx; o.cb += t.cb; o.cbp += t.cbp; }
   return o;
 }
 function pulPanel(M) {
   const f0 = nf0.format, adm = CLD && CROLE === 'admin', R = pulPer(M), sel = PUL.src === 'all' ? '' : PUL.src;
-  const T = pulSum(M, R.a, R.b), P = R.hasPrev ? pulSum(M, R.pa, R.pb) : null;
+  const T = pulRegSum(M, R.a, R.b), P = R.hasPrev ? pulRegSum(M, R.pa, R.pb) : null;
   const covEnd = M.cov ? isoOf(M.cov[1]) : '';
-  const cbNote = !M.cov ? 'CB M-Solution belum ada: data mutasi M-Solution belum masuk dashboard.' : covEnd < R.b ? `CB baru sampai ${fLong(M.cov[1])} (data mutasi terakhir di dashboard).` : 'CB dihitung dari mutasi mitra M-Solution yang sudah masuk dashboard.';
-  const cmp = (v, m) => P ? `${R.prevLab}: ${m ? 'Rp ' : ''}${f0(v)}` : '';
-  const avg = v => R.n > 1 ? ` · rata-rata Rp ${f0(Math.round(v / R.n))}/hari` : '';
-  const kp = kgrid([kcard(`CB + Pulsa ${R.lab}`, 'Rp ' + f0(T.cbp), cmp(P && P.cbp, 1) + avg(T.cbp)), kcard('Pulsa profit', 'Rp ' + f0(T.pl), cmp(P && P.pl, 1) + avg(T.pl)), kcard('TRX', f0(T.trx), cmp(P && P.trx)), kcard('CB M-Solution', 'Rp ' + f0(T.cb), cmp(P && P.cb, 1))]);
-  // cluster yang punya data di server terpilih (gabungan: semua)
-  let keys = PUL_ORDER;
-  if (sel) { const has = new Set(); for (const d of M.dates) { const x = M.day.get(d); for (const c in x.cl) { const v = x.cl[c]; if (v.all || v.trx || v.cb) has.add(c); } } keys = PUL_ORDER.filter(k => k === 'MD ' + sel || has.has(k)); }
-  const row = k => { const t = pulSum(M, R.a, R.b, k), y = P ? pulSum(M, R.pa, R.pb, k) : null; return `<tr><td>${esc(k)}</td><td class="n">${f0(t.pl)}</td><td class="n">${f0(t.trx)}</td><td class="n cbblue">${k.startsWith('MD') ? '–' : f0(t.cb)}</td><td class="n"><b>${f0(t.cbp)}</b></td><td class="n muted">${y ? f0(y.cbp) : '–'}</td></tr>`; };
-  const out = T.outN ? `<p class="cap" style="margin-top:8px"><b class="selneg">Tidak masuk cluster: ${f0(T.outN)} TRX · laba Rp ${f0(T.outL)}</b> — reseller ini tidak berada di bawah ID admin cluster dan namanya (atau nama upline-nya) tidak berawalan kode cluster. Lihat daftarnya di "Transaksi per ID" dengan pilihan cluster "Tidak masuk cluster".</p>` : '';
+  const cbNote = !M.cov ? 'Profit cash basis belum ada: data mutasi M-Solution belum masuk dashboard.' : covEnd < R.b ? `Profit cash basis baru sampai ${fLong(M.cov[1])} (data mutasi terakhir di dashboard).` : 'Profit cash basis dihitung dari mutasi mitra M-Solution yang sudah masuk dashboard.';
+  const cmp = (v, m) => P ? `${R.prevLab}: ${m ? 'Rp ' : ''}${f0(Math.round(v))}` : '';
+  const avg = (v, m) => R.n > 1 ? ` · rata-rata ${m ? 'Rp ' : ''}${f0(Math.round(v / R.n))}/hari` : '';
+  // sorotan teratas: REGIONAL TRX, PULSA PROFIT, PROFIT CASH BASIS, CASH BASIS + PULSA
+  const kp = kgrid([kcard('Regional TRX', f0(T.trx), cmp(P && P.trx) + avg(T.trx)), kcard('Pulsa profit', 'Rp ' + f0(Math.round(T.pp)), cmp(P && P.pp, 1) + avg(T.pp, 1)),
+    kcard('Profit cash basis', 'Rp ' + f0(Math.round(T.cb)), cmp(P && P.cb, 1) + avg(T.cb, 1)), kcard('Cash basis + pulsa', 'Rp ' + f0(Math.round(T.cbp)), cmp(P && P.cbp, 1) + avg(T.cbp, 1))]);
+  // pencapaian per tanggal
+  const days = M.dates.filter(d => d >= R.a && d <= R.b).map(d => { const r = pulReg(M.day.get(d)); return { d, trx: r.trx, pp: r.pp, nd: r.nd, cb: r.cb, cbp: r.cbp, lpt: r.trx ? r.pp / r.trx : null }; });
+  const dc = [{ l: 'TANGGAL', get: x => x.d, d: v => fLong(serOfIso(v)) }, { l: 'REGIONAL TRX', get: x => x.trx, f: 'i', n: 1 }, { l: 'PULSA PROFIT', get: x => x.pp, f: 'm', n: 1 },
+    { l: 'PROFIT NON-DIGITAL', get: x => x.nd, f: 'm', n: 1 }, { l: 'PROFIT CASH BASIS', get: x => x.cb, f: 'm', n: 1, cls: () => 'cbblue' }, { l: 'CASH BASIS + PULSA', get: x => x.cbp, f: 'm', n: 1, cls: () => 'cbstrong' },
+    { l: 'LABA / TRX', get: x => x.lpt, f: 'm', n: 1 }];
+  if (!UI.sort.pulday || UI.sort.pulday.c == null) UI.sort.pulday = { c: 0, d: -1 };
+  const dfoot = fr => { const s = k => fr.reduce((t, x) => t + (x[k] || 0), 0), tr = s('trx'), pp = s('pp'); return [`Total ${f0(fr.length)} hari`, f0(tr), f0(Math.round(pp)), f0(Math.round(s('nd'))), f0(Math.round(s('cb'))), f0(Math.round(s('cbp'))), tr ? f0(Math.round(pp / tr)) : '–']; };
+  const dtbl = table('pulday', dc, days, { foot: dfoot, title: 'Pencapaian per tanggal', pageSize: 100, tools: dlBtns('pulday', 'Pencapaian profit per tanggal') });
+  // per cluster: hanya 9 cluster (Mitra Digital & lainnya disembunyikan)
+  let keys = PUL_CL9;
+  if (sel) { const has = new Set(); for (const d of M.dates) { const x = M.day.get(d); for (const c in x.cl) { const v = x.cl[c]; if (v.all || v.trx || v.cb) has.add(c); } } keys = PUL_CL9.filter(k => has.has(k)); }
+  const ct = { trx: 0, pl: 0, cb: 0, cbp: 0, y: 0 };
+  const row = k => { const t = pulSum(M, R.a, R.b, k), y = P ? pulSum(M, R.pa, R.pb, k) : null; ct.trx += t.trx; ct.pl += t.pl; ct.cb += t.cb; ct.cbp += t.cbp; if (y) ct.y += y.cbp;
+    return `<tr><td>${esc(k)}</td><td class="n">${f0(t.trx)}</td><td class="n">${f0(Math.round(t.pl))}</td><td class="n cbblue">${f0(Math.round(t.cb))}</td><td class="n"><b>${f0(Math.round(t.cbp))}</b></td><td class="n muted">${y ? f0(Math.round(y.cbp)) : '–'}</td></tr>`; };
+  const rowsH = keys.map(row).join('');
   const srcB = `<span class="pulgrp">${[['all', 'Gabungan'], ['MR1', 'MR1'], ['MR2', 'MR2']].filter(([k]) => k === 'all' || PUL.data[k]).map(([k, l]) => `<button class="btn sm${PUL.src === k ? ' pri' : ''}" type="button" data-act="pul-src" data-v="${k}">${l}</button>`).join('')}</span>`;
   const Pp = PUL.per || { t: 'today' };
   const perB = `<span class="pulgrp">${PUL_PERS.map(([x, l]) => `<button class="btn sm${(Pp.t === 'n' && Pp.n === x) || Pp.t === x ? ' pri' : ''}" type="button" data-act="pul-per" data-v="${x}">${l}</button>`).join('')}</span>`;
   const cus = `<span class="pulgrp"><input id="pulf" type="date" value="${esc(R.a)}" min="${esc(R.first)}" aria-label="Dari tanggal"> – <input id="pult" type="date" value="${esc(R.b)}" min="${esc(R.first)}" aria-label="Sampai tanggal"><button class="btn sm${Pp.t === 'c' ? ' pri' : ''}" type="button" data-act="pul-custom">Terapkan</button></span>`;
   const srcLab = sel ? `server ${sel}` : 'gabungan MR1 + MR2', made = sel ? `${sel} ${String(PUL.data[sel].made).slice(11, 16)}` : M.made;
   const prevH = Pp.t === 'today' ? 'KEMARIN' : R.n === 1 ? 'HARI SEBELUMNYA' : 'PERIODE SEBELUMNYA';
-  return `<section class="card" id="pulRT" style="margin-bottom:14px"><div class="cardhead"><div><h2>Pencapaian profit ${esc(R.lab)} — ${esc(R.rng)}</h2><p class="cap">Data OtomaX ${esc(srcLab)} per ${esc(made)} WIB${R.live ? ' · hari ini masih berjalan' : ''} · laba pulsa = harga jual − harga beli transaksi sukses, di luar akad M-Solution · ${esc(cbNote)} Data transaksi pulsa tersedia sejak ${esc(fLong(serOfIso(R.first)))}. Memuat ulang otomatis tiap 5 menit.</p></div><span class="tbr">${adm ? `<button class="btn sm pri" type="button" data-act="pul-sync"${OX.sync && OX.sync.on ? ' disabled' : ''}>${OX.sync && OX.sync.on ? 'Menyinkronkan…' : 'Sinkronkan sekarang'}</button>` : ''}<button class="btn sm" type="button" data-act="pul-load"${PUL.busy ? ' disabled' : ''}>${PUL.busy ? 'Memuat…' : 'Muat ulang'}</button></span></div>
-  <div class="pulctl">${srcB}${perB}${cus}</div>
-  ${kp}<div class="tblwrap" style="margin-top:12px"><table><thead><tr><th>CLUSTER</th><th class="n">PULSA PROFIT</th><th class="n">TRX</th><th class="n">CB M-SOLUTION</th><th class="n">CB + PULSA</th><th class="n" title="${esc(R.prevLab)}">${prevH} CB + PULSA</th></tr></thead><tbody>${keys.map(row).join('')}<tr class="tot"><td>Total ${sel ? esc(sel) : 'regional'}</td><td class="n">${f0(T.pl)}</td><td class="n">${f0(T.trx)}</td><td class="n cbblue">${f0(T.cb)}</td><td class="n"><b>${f0(T.cbp)}</b></td><td class="n">${P ? f0(P.cbp) : '–'}</td></tr></tbody></table></div>${out}</section>`;
+  return `<section class="card" id="pulRT" style="margin-bottom:14px"><div class="cardhead"><div><h2>Pencapaian profit ${esc(R.lab)} — ${esc(R.rng)}</h2><p class="cap">Data OtomaX ${esc(srcLab)} per ${esc(made)} WIB${R.live ? ' · hari ini masih berjalan' : ''} · pulsa profit = harga jual − harga beli transaksi sukses, di luar akad M-Solution · ${esc(cbNote)} Data transaksi pulsa tersedia sejak ${esc(fLong(serOfIso(R.first)))}. Memuat ulang otomatis tiap 5 menit.</p></div><span class="tbr">${adm ? `<button class="btn sm pri" type="button" data-act="pul-sync"${OX.sync && OX.sync.on ? ' disabled' : ''}>${OX.sync && OX.sync.on ? 'Menyinkronkan…' : 'Sinkronkan sekarang'}</button>` : ''}<button class="btn sm" type="button" data-act="pul-load"${PUL.busy ? ' disabled' : ''}>${PUL.busy ? 'Memuat…' : 'Muat ulang'}</button></span></div>
+  <div class="pulctl">${srcB}${perB}${cus}</div>${kp}</section>
+  <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Pencapaian per tanggal — ${esc(R.rng)}</h2><p class="cap">Rumus sama dengan sheet POIN &amp; TRX CLUSTER: regional = 9 cluster + Mitra Digital. Pulsa profit termasuk Mitra Digital; profit non-digital = pulsa profit tanpa Mitra Digital; cash basis + pulsa = profit cash basis + pulsa profit; laba / TRX = pulsa profit ÷ regional TRX.</p></div></div>${dtbl}</section>
+  <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Per cluster — ${esc(R.rng)}</h2><p class="cap">Hanya 9 cluster (JAKTIM, BEKASI, KARAWANG, TANGSEL, TANGKOT, DEPOK, JAKBAR, BOGOR, BANDUNG); Mitra Digital dan reseller di luar cluster tidak ditampilkan di tabel ini.</p></div></div>
+  <div class="tblwrap"><table><thead><tr><th>CLUSTER</th><th class="n">TRX</th><th class="n">PULSA PROFIT</th><th class="n">PROFIT CASH BASIS</th><th class="n">CASH BASIS + PULSA</th><th class="n" title="${esc(R.prevLab)}">${prevH} CB + PULSA</th></tr></thead><tbody>${rowsH}<tr class="tot"><td>Total ${keys.length} cluster</td><td class="n">${f0(ct.trx)}</td><td class="n">${f0(Math.round(ct.pl))}</td><td class="n cbblue">${f0(Math.round(ct.cb))}</td><td class="n"><b>${f0(Math.round(ct.cbp))}</b></td><td class="n">${P ? f0(Math.round(ct.y)) : '–'}</td></tr></tbody></table></div></section>`;
 }
 function pulDetail(M) {
   const f0 = nf0.format, D0 = PUL.det, R = pulPer(M), sel = PUL.src === 'all' ? '' : PUL.src;
@@ -8004,8 +8032,8 @@ function pulDetail(M) {
     const P = PUL.data[src]; if (P.rg) rng.push(`${src}: ${String(P.rg.dari || '').slice(0, 10)} s/d ${String(P.rg.sampai || '').slice(0, 16)}`);
     for (const r of P.trx) {   // jumlahkan per ID untuk semua hari di periode terpilih
       if (r.tgl < R.a || r.tgl > R.b) continue;
+      if (D0.cl ? (D0.cl === '-' ? r.cl !== '-' : D0.cl === 'MD' ? r.cl !== 'MD' : r.cl !== D0.cl) : !PUL_COL[r.cl]) continue;   // "Semua" = 9 cluster saja; MD & di luar cluster hanya bila dipilih
       const key = src + '|' + oxn(r.k); let h = how.get(r.how); if (!h) how.set(r.how, h = { n: 0, l: 0, ids: new Set() }); h.n += r.n; h.l += r.laba; h.ids.add(key);
-      if (D0.cl && (D0.cl === '-' ? r.cl !== '-' : D0.cl === 'MD' ? r.cl !== 'MD' : r.cl !== D0.cl)) continue;
       let x = byId.get(key);
       if (!x) { const up = r.r ? oxn(r.r.up) : '', u = up ? P.map(up).r : null; byId.set(key, x = { src, id: r.k, nama: r.r ? r.r.n : '(tidak ada di daftar reseller)', lv: r.r ? r.r.lv : '', up, upn: u ? u.n : '', cl: r.cl === 'MD' ? 'Mitra Digital' : r.cl === '-' ? '(tidak masuk cluster)' : r.cl, how: PUL_HOW[r.how] || r.how, n: 0, laba: 0, om: 0 }); list.push(x); }
       x.n += r.n; x.laba += r.laba; x.om += r.om;
@@ -8013,7 +8041,7 @@ function pulDetail(M) {
   }
   for (const h of how.values()) h.id = h.ids.size;
   const hw = ['upline', 'nama', 'md', '-'].filter(k => how.has(k)).map(k => { const h = how.get(k); return kcard(PUL_HOW[k], f0(h.n) + ' TRX', `${f0(h.id)} ID · laba Rp ${f0(h.l)}`, k === '-' && h.n ? 'neg' : ''); });
-  const clOpt = [['', 'Semua'], ...Object.keys(PUL_COL).map(c => [c, c]), ['MD', 'Mitra Digital'], ['-', 'Tidak masuk cluster']].map(([v, l]) => `<option value="${v}"${D0.cl === v ? ' selected' : ''}>${l}</option>`).join('');
+  const clOpt = [['', 'Semua 9 cluster'], ...Object.keys(PUL_COL).map(c => [c, c]), ['MD', 'Mitra Digital (disembunyikan)'], ['-', 'Tidak masuk cluster (disembunyikan)']].map(([v, l]) => `<option value="${v}"${D0.cl === v ? ' selected' : ''}>${l}</option>`).join('');
   const ctl = `<div class="hrctl" style="margin-bottom:8px"><label>Cluster <select data-pul="cl">${clOpt}</select></label><span class="muted">Periode &amp; server mengikuti pilihan di atas: ${esc(R.rng)} · ${sel ? esc(sel) : 'Gabungan MR1 + MR2'}</span></div>`;
   const cols = [{ l: 'SUMBER', get: x => x.src }, { l: 'ID', get: x => x.id }, { l: 'NAMA', get: x => x.nama, w: 1 }, { l: 'LEVEL', get: x => x.lv }, { l: 'ID UPLINE', get: x => x.up }, { l: 'NAMA UPLINE', get: x => x.upn, w: 1 }, { l: 'CLUSTER', get: x => x.cl, cls: v => v === '(tidak masuk cluster)' ? 'selneg' : '' }, { l: 'DASAR CLUSTER', get: x => x.how },
     { l: 'TRX', get: x => x.n, f: 'i', n: 1 }, { l: 'LABA', get: x => x.laba, f: 'm', n: 1 }, { l: 'OMZET', get: x => x.om, f: 'm', n: 1 }];
@@ -8024,7 +8052,7 @@ function pulDetail(M) {
   const pDays = new Set();
   for (const src in PUL.data) if (!sel || src === sel) for (const r of PUL.data[src].prod) {
     if (r.tgl >= R.a && r.tgl <= R.b) pDays.add(r.tgl);
-    if (r.tgl < R.a || r.tgl > R.b || (D0.cl && (D0.cl === '-' ? r.cl !== '-' : D0.cl === 'MD' ? r.cl !== 'MD' : r.cl !== D0.cl))) continue;
+    if (r.tgl < R.a || r.tgl > R.b || (D0.cl ? (D0.cl === '-' ? r.cl !== '-' : D0.cl === 'MD' ? r.cl !== 'MD' : r.cl !== D0.cl) : !PUL_COL[r.cl])) continue;
     let x = pm.get(r.p); if (!x) pm.set(r.p, x = { p: r.p, n: 0, laba: 0, om: 0, ids: new Set() }); x.n += r.n; x.laba += r.laba; x.om += r.om; x.ids.add(src + '|' + r.k);
   }
   const pl = [...pm.values()].map(x => ({ p: x.p, n: x.n, laba: x.laba, om: x.om, id: x.ids.size }));
