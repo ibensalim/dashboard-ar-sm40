@@ -1371,7 +1371,7 @@ table.ost input.oscx{accent-color:var(--acc);margin:0 8px 0 0;vertical-align:-2p
 td.cbstrong{font-weight:700}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="14 Des 2026 \u00b7 12.00";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="14 Des 2026 \u00b7 12.25";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -4828,7 +4828,7 @@ const arcData = (b, name) => name === 'REGIONAL' ? b.agg.tot : b.agg.m.get(name)
 const arcGoodUp = (kind, i) => kind === 'id' ? (i === 0 || i === 7) : !(i === 0 || i === 7);
 const arcCls = (kind, i, d) => !d ? '' : ((d > 0) === arcGoodUp(kind, i) ? 'arc-g' : 'arc-r');
 const arcN = v => v ? nf0.format(Math.round(v)) : '–';
-const arcPct = (v, t) => t ? nf2.format(v / t * 100) + '%' : '0,00%';
+const arcPct = (v, t) => t && v ? nf2.format(v / t * 100) + '%' : '0,00%';
 const arcTot = a => a.reduce((x, y) => [x[0] + y[0], x[1] + y[1]], [0, 0]);
 const ARC_HC = ['a', 'b', 'c', 'e', 'f', 'g', 'h', 'i'];            // warna kepala tanggal berurutan
 function arcTable(M, name) {
@@ -4847,6 +4847,29 @@ function arcTable(M, name) {
   };
   return `<section class="card arcard"><div class="tblwrap" style="max-height:none"><table class="arc"><thead><tr><th class="arcn" rowspan="2">${esc(name)}</th>${hd1}</tr><tr>${hd2}</tr></thead><tbody>${[0, 1, 2, 3, 4, 5, 6, 7].map(row).join('')}</tbody></table></div></section>`;
 }
+/* tabel per kategori umur: baris = cluster, satu kategori (permintaan pengguna 14 Des, seperti sheet buatannya di bawah blok per cluster).
+   % baris cluster = saldo kategori ÷ Grand Total cluster itu (sama dengan tabel per cluster); % Grand Total = porsi kategori dari total regional.
+   Warna selisih mengikuti aturan baris kategori itu (A naik = baik untuk ID; B–G kebalikannya), termasuk baris Grand Total. */
+function arcCatData(M, ci) {
+  const cl = M.names.filter(n => n !== 'REGIONAL');
+  return { cl, dat: M.blocks.map(b => { const rows = cl.map(n => { const a = arcData(b, n); return { v: a[ci], t: arcTot(a) }; }); return { rows, tot: rows.reduce((s2, x) => [s2[0] + x.v[0], s2[1] + x.v[1]], [0, 0]), reg: arcTot(arcData(b, 'REGIONAL')) }; }) };
+}
+function arcCatTable(M, ci) {
+  const bl = M.blocks, { cl, dat } = arcCatData(M, ci), lab = E.KATEGORI[ci].replace("'", ' · ');
+  const hd1 = bl.map((b, j) => `<th colspan="3" class="arh arh-${j === bl.length - 1 ? 'c' : ARC_HC[j % 8]}">${esc(arcLab(b.ser, b.tgt))}</th>` + (j ? `<th colspan="2" class="arh arh-d">Selisih</th>` : '')).join('');
+  const hd2 = bl.map((b, j) => '<th class="n">ID CICILAN</th><th class="n">SALDO</th><th class="n">%</th>' + (j ? '<th class="n">ID CICILAN</th><th class="n">SALDO</th>' : '')).join('');
+  const row = k => {
+    const tot = k < 0, cells = bl.map((b, j) => {
+      const d = dat[j], v = tot ? d.tot : d.rows[k].v, pct = tot ? arcPct(d.tot[1], d.reg[1]) : arcPct(v[1], d.rows[k].t[1]);
+      let h = `<td class="n">${arcN(v[0])}</td><td class="n">${arcN(v[1])}</td><td class="n">${pct}</td>`;
+      if (j) { const p = dat[j - 1], vp = tot ? p.tot : p.rows[k].v, dn = v[0] - vp[0], ds = v[1] - vp[1];
+        h += `<td class="n arcd ${arcCls('id', ci, dn)}">${dn ? nf0.format(dn) : '–'}</td><td class="n arcd ${arcCls('sd', ci, ds)}">${arcN(ds)}</td>`; }
+      return h;
+    }).join('');
+    return `<tr class="${tot ? 'tot' : ''}"><td class="arcl">${esc(tot ? 'Grand Total' : cl[k])}</td>${cells}</tr>`;
+  };
+  return `<section class="card arcard"><div class="tblwrap" style="max-height:none"><table class="arc"><thead><tr><th class="arcn" rowspan="2">${esc(lab)}</th>${hd1}</tr><tr>${hd2}</tr></thead><tbody>${cl.map((_, k) => row(k)).join('')}${row(-1)}</tbody></table></div></section>`;
+}
 VIEWS.ar = () => {
   const rows = filteredAR(), M = arcModel(), U = UI.arc;
   const md = (k, l) => `<button class="chip" type="button" data-act="arc-mode" data-v="${k}" aria-pressed="${U.mode === k}">${l}</button>`;
@@ -4858,7 +4881,9 @@ VIEWS.ar = () => {
   <span class="tbr"><button class="btn sm pri" type="button" data-act="arc-x">Ekspor Excel</button></span></div>
   <div class="arcctl"><div class="chips">${md('w', 'Mingguan')}${md('m', 'Bulanan')}${md('x', 'Pilih tanggal sendiri')}</div>${manual}</div>
   <p class="cap" style="margin-top:8px">${info} · ${nf0.format(rows.length)} ID cicilan pada tanggal laporan.</p></section>`;
-  const body = !M.ready || M.miss ? `<section class="card"><div class="empty">Memuat data riwayat…</div></section>` : M.names.map(n => arcTable(M, n)).join('');
+  const body = !M.ready || M.miss ? `<section class="card"><div class="empty">Memuat data riwayat…</div></section>` : M.names.map(n => arcTable(M, n)).join('')
+    + `<section class="card"><div class="cardhead"><div><h2>Laporan AR per kategori umur</h2><p class="cap">Satu tabel per kategori umur, barisnya cluster (kolom pekan sama dengan tabel di atas). % baris cluster = porsi saldo kategori itu dari total cluster tersebut; % Grand Total = porsi kategori itu dari total regional. Warna selisih mengikuti aturan kategorinya: A · 0-3 Hari ID naik = hijau, B–G kebalikannya.</p></div></div></section>`
+    + E.KATEGORI.map((_, ci) => arcCatTable(M, ci)).join('');
   const det = U.det ? `<section class="card">${table('ar', AR_TABLE_COLS, rows, { foot: fr => { const t = totals(fr); return AR_TABLE_COLS.map((c, i) => i === 0 ? 'Total' : ['SALDO', 'TOTAL UANG MASUK', 'UANG MASUK SEHARUSNYA', 'SELISIH'].includes(c.l) ? nf0.format(Math.round(E.sumBy(fr, A[c.l]))) : c.l === 'CICILAN TERLEWAT' ? nf2.format(t.ter) : ''); }, title: 'Data AR (DASHBOARD)' })}</section>` : '';
   return `${arDash(rows)}${ctr}${body}<section class="card"><div class="cardhead"><div><h2>Data rinci per akun</h2><p class="cap">Daftar semua ID cicilan (semua kolom hasil rumus) — untuk menelusuri angka di laporan di atas.</p></div><span class="tbr"><button class="btn sm" type="button" data-act="arc-det">${U.det ? 'Sembunyikan' : 'Tampilkan'}</button></span></div></section>${det}`;
 };
@@ -4874,8 +4899,9 @@ async function arcExport() {
   rows.push([]);
   const G = { bg: 'FFC6EFCE', color: 'FF006100' }, Rr = { bg: 'FFFFC7CE', color: 'FF9C0006' };
   const rule = (op, g) => ({ op, val: 0, fill: g.bg, color: g.color });
+  const rowOf = {};
   for (const name of M.names) {
-    const r0 = rows.length + 1, rt = r0 + 9, rA = r0 + 2, rL = r0 + 8;
+    const r0 = rows.length + 1, rt = r0 + 9, rA = r0 + 2, rL = r0 + 8; rowOf[name] = r0;
     const dat = bl.map(b => arcData(b, name));
     const d1 = [], d2 = [{ v: name, s: { b: 1, h: 'center' } }, { v: 'KATEGORI', s: hs(ORG) }];
     bl.forEach((b, j) => {
@@ -4910,8 +4936,44 @@ async function arcExport() {
     }
     rows.push([], []);
   }
+  // blok per kategori umur (baris = cluster), rumus mengacu ke blok per cluster di atas
+  const cl = M.names.filter(x => x !== 'REGIONAL'), regGT = rowOf.REGIONAL + 9;
+  for (let ci = 0; ci < 7; ci++) {
+    const { dat } = arcCatData(M, ci), r0 = rows.length + 1, rA = r0 + 2, rL = r0 + 1 + cl.length, rt = rL + 1;
+    const d1 = [], d2 = [{ v: 'REGIONAL', s: { b: 1, h: 'center' } }, { v: 'KATEGORI', s: hs(ORG) }];
+    bl.forEach((b, j) => {
+      const c0 = st(j), bg = j === nb - 1 ? HC.c : HC[ARC_HC[j % 8]];
+      d1[c0] = UI.arc.mode === 'w' ? { v: arcLab(b.ser, b.tgt), s: hs(bg) } : { v: b.ser, s: hs(bg, 'd-mmm') }; d1[c0 + 1] = { s: hs(bg) }; d1[c0 + 2] = { s: hs(bg) }; merges.push(`${col(c0)}${r0}:${col(c0 + 2)}${r0}`);
+      d2[c0] = { v: 'ID CICILAN', s: hs(ORG) }; d2[c0 + 1] = { v: 'SALDO', s: hs(ORG) }; d2[c0 + 2] = { v: '%', s: hs(ORG) };
+      if (j) { d1[c0 + 3] = { v: 'Selisih', s: hs(HC.d) }; d1[c0 + 4] = { s: hs(HC.d) }; merges.push(`${col(c0 + 3)}${r0}:${col(c0 + 4)}${r0}`); d2[c0 + 3] = { v: 'ID CICILAN', s: hs(ORG) }; d2[c0 + 4] = { v: 'SALDO', s: hs(ORG) }; }
+    });
+    rows.push(d1, d2);
+    for (let k = 0; k <= cl.length; k++) {
+      const tot = k === cl.length, rn = rA + k, src = tot ? 0 : rowOf[cl[k]] + 2 + ci, cgt = tot ? 0 : rowOf[cl[k]] + 9;
+      const line = [{ v: tot ? null : cl[k], s: { b: 1 } }, { v: tot ? 'Grand Total' : E.KATEGORI[ci], s: { b: tot, h: 'left' } }];
+      bl.forEach((b, j) => {
+        const c0 = st(j), x = dat[j], v = tot ? x.tot : x.rows[k].v, sb = { b: tot, h: 'center' }, cA = col(c0), cB = col(c0 + 1);
+        line[c0] = tot ? { f: `SUM(${cA}${rA}:${cA}${rL})`, v: v[0], s: sb } : { f: `${cA}${src}`, v: v[0], s: sb };
+        line[c0 + 1] = tot ? { f: `SUM(${cB}${rA}:${cB}${rL})`, v: v[1], s: Object.assign({ fmt: ACC }, sb) } : { f: `${cB}${src}`, v: v[1], s: Object.assign({ fmt: ACC }, sb) };
+        line[c0 + 2] = tot ? { f: `IFERROR(${cB}${rn}/${cB}$${regGT},0)`, v: x.reg[1] ? v[1] / x.reg[1] : 0, s: { fmt: PC, h: 'center', b: 1 } }
+          : { f: `IFERROR(${cB}${rn}/${cB}$${cgt},0)`, v: x.rows[k].t[1] ? v[1] / x.rows[k].t[1] : 0, s: { fmt: PC, h: 'center' } };
+        if (j) {
+          const p = dat[j - 1], vp = tot ? p.tot : p.rows[k].v, pc = st(j - 1), sd = { b: tot, h: 'center', bd: 1 };
+          line[c0 + 3] = { f: `${cA}${rn}-${col(pc)}${rn}`, v: v[0] - vp[0], s: sd };
+          line[c0 + 4] = { f: `${cB}${rn}-${col(pc + 1)}${rn}`, v: v[1] - vp[1], s: Object.assign({ fmt: ACC }, sd) };
+        }
+      });
+      rows.push(line);
+    }
+    for (let j = 1; j < nb; j++) {   // kategori A: ID naik = hijau, saldo turun = hijau; B–G kebalikannya (baris Grand Total ikut kategorinya)
+      const cI = col(st(j) + 3), cS = col(st(j) + 4), up = ci === 0;
+      cf.push({ ref: `${cI}${rA}:${cI}${rt}`, rules: up ? [rule('greaterThan', G), rule('lessThan', Rr)] : [rule('lessThan', G), rule('greaterThan', Rr)] });
+      cf.push({ ref: `${cS}${rA}:${cS}${rt}`, rules: up ? [rule('lessThan', G), rule('greaterThan', Rr)] : [rule('greaterThan', G), rule('lessThan', Rr)] });
+    }
+    rows.push([], []);
+  }
   const widths = [13, 17]; for (let j = 0; j < nb; j++) { widths.push(11, 16.5, 10); if (j) widths.push(12, 15); }
-  const d = sDate(M.ref), sn = `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
+  const d = sDate(M.base), sn = `${d.getUTCDate()} ${MON[d.getUTCMonth()]}`;
   download(await X.writeStyled([{ name: sn, widths, rows, merges, cf, showGrid: false }]), `LAPORAN_AR_SM40_${fLong(M.base).replace(/ /g, '_')}.xlsx`);
   toast('Laporan AR diekspor ke Excel.');
 }
