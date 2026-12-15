@@ -1436,7 +1436,7 @@ table.ost tr.akred td.osn{color:var(--bad);font-weight:600}
 #arktree .ost td{white-space:nowrap}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="14 Des 2026 \u00b7 17.36";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="15 Des 2026 \u00b7 10.36";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -2002,6 +2002,7 @@ table.ost tr.akred td.osn{color:var(--bad);font-weight:600}
   const DEFAULT_TENOR = [ // KODE, TENOR (x), TENOR HARIAN (hari), PEMBAGI (kolom "3 HARI")
     ['1X', 1, 1, 1], ['8X', 8, 30, 3], ['16X', 16, 60, 3], ['24X', 24, 90, 3], ['32X', 32, 120, 3], ['40X', 40, 150, 3],
     ['30X', 30, 30, 1], ['60X', 60, 60, 1], ['90X', 90, 90, 1], ['150X', 150, 150, 1], ['120X', 120, 120, 1]];
+  const umurBulat = x => typeof x === 'number' && isFinite(x) ? Math.ceil(x - 1e-6) + 0 : x;   // 21,1 hari → 22 (tetap E'22-40 Hari); 12,0 → 12
   const kategori = r => r <= 3 ? KATEGORI[0] : r <= 7 ? KATEGORI[1] : r <= 14 ? KATEGORI[2] : r <= 21 ? KATEGORI[3] : r <= 40 ? KATEGORI[4] : r <= 60 ? KATEGORI[5] : KATEGORI[6];
 
   /* ---------- definisi kolom ---------- */
@@ -2169,7 +2170,7 @@ table.ost tr.akred td.osn{color:var(--bad);font-weight:600}
         const O = tr ? tr[T['ID UPLINE SALES']] : '';
         const P = nameOf(s, O);
         const Q = search('EX', C) ? 'EKSTERNAL' : 'INTERNAL';
-        const R = sub(B1, E);
+        const R = umurBulat(sub(B1, E));   // UMUR AR bilangan bulat (permintaan pengguna 15 Des): dibulatkan ke atas, kategori A–G tetap sama persis
         const m1 = re1.exec(Ct); const S = m1 ? m1[0] : '';
         const ten = S === '' ? null : tenorMap.get(S.toUpperCase());
         const Tt = ten ? ten[2] : '', U = ten ? ten[1] : '';
@@ -2421,7 +2422,7 @@ const pct = (a, b) => b ? Math.round(a / b * 100) : 0;
 const vkey = v => (v === null || v === undefined || v === '') ? BLANK : E.isErr(v) ? '#VALUE!' : txt(v);
 const N = v => isNum(v) ? v : 0;
 
-const AR_FMT = { 'SALDO': 'm', 'TGL AKTIFITAS': 'dt', 'BULAN': 'i', 'TGL': 'i', 'TAHUN': 'y', 'TGL TRX': 'dt', 'UMUR AR': 'd1', 'TEMPO HARIAN': 'i', 'TEMPO': 'i', 'JATUH TEMPO': 'dt', 'MINGGU': 'i', 'CICILAN BERJALAN': 'i', 'FINAL JUMLAH CICILAN SEHARUSNYA': 'd2', '3 HARI': 'i', 'SISA HARI': 'd1', 'DP': 'm', 'HARGA BELI': 'm', 'HARGA JUAL': 'm', 'LABA': 'm', 'CICILAN PERTAGIHAN': 'm', 'TOTAL UANG MASUK': 'm', 'UANG MASUK SEHARUSNYA': 'm', 'SELISIH': 'm', 'CICILAN TERLEWAT': 'd2' };
+const AR_FMT = { 'SALDO': 'm', 'TGL AKTIFITAS': 'dt', 'BULAN': 'i', 'TGL': 'i', 'TAHUN': 'y', 'TGL TRX': 'dt', 'UMUR AR': 'i', 'TEMPO HARIAN': 'i', 'TEMPO': 'i', 'JATUH TEMPO': 'dt', 'MINGGU': 'i', 'CICILAN BERJALAN': 'i', 'FINAL JUMLAH CICILAN SEHARUSNYA': 'd2', '3 HARI': 'i', 'SISA HARI': 'd1', 'DP': 'm', 'HARGA BELI': 'm', 'HARGA JUAL': 'm', 'LABA': 'm', 'CICILAN PERTAGIHAN': 'm', 'TOTAL UANG MASUK': 'm', 'UANG MASUK SEHARUSNYA': 'm', 'SELISIH': 'm', 'CICILAN TERLEWAT': 'd2' };
 const TRX_FMT = { 'TGL DAFTAR': 'dt', 'TGL AKTIVITAS': 'dt', 'H.BELI': 'm', 'H.JUAL': 'm', 'LABA': 'm', 'DP': 'm' };
 const XF = { m: 'n', i: 'n', dt: 'd', d1: 'f', d2: 'f', p: 'p' };
 const CB_FMT = { 'TANGGAL': 'dt', 'TGL TRX': 'dt', 'H.BELI': 'm', 'H.JUAL': 'm', 'LABA': 'm', 'DP': 'm', '% OMSET': 'p', '% MARKUP': 'p', 'DP HARI INI': 'm', 'MUTASI': 'm', 'FINAL': 'm', 'CB': 'm', 'JML MUTASI': 'i', 'TRX BARU': 'i' };
@@ -3034,7 +3035,7 @@ function ringkasanMsol() {
     let det = '';
     if (open && g.length) {
       const list = g.slice().sort((x, y) => N(x[A.SALDO]) - N(y[A.SALDO]));
-      det = `<div class="agdet"><table><thead><tr><th>ID cicilan</th><th>Nama</th><th>Sales</th><th class="n">Umur (hari)</th><th class="n">Saldo</th></tr></thead><tbody>${list.slice(0, 200).map(r => `<tr><td class="num">${esc(txt(r[A['ID CICILAN']]))}</td><td class="wrapcell">${esc(txt(r[A.NAMA]))}</td><td>${esc(txt(r[A['NAMA UPLINE SALES']]) || '(kosong)')}</td><td class="n">${esc(fmt(r[A['UMUR AR']], 'd1'))}</td><td class="n neg">${esc(fmt(r[A.SALDO], 'm'))}</td></tr>`).join('')}<tr class="tot"><td colspan="4">Total ${esc(k)} — ${nf0.format(g.length)} ID cicilan</td><td class="n">${nf0.format(sk)}</td></tr></tbody></table>${list.length > 200 ? `<p class="note">Menampilkan 200 dari ${nf0.format(list.length)} — lengkapnya di tab Data AR (filter Umur AR).</p>` : ''}</div>`;
+      det = `<div class="agdet"><table><thead><tr><th>ID cicilan</th><th>Nama</th><th>Sales</th><th class="n">Umur (hari)</th><th class="n">Saldo</th></tr></thead><tbody>${list.slice(0, 200).map(r => `<tr><td class="num">${esc(txt(r[A['ID CICILAN']]))}</td><td class="wrapcell">${esc(txt(r[A.NAMA]))}</td><td>${esc(txt(r[A['NAMA UPLINE SALES']]) || '(kosong)')}</td><td class="n">${esc(fmt(r[A['UMUR AR']], 'i'))}</td><td class="n neg">${esc(fmt(r[A.SALDO], 'm'))}</td></tr>`).join('')}<tr class="tot"><td colspan="4">Total ${esc(k)} — ${nf0.format(g.length)} ID cicilan</td><td class="n">${nf0.format(sk)}</td></tr></tbody></table>${list.length > 200 ? `<p class="note">Menampilkan 200 dari ${nf0.format(list.length)} — lengkapnya di tab Data AR (filter Umur AR).</p>` : ''}</div>`;
     }
     return `<div class="agrow${open ? ' open' : ''}"><button class="brow agbtn" type="button" data-act="ag" data-v="${esc(k)}" aria-expanded="${open}" ${g.length ? '' : 'disabled'}><span class="lab"><span class="car">${g.length ? (open ? '▾' : '▸') : ''}</span>${esc(k.replace("'", ' · '))}</span><span class="tw"><span class="track" style="width:${Math.max(Math.abs(sk) / kMax * 100, .5)}%"><span class="seg" style="flex:1 1 0;background:var(${AGE_VARS[i]})" data-tip="${esc(`${k}\n${nf0.format(g.length)} ID cicilan\nΣ saldo ${fRp(sk)}`)}"></span></span></span><span class="val">${fShort(sk)} <b class="kp">${kPct[i]}%</b><small>${nf0.format(g.length)} ID · ${nPct[i]}% akun</small></span></button>${det}</div>`;
   }).join('');
@@ -4813,7 +4814,7 @@ function dropRows() {
 }
 const DROP_COLS = [
   { l: 'ID CICILAN', get: r => r[A['ID CICILAN']] }, { l: 'NAMA', get: r => r[A.NAMA], w: 1 }, { l: 'KETERANGAN', get: r => r[A.KETERANGAN] }, { l: 'CLUSTER', get: r => r[A.CLUSTER] },
-  { l: 'UMUR AR', get: r => r[A['UMUR AR']], f: 'd1', n: 1 }, { l: 'TOTAL UANG MASUK', get: r => r[A['TOTAL UANG MASUK']], f: 'm', n: 1 },
+  { l: 'UMUR AR', get: r => r[A['UMUR AR']], f: 'i', n: 1 }, { l: 'TOTAL UANG MASUK', get: r => r[A['TOTAL UANG MASUK']], f: 'm', n: 1 },
   { l: 'DP', get: r => r[A.DP], f: 'm', n: 1 }, { l: 'HARGA BELI', get: r => r[A['HARGA BELI']], f: 'm', n: 1 }, { l: 'HARGA JUAL', get: r => r[A['HARGA JUAL']], f: 'm', n: 1 }, { l: 'LABA', get: r => r[A.LABA], f: 'm', n: 1 },
   { l: 'DROPING', get: r => N(r[A['HARGA BELI']]) - N(r[A['TOTAL UANG MASUK']]), f: 'm', n: 1 }, { l: 'OUTSTANDING', get: r => N(r[A['HARGA JUAL']]) - N(r[A['TOTAL UANG MASUK']]), f: 'm', n: 1 }];
 VIEWS.droping = () => {
