@@ -1434,9 +1434,11 @@ table.ost tr.akred td.osn{color:var(--bad);font-weight:600}
 .akkol{display:inline-flex;align-items:center;gap:6px;white-space:nowrap}
 .akkol i{width:9px;height:9px;border-radius:2px;display:inline-block}
 #arktree .ost td{white-space:nowrap}
+
+.histbar.tenwarn{background:color-mix(in srgb,var(--bad) 10%,var(--panel));border-color:var(--bad)}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="15 Des 2026 \u00b7 10.36";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="15 Des 2026 \u00b7 11.04";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -2000,8 +2002,8 @@ table.ost tr.akred td.osn{color:var(--bad);font-weight:600}
   const JADWAL = { SN: 'SENIN-KAMIS', SL: 'SELASA-JUMAT', RB: 'RABU-SABTU', SH: 'HARIAN' };
   const KATEGORI = ["A'0-3 Hari", "B'4-7 Hari", "C'8-14 Hari", "D'15-21 Hari", "E'22-40 Hari", "F'41-60 Hari", "G'Di atas 60 Hari"];
   const DEFAULT_TENOR = [ // KODE, TENOR (x), TENOR HARIAN (hari), PEMBAGI (kolom "3 HARI")
-    ['1X', 1, 1, 1], ['8X', 8, 30, 3], ['16X', 16, 60, 3], ['24X', 24, 90, 3], ['32X', 32, 120, 3], ['40X', 40, 150, 3],
-    ['30X', 30, 30, 1], ['60X', 60, 60, 1], ['90X', 90, 90, 1], ['150X', 150, 150, 1], ['120X', 120, 120, 1]];
+    ['1X', 1, 1, 1], ['8X', 8, 30, 3], ['16X', 16, 60, 3], ['24X', 24, 90, 3], ['32X', 32, 120, 3], ['40X', 40, 150, 3], ['50X', 50, 150, 3], ['20X', 20, 75, 3],
+    ['30X', 30, 30, 1], ['60X', 60, 60, 1], ['90X', 90, 90, 1], ['150X', 150, 150, 1], ['120X', 120, 120, 1], ['180X', 180, 180, 1]];
   const umurBulat = x => typeof x === 'number' && isFinite(x) ? Math.ceil(x - 1e-6) + 0 : x;   // 21,1 hari → 22 (tetap E'22-40 Hari); 12,0 → 12
   const kategori = r => r <= 3 ? KATEGORI[0] : r <= 7 ? KATEGORI[1] : r <= 14 ? KATEGORI[2] : r <= 21 ? KATEGORI[3] : r <= 40 ? KATEGORI[4] : r <= 60 ? KATEGORI[5] : KATEGORI[6];
 
@@ -2074,7 +2076,10 @@ table.ost tr.akred td.osn{color:var(--bad);font-weight:600}
   /* bagian yang tidak bergantung tanggal acuan: DATABASE + DATA TRX (+ fungsi lookup) */
   function buildCtx(state) {
     const srcs = state.order.filter(s => state.data[s]);
-    const tenorRows = (state.settings && state.settings.tenor) || DEFAULT_TENOR;
+    const savedT = (state.settings && state.settings.tenor) || DEFAULT_TENOR;
+    // kode bawaan yang belum ada di pengaturan tersimpan ikut dipakai (mis. 50X baru), pengaturan user tetap menang
+    const savedK = new Set(savedT.map(r => String(r[0]).toUpperCase()));
+    const tenorRows = savedT.concat(DEFAULT_TENOR.filter(r => !savedK.has(r[0])));
     const tenorMap = new Map(tenorRows.map(r => [String(r[0]).toUpperCase(), r]));
     const pembagi = u => { if (typeof u !== 'number') return 1; const r = tenorRows.find(x => x[1] === u); return r ? r[3] : 1; };
 
@@ -2753,7 +2758,17 @@ function render() {
   document.body.classList.toggle('noscroll', (UI.tab === 'pivot' && !!UI.pv.full) || !!UI.fs);
   renderStatus();
   const banner = R.hist ? `<div class="histbar"><span>Menampilkan <b>data riwayat per ${fLong(R.refSerial)}</b> — hanya baca.${R.virt ? ` Direkonstruksi dari DATA MUTASI: saldo pasti sesuai sisa saldo${R.est ? `, umur ${nf0.format(R.est)} akun perkiraan (aktivitas terakhirnya sebelum data mutasi)` : ''}.` : ''}${UI.tab === 'trx' || UI.tab === 'db' ? ' Data TRX & Database selalu versi terkini.' : ''}${UI.tab === 'harian' || UI.tab === 'lpcb' || UI.tab === 'mut' ? ' Laporan harian, LP-CB & mutasi berakhir di tanggal ini.' : ''}</span><button class="btn sm pri" type="button" data-act="asof-now">Kembali ke data terkini</button></div>` : '';
-  try { v.innerHTML = (AKS_ADM.includes(UI.tab) || UI.tab === '__none' ? '' : banner) + VIEWS[UI.tab](); if (UI.tab === 'hist') showStoreInfo(); v.querySelectorAll('input[data-ind]').forEach(x => { x.indeterminate = true; }); try { secApply(v); } catch (e) { console.error(e); } } catch (e) { console.error(e); v.innerHTML = `<div class="card empty">Terjadi kesalahan saat menampilkan: ${esc(e.message)}</div>`; }
+  try { v.innerHTML = (AKS_ADM.includes(UI.tab) || UI.tab === '__none' ? '' : banner) + (TENOR_WARN_TABS.includes(UI.tab) ? tenorWarn() : '') + VIEWS[UI.tab](); if (UI.tab === 'hist') showStoreInfo(); v.querySelectorAll('input[data-ind]').forEach(x => { x.indeterminate = true; }); try { secApply(v); } catch (e) { console.error(e); } } catch (e) { console.error(e); v.innerHTML = `<div class="card empty">Terjadi kesalahan saat menampilkan: ${esc(e.message)}</div>`; }
+}
+
+/* kode tenor di nama cicilan (mis. "70X") yang belum ada di Tabel tenor → CICILAN PERTAGIHAN & SELISIH kosong; beri tahu agar ditambahkan */
+const TENOR_WARN_TABS = ['ar', 'pivot', 'sales', 'bayar'];
+function tenorWarn() {
+  if (!R || !R.ar) return '';
+  const iS = E.AR_COLS.indexOf('CICILAN'), iU = E.AR_COLS.indexOf('TEMPO'), m = new Map();
+  for (const r of R.ar) { const k = r[iS]; if (k && typeof r[iU] !== 'number') m.set(k, (m.get(k) || 0) + 1); }
+  if (!m.size) return '';
+  return `<div class="histbar tenwarn"><span>Kode tenor belum ada di Tabel tenor: <b>${[...m].map(([k, n]) => `${esc(k)} (${nf0.format(n)} akun)`).join(', ')}</b> — CICILAN PERTAGIHAN &amp; SELISIH akun tersebut kosong sampai kodenya ditambahkan.</span><button class="btn sm pri" type="button" data-act="open-set">Tambah di Pengaturan</button></div>`;
 }
 
 /* ===== BAGIAN HALAMAN: tiap kartu berjudul bisa dilipat (tinggal judulnya) atau disembunyikan lewat "Pilih bagian".
@@ -5539,19 +5554,22 @@ function pvBuild(c, src) {
   const push = row => { if (body.length >= MAX) { capped = true; return false; } body.push(row); return true; };
   const flags = new Array(rf.length).fill(true);
   const paths = [];
+  // tombol −/+ seragam per kolom: kolom dapat tombol di SEMUA barisnya bila ada satu saja item di kolom itu yang isinya > 1 (atau sedang dilipat)
+  const togCol = new Array(rf.length).fill(false);
+  if (rf.length > 1) (function scan(n, d) { if (d >= rf.length - 1) return; for (const ch of n.ch.values()) { if (ch.ch.size > 1 || coll.has(ch.path)) togCol[d] = true; scan(ch, d + 1); } })(root, 0);
+  const canTog = (n, d) => !!n && togCol[d] && (n.ch.size > 0 || coll.has(n.path));
   function walk(node, d, L, P, NN) {
     for (const ch of kids(node, d)) {
       if (capped) return;
       for (let j = d; j < rf.length; j++) flags[j] = true;
       const LL = L.concat([labs[rf[d].n].get(ch.k).l]), PP = P.concat([ch.path]), NP = NN.concat([ch]);
-      const canTog = n => n && (n.ch.size > 1 || coll.has(n.path));
       const leaf = d === rf.length - 1, closed = !leaf && coll.has(ch.path);
       if (c.layout === 'cmp') {
-        if (!push({ kind: leaf ? 'leaf' : 'grp', top: d === 0 && body.length > 0, cells: [{ t: LL[d], ind: d, tog: !leaf && canTog(ch) ? ch.path : null, open: !closed, b: !leaf }].concat(vcells(ch.path)) })) return;
+        if (!push({ kind: leaf ? 'leaf' : 'grp', top: d === 0 && body.length > 0, cells: [{ t: LL[d], ind: d, tog: !leaf && canTog(ch, d) ? ch.path : null, open: !closed, b: !leaf }].concat(vcells(ch.path)) })) return;
         if (!leaf && !closed) walk(ch, d + 1, LL, PP, NP);
       } else if (leaf || closed) {
         const top = flags[0] && body.length > 0;
-        const lc = []; for (let i = 0; i < rf.length; i++) { const show = i < LL.length && (c.rep || flags[i]); lc.push({ t: show ? LL[i] : '', tog: show && i < rf.length - 1 && canTog(NP[i]) ? PP[i] : null, open: !coll.has(PP[i]), b: i === 0 && show }); }
+        const lc = []; for (let i = 0; i < rf.length; i++) { const show = i < LL.length && (c.rep || flags[i]); lc.push({ t: show ? LL[i] : '', tog: show && i < rf.length - 1 && canTog(NP[i], i) ? PP[i] : null, open: !coll.has(PP[i]), b: i === 0 && show }); }
         if (!push({ kind: closed ? 'grp' : 'leaf', top, cells: lc.concat(vcells(ch.path)) })) return;
         for (let i = 0; i < LL.length; i++) flags[i] = false;
       } else {
@@ -7092,7 +7110,7 @@ let armed = null;
 function openSettings() {
   const st = S.settings || {}, ref = refDate(), d = sDate(ref);
   const iso = `${d.getUTCFullYear()}-${p2(d.getUTCMonth() + 1)}-${p2(d.getUTCDate())}`;
-  const tenor = (st.tenor || E.DEFAULT_TENOR);
+  const tenor = (() => { const t = st.tenor || E.DEFAULT_TENOR, k = new Set(t.map(r => String(r[0]).toUpperCase())); return t.concat(E.DEFAULT_TENOR.filter(r => !k.has(r[0]))); })();   // kode bawaan baru (mis. 50X) ikut tampil
   dlg(`${dlgHead('Pengaturan')}<div class="db set">
     <h3>Tema tampilan</h3>
     <div class="themepick">${THEMES.map(([k, l]) => `<button type="button" class="sw-${k}" data-theme-set="${k}" aria-pressed="${curTheme() === k}"><i></i>${l}</button>`).join('')}</div>
@@ -7266,6 +7284,7 @@ function bind() {
       case 'gocmp': UI.tab = 'cmp'; if (v) { UI.cmp.mode = v; UI.cmp.a = ''; UI.cmp.b = ''; } if (a.dataset.dim) UI.cmp.dim = a.dataset.dim; savePrefs(); render(); scrollTo({ top: 0 }); break;
       case 'asof': viewAsOf(v); scrollTo({ top: 0 }); break;
       case 'asof-now': viewAsOf(''); break;
+      case 'open-set': openSettings(); break;
       case 'snapnow': { const ref = refDate(); const rows = RCUR.ar; saveSnapshot(rows, ref, 'manual').then(() => { toast(`Snapshot ${fLong(ref)} tersimpan.`); render(); }); break; }
       case 'snapdel': {
         if (armed !== 'snap:' + v) { armed = 'snap:' + v; a.textContent = 'Yakin hapus?'; a.classList.add('acc'); setTimeout(() => { if (armed === 'snap:' + v) armed = null; }, 4000); break; }
