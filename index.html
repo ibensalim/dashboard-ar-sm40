@@ -1442,7 +1442,7 @@ button.lnk{background:none;border:0;padding:0;font:inherit;color:var(--accInk);t
 tr.tot.avg td{font-weight:500;background:var(--panel);border-top:1px dashed var(--line);color:var(--ink2)}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="18 Des 2026 \u00b7 17.23";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="18 Des 2026 \u00b7 17.35";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -4425,8 +4425,8 @@ const osOpenBtns = v => `<button class="btn sm" type="button" data-act="os-all" 
 
 /* ---------- INVOICE SALES: dashboard pembayaran realtime + tagihan mitra yang jadwalnya jatuh di periode terpilih ---------- */
 const IVS = { tab: 'g', cl: null, open: new Set(), copen: new Set(), d: '', per: 'd', a: '', b: '', jd: null };
-const IV_PUL = ['PLATINUM', 'GOLD', 'SILVER', 'BRONZE', 'MP', 'SH', 'START'], IV_CIC = ['MS'];
-const IV_TABS = [['g', 'GABUNGAN', 'PLATINUM, GOLD, SILVER, BRONZE, MP, SH, START, MS'], ['p', 'PULSA', 'PLATINUM, GOLD, SILVER, BRONZE, MP, SH, START'], ['c', 'CICILAN', 'MS']];
+const IV_PUL = ['MASTER', 'PLATINUM', 'GOLD', 'SILVER', 'BRONZE', 'MP', 'SH', 'START'], IV_CIC = ['MS'];   // MASTER (LIMIT MASTER PRIME) ditambah 18 Des 2026
+const IV_TABS = [['g', 'GABUNGAN', 'MASTER, PLATINUM, GOLD, SILVER, BRONZE, MP, SH, START, MS'], ['p', 'PULSA', 'MASTER, PLATINUM, GOLD, SILVER, BRONZE, MP, SH, START'], ['c', 'CICILAN', 'MS']];
 const IV_PER = [['d', 'Hari itu'], ['7', '7 hari'], ['m', 'Bulan ini'], ['r', 'Dari–sampai']];
 const IV_JD = [['SN', 'Senin–Kamis'], ['SL', 'Selasa–Jumat'], ['RB', 'Rabu–Sabtu'], ['SH', 'Harian'], ['-', 'Belum terjadwal']];
 const isoAdd = (iso, n) => { const x = new Date(iso + 'T00:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
