@@ -1440,9 +1440,121 @@ table.ost thead th.sortable:hover{color:#fff;text-decoration:underline}
 table.ost thead th.sortable .sa{opacity:.6;color:inherit}
 button.lnk{background:none;border:0;padding:0;font:inherit;color:var(--accInk);text-decoration:underline;cursor:pointer}
 tr.tot.avg td{font-weight:500;background:var(--panel);border-top:1px dashed var(--line);color:var(--ink2)}
+table.ost thead tr.osg1 th{height:26px;box-sizing:border-box}
+table.ost thead tr.osg2 th{top:26px}
+table.ost thead th.osgrp{text-align:center;border-left:1px solid rgba(255,255,255,.55);border-bottom:1px solid rgba(255,255,255,.35)}
+table.ost th.gs,table.ost td.gs{border-left:1px solid var(--line)}
+table.ost thead th.gs{border-left-color:rgba(255,255,255,.55)}
+table.ost thead tr.osg2 th:first-child{left:auto;min-width:0;max-width:none;white-space:nowrap;z-index:2}
+
+/* ===== Tampilan Windows / HP (18 Des 2026) ===== */
+.vwsel{display:inline-flex;gap:2px;align-items:center;padding:3px;border:1px solid var(--line);border-radius:999px;background:var(--panel)}
+.vwb{display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:0 10px;border:0;border-radius:999px;background:transparent;color:var(--ink2);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer}
+.vwb svg{width:16px;height:16px}
+.vwb[aria-pressed=true]{background:var(--ink);color:var(--panel)}
+.vwz{min-height:28px;border:0;border-radius:999px;background:var(--line2);color:var(--ink);font:inherit;font-size:12.5px;font-weight:600;padding:0 6px;cursor:pointer}
+html.vwin .vwsel{display:none}
+:root[data-theme=warm] .vwsel{background:rgba(255,255,255,.16);border-color:rgba(255,255,255,.6)}
+:root[data-theme=warm] .vwb{color:#fff}
+:root[data-theme=warm] .vwb[aria-pressed=true]{background:#fff;color:#3A2618}
+#vwf{position:fixed;inset:0;z-index:300;background:rgba(14,16,38,.82);-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);display:flex;flex-direction:column;align-items:center;gap:10px;padding:12px}
+html.vwfon,html.vwfon body{overflow:hidden}
+.vwfbar{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;color:#fff;font-size:13px}
+.vwfbar b{display:inline-flex;align-items:center;gap:6px}
+.vwfbar svg{width:16px;height:16px}
+.vwfz{display:inline-flex;align-items:center;gap:4px}
+.vwfz .chip{background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.35)}
+.vwfz .chip[aria-pressed=true]{background:#fff;color:#141734}
+.vwfph{position:relative;overflow:hidden;border-radius:26px;border:8px solid #111;box-sizing:content-box;background:var(--bg);box-shadow:0 20px 60px rgba(0,0,0,.45)}
+.vwfph iframe{position:absolute;left:0;top:0;border:0;transform-origin:0 0;background:var(--bg)}
+
+/* bot bisa digeser: panel & gelembung ikut sisi tempat bot berada */
+.rbfab{touch-action:none}
+.rbw.rbdrag .rbfab{cursor:grabbing;transform:scale(1.08)}
+.rbw.rbdrag .rbtip,.rbw.rbdrag .rbpeek{display:none}
+.rbw.rbleft .rbp,.rbw.rbleft .rbpeek{right:auto;left:0}
+.rbw.rbleft .rbp{transform-origin:bottom left}
+.rbw.rbleft .rbpeek{border-radius:16px 16px 16px 4px}
+.rbw.rbleft .rbtip{right:auto;left:76px}
+.rbw.rbtop .rbp,.rbw.rbtop .rbpeek{bottom:auto;top:80px}
+.rbw.rbtop .rbp{transform-origin:top right}
+@media (max-width:700px){
+  .rbfab{width:52px;height:52px;padding:5px 6px 3px}
+  .rbfab .rb{width:40px}
+  .rbtip{display:none}
+}
+@media (max-width:560px){.rbw.rbleft .rbp,.rbw.rbtop .rbp{left:8px;right:8px;top:8px;bottom:86px}}
+
+/* ===== Tampilan HP: cukup gulir ke bawah, tidak ada yang digeser ke samping ===== */
+.ossm{display:none}
+@media (max-width:700px){
+  /* bar atas: tombol-tombol turun ke baris berikutnya, tidak digeser ke samping */
+  .top .actions{flex-wrap:wrap;overflow-x:visible;padding-bottom:0;gap:6px}
+  .top .actions .btn{min-height:32px;padding:0 9px;font-size:12.5px;gap:5px}
+  .top .actions .btn svg{width:15px;height:15px}
+  .asof{min-height:32px;padding:0 2px 0 8px;font-size:12px}
+  .asof select{min-height:30px;max-width:170px;font-size:12.5px}
+  .themes .sw{width:24px;height:24px}.themes .sw i{width:16px;height:16px}
+  .hrctl,.chips,.oschk,.tbar{flex-wrap:wrap}
+  .hrctl select,.hrctl input{max-width:100%}
+
+  /* tabel pohon (INVOICE SALES, PENCAPAIAN SALES, status AR): tiap baris jadi kartu, nilai tersusun ke bawah */
+  .ossm{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:13px;color:var(--ink2)}
+  .ossm select{flex:1;min-width:0;min-height:34px;border:1px solid var(--line);border-radius:8px;padding:0 8px;background:var(--panel);color:var(--ink);font-size:13px}
+  .tblwrap.ostw{overflow:visible!important;max-height:none!important;border:0;background:transparent;border-radius:0}
+  table.ost,table.ost tbody{display:block;width:100%}
+  table.ost thead{display:none}
+  table.ost tbody tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;padding:8px 10px;margin:0 0 6px;border:1px solid var(--line2);border-radius:10px;background:var(--panel)}
+  table.ost tbody tr.osl0{border-color:var(--line)}
+  table.ost tbody tr.osl1{margin-left:8px}
+  table.ost tbody tr.osl2{margin-left:16px}
+  table.ost tbody td,table.ost tbody td.osn{display:block;position:static;min-width:0;max-width:none;border:0;padding:1px 0;text-align:left;background:transparent!important;white-space:normal;overflow-wrap:anywhere}
+  table.ost tbody tr.osl0 td{background:transparent}
+  table.ost tbody tr.osl0{background:var(--hi)}
+  table.ost tbody tr.tot{background:var(--line2)}
+  table.ost tbody td.osn{grid-column:1/-1;font-size:13.5px;padding-bottom:3px}
+  table.ost tbody td[data-l]::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:500;color:var(--ink2);letter-spacing:.01em}
+  table.ost tbody td.z{display:none}
+  table.ost tbody td.gs{border:0}
+  table.ost tbody td[colspan]{grid-column:1/-1}
+
+  /* tabel umum (yang belum punya tampilan HP sendiri): baris jadi kartu, judul kolom jadi tombol urut/filter yang turun ke bawah */
+  .fsbox[data-tid]:not([data-tid=pbsales]):not([data-tid=pbcl])>.tblwrap{overflow:visible;max-height:none;border:0;background:transparent}
+  .fsbox[data-tid]:not([data-tid=pbsales]):not([data-tid=pbcl])>.tblwrap>table:not(.pbm):not(.pbsumt){display:block;width:100%;min-width:0}
+  .fsbox[data-tid]:not([data-tid=pbsales]):not([data-tid=pbcl])>.tblwrap>table:not(.pbm):not(.pbsumt)>thead{display:block}
+  .fsbox[data-tid]:not([data-tid=pbsales]):not([data-tid=pbcl])>.tblwrap>table:not(.pbm):not(.pbsumt)>thead>tr{display:flex;flex-wrap:wrap;gap:5px;padding:0 0 8px}
+  .fsbox[data-tid]:not([data-tid=pbsales]):not([data-tid=pbcl])>.tblwrap>table:not(.pbm):not(.pbsumt)>thead>tr>th{position:static;display:inline-flex;align-items:center;gap:2px;padding:3px 8px;border:1px solid var(--line);border-radius:999px;font-size:11px;white-space:nowrap;min-width:0;max-width:100%}
+  .fsbox[data-tid]:not([data-tid=pbsales]):not([data-tid=pbcl])>.tblwrap>table:not(.pbm):not(.pbsumt)>thead .mvb{display:none}
+  .fsbox[data-tid]:not([data-tid=pbsales]):not([data-tid=pbcl])>.tblwrap>table:not(.pbm):not(.pbsumt)>tbody{display:block}
+  .fsbox[data-tid]:not([data-tid=pbsales]):not([data-tid=pbcl])>.tblwrap>table:not(.pbm):not(.pbsumt)>tbody>tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;padding:8px 10px;margin:0 0 6px;border:1px solid var(--line2);border-radius:10px;background:var(--panel)}
+  .fsbox[data-tid]:not([data-tid=pbsales]):not([data-tid=pbcl])>.tblwrap>table:not(.pbm):not(.pbsumt)>tbody>tr.tkid{margin-left:12px}
+  .fsbox[data-tid]:not([data-tid=pbsales]):not([data-tid=pbcl])>.tblwrap>table:not(.pbm):not(.pbsumt)>tbody>tr>td{display:block;position:static;border:0;padding:1px 0;text-align:left;white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:none}
+  .fsbox[data-tid]:not([data-tid=pbsales]):not([data-tid=pbcl])>.tblwrap>table:not(.pbm):not(.pbsumt)>tbody>tr>td:first-child{grid-column:1/-1;font-weight:600}
+  .fsbox[data-tid]:not([data-tid=pbsales]):not([data-tid=pbcl])>.tblwrap>table:not(.pbm):not(.pbsumt)>tbody>tr>td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:500;color:var(--ink2)}
+  .fsbox[data-tid]:not([data-tid=pbsales]):not([data-tid=pbcl])>.tblwrap>table:not(.pbm):not(.pbsumt)>tbody>tr>td[colspan]{grid-column:1/-1}
+}
+@media (max-width:700px){
+  /* bar atas di HP ikut tergulir (tidak dibekukan) supaya layar tidak habis untuk tombol */
+  header.top{position:relative}
+  .bar{top:0}
+  .pvp{top:12px;max-height:calc(100vh - 24px)}
+  table.ost tbody td,table.ost tbody td.n{text-align:left!important}
+  table.ost tbody td.osn .osin{display:none}
+  .fsbox[data-tid]:not([data-tid=pbsales]):not([data-tid=pbcl])>.tblwrap>table:not(.pbm):not(.pbsumt)>tbody>tr>td{text-align:left!important}
+}
+@media (max-width:700px){
+  .tblwrap.hpcw{overflow:visible;max-height:none;border:0;background:transparent}
+  table.hpc,table.hpc>tbody{display:block;width:100%}
+  table.hpc>thead{display:none}
+  table.hpc>tbody>tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;padding:8px 10px;margin:0 0 6px;border:1px solid var(--line2);border-radius:10px;background:var(--panel)}
+  table.hpc>tbody>tr>td{display:block;position:static;border:0;padding:1px 0;text-align:left!important;white-space:normal;overflow-wrap:anywhere;min-width:0;max-width:none}
+  table.hpc>tbody>tr>td:first-child,table.hpc>tbody>tr>td[colspan]{grid-column:1/-1;font-weight:600}
+  table.hpc>tbody>tr>td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:500;color:var(--ink2)}
+}
+@media (max-width:700px){.kpi .v{white-space:normal;overflow-wrap:anywhere}}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="18 Des 2026 \u00b7 17.35";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="18 Des 2026 \u00b7 18.01";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -2537,6 +2649,63 @@ function refDate() {
   if (st.refMode === 'manual' && isNum(st.refDate)) return st.refDate;
   return E.todaySerial();   // hari ini (realtime); sebelumnya TODAY()-1 seperti sel B1 di Excel
 }
+/* ===== Tampilan Windows / HP (18 Des 2026) =====
+   VW.m: 'auto' | 'pc' (tata letak Windows) | 'hp' (tata letak HP); VW.z: ukuran tampilan HP (0 = bawaan).
+   HP / tablet: lewat meta viewport (Windows = lebar halaman 1280 px; HP = lebar layar ÷ ukuran, jadi huruf & tombol mengecil).
+   Komputer: HP = pratinjau di dalam bingkai HP (iframe ?vhp=1, lebar 412 px) — semua aturan tampilan HP ikut berlaku di dalamnya. */
+const VW_Z = [0.7, 0.8, 0.9, 1], VW_ZHP = 0.8;
+const VW = (() => { let o = {}; try { o = JSON.parse(localStorage.getItem('ar-view') || '{}') || {}; } catch (e) { } return { m: ['auto', 'pc', 'hp'].includes(o.m) ? o.m : 'auto', z: VW_Z.includes(o.z) ? o.z : 0 }; })();
+const VW_IN = /[?&]vhp=1(&|$)/.test(location.search);
+const vwTouch = () => !!(window.matchMedia && matchMedia('(pointer:coarse)').matches) && Math.min(screen.width, screen.height) <= 900;
+const vwPhone = () => vwTouch() && Math.min(screen.width, screen.height) <= 520;
+const vwEff = () => VW.m === 'auto' ? (vwTouch() ? 'hp' : 'pc') : VW.m;
+const vwZ = () => VW.z || (vwPhone() || !vwTouch() ? VW_ZHP : 1);
+const vwSave = () => { try { localStorage.setItem('ar-view', JSON.stringify(VW)); } catch (e) { } };
+const VW_IC = { pc: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>', hp: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><path d="M11 18.5h2"/></svg>' };
+const vwCtl = () => `<div class="vwsel" role="group" aria-label="Tampilan"><button class="vwb" type="button" data-vwset="pc" title="Tampilan Windows (komputer)">${VW_IC.pc}<span>Windows</span></button><button class="vwb" type="button" data-vwset="hp" title="Tampilan HP">${VW_IC.hp}<span>HP</span></button><select class="vwz" data-vwzsel aria-label="Ukuran tampilan HP" title="Ukuran tampilan HP">${VW_Z.map(z => `<option value="${z}">${Math.round(z * 100)}%</option>`).join('')}</select></div>`;
+function vwApply() {
+  if (VW_IN) { document.documentElement.classList.add('vwin'); return; }
+  const meta = document.querySelector('meta[name=viewport]');
+  if (vwTouch()) {
+    if (meta) {
+      if (vwEff() === 'pc') meta.setAttribute('content', 'width=1280');
+      else { const land = window.matchMedia && matchMedia('(orientation: landscape)').matches, w = land ? Math.max(screen.width, screen.height) : Math.min(screen.width, screen.height), z = vwZ();
+        meta.setAttribute('content', z >= 1 ? 'width=device-width,initial-scale=1' : `width=${Math.round(w / z)},initial-scale=${z}`); }
+    }
+  } else vwFrame(vwEff() === 'hp');
+  vwSync();
+}
+function vwSync() {
+  const e = vwEff(), z = vwZ();
+  document.querySelectorAll('[data-vwset]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vwset === e)));
+  document.querySelectorAll('[data-vwzsel]').forEach(x => { x.value = String(z); x.hidden = e !== 'hp'; });
+  document.querySelectorAll('[data-vwz]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.vwz === z)));
+}
+function vwFrame(on) {
+  let f = document.getElementById('vwf');
+  if (!on) { if (f) f.remove(); document.documentElement.classList.remove('vwfon'); return; }
+  if (!document.body) { addEventListener('DOMContentLoaded', () => vwFrame(vwEff() === 'hp'), { once: true }); return; }
+  if (!f) {
+    const src = location.pathname + (location.search ? location.search + '&' : '?') + 'vhp=1' + location.hash;
+    f = document.createElement('div'); f.id = 'vwf';
+    f.innerHTML = `<div class="vwfbar"><b>${VW_IC.hp} Pratinjau tampilan HP</b><span class="vwfz"><span>Ukuran</span>${VW_Z.map(z => `<button class="chip" type="button" data-vwz="${z}">${Math.round(z * 100)}%</button>`).join('')}</span><button class="btn sm pri" type="button" data-vwset="pc">${VW_IC.pc} Kembali ke Windows</button></div><div class="vwfph"><iframe title="Pratinjau tampilan HP" src="${esc(src)}"></iframe></div>`;
+    document.body.appendChild(f); document.documentElement.classList.add('vwfon');
+  }
+  const fr = f.querySelector('iframe'), ph = f.querySelector('.vwfph'), z = vwZ(), W = 412, H = Math.max(420, innerHeight - 96);
+  ph.style.width = W + 'px'; ph.style.height = H + 'px';
+  fr.style.width = (W / z) + 'px'; fr.style.height = (H / z) + 'px'; fr.style.transform = `scale(${z})`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest && e.target.closest('[data-vwset],[data-vwz]'); if (!b) return;
+  if (b.dataset.vwset) { const want = b.dataset.vwset; VW.m = want === (vwTouch() ? 'hp' : 'pc') ? 'auto' : want; if (typeof toast === 'function') toast(want === 'hp' ? 'Tampilan HP dipakai.' : 'Tampilan Windows dipakai.'); }
+  else VW.z = +b.dataset.vwz;
+  vwSave(); vwApply();
+});
+document.addEventListener('change', e => { const t = e.target; if (t && t.matches && t.matches('[data-vwzsel]')) { VW.z = +t.value; vwSave(); vwApply(); } });
+addEventListener('resize', () => { if (!VW_IN && !vwTouch()) { if (document.getElementById('vwf')) vwFrame(true); } });
+addEventListener('orientationchange', () => setTimeout(vwApply, 250));
+vwApply();
+
 const THEMES = [['light', 'Terang'], ['soft', 'Lembut'], ['warm', 'Oranye'], ['dark', 'Gelap']];
 function curTheme() { const t = document.documentElement.dataset.theme; return THEMES.some(x => x[0] === t) ? t : 'light'; }
 function applyTheme(t, save) {
@@ -2673,6 +2842,7 @@ function shell() {
   <div class="ptitle"><h1 id="ptitle">Ringkasan</h1><p id="psub">Dashboard Server · Rumah Scale-Up Indonesia</p></div>
   <div class="actions">
     <div class="themes" role="group" aria-label="Pilihan tema">${THEMES.map(([k, l]) => `<button class="sw sw-${k}" type="button" data-theme-set="${k}" title="Tema ${l}" aria-label="Tema ${l}" aria-pressed="${curTheme() === k}"><i></i></button>`).join('')}</div>
+    ${vwCtl()}
     <label class="asof" title="Pilih tanggal data yang mau ditampilkan"><span>Data per</span><select id="asof" aria-label="Data per tanggal"></select></label>
     <button class="btn" id="bRefresh" type="button" title="Hitung ulang semua data (pakai tanggal hari ini)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7"/></svg>Refresh</button>
     <button class="btn acc" id="bImport" type="button"${topHide('import') ? ' style="display:none"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>Import data</button>
@@ -2710,6 +2880,7 @@ function navRender() {
     + (ad ? sec('adm', 'ADMINISTRASI', ad) : '')
     + (TABS.some(([k]) => tabOk(k)) ? '' : '<div class="tgrp" style="text-transform:none;letter-spacing:0">Belum ada menu untuk akun ini.</div>');
   $('#tabs').insertAdjacentHTML('beforeend', '<div class="sigline">created by Sudur &amp; Ismail' + (window.APP_VER ? `<span class="sigver">versi ${esc(window.APP_VER)}</span>` : '') + '</div>');
+  vwSync();
   $('#tabs').querySelectorAll('[data-sec]').forEach(bt => { bt.onclick = () => { const id = bt.dataset.sec, body = $('#tabs').querySelector(`[data-secbody="${id}"]`), off = !body.hidden; body.hidden = off; bt.setAttribute('aria-expanded', String(!off)); lsSet('ar-sm40-sec-' + id, off ? '0' : '1'); }; });
 }
 const NAVL = { pulsa: 'Pencapaian Profit', msales: 'Mutasi sales', arkol: 'AR SERVER PULSA' }, NAVB = {};
@@ -2762,9 +2933,20 @@ function render() {
   document.body.classList.toggle('noscroll', (UI.tab === 'pivot' && !!UI.pv.full) || !!UI.fs);
   renderStatus();
   const banner = R.hist ? `<div class="histbar"><span>Menampilkan <b>data riwayat per ${fLong(R.refSerial)}</b> — hanya baca.${R.virt ? ` Direkonstruksi dari DATA MUTASI: saldo pasti sesuai sisa saldo${R.est ? `, umur ${nf0.format(R.est)} akun perkiraan (aktivitas terakhirnya sebelum data mutasi)` : ''}.` : ''}${UI.tab === 'trx' || UI.tab === 'db' ? ' Data TRX & Database selalu versi terkini.' : ''}${UI.tab === 'harian' || UI.tab === 'lpcb' || UI.tab === 'mut' ? ' Laporan harian, LP-CB & mutasi berakhir di tanggal ini.' : ''}</span><button class="btn sm pri" type="button" data-act="asof-now">Kembali ke data terkini</button></div>` : '';
-  try { v.innerHTML = (AKS_ADM.includes(UI.tab) || UI.tab === '__none' ? '' : banner) + (TENOR_WARN_TABS.includes(UI.tab) ? tenorWarn() : '') + VIEWS[UI.tab](); if (UI.tab === 'hist') showStoreInfo(); v.querySelectorAll('input[data-ind]').forEach(x => { x.indeterminate = true; }); try { secApply(v); } catch (e) { console.error(e); } } catch (e) { console.error(e); v.innerHTML = `<div class="card empty">Terjadi kesalahan saat menampilkan: ${esc(e.message)}</div>`; }
+  try { v.innerHTML = (AKS_ADM.includes(UI.tab) || UI.tab === '__none' ? '' : banner) + (TENOR_WARN_TABS.includes(UI.tab) ? tenorWarn() : '') + VIEWS[UI.tab](); if (UI.tab === 'hist') showStoreInfo(); v.querySelectorAll('input[data-ind]').forEach(x => { x.indeterminate = true; }); try { hpCards(v); } catch (e) { } try { secApply(v); } catch (e) { console.error(e); } } catch (e) { console.error(e); v.innerHTML = `<div class="card empty">Terjadi kesalahan saat menampilkan: ${esc(e.message)}</div>`; }
 }
 
+/* HP: tabel sederhana lain (satu baris judul, tanpa sel gabungan di judul) juga dijadikan kartu — label kolom diambil dari judulnya */
+function hpCards(root) {
+  if (document.documentElement.clientWidth > 700) return;
+  root.querySelectorAll('.tblwrap>table:not(.ost):not(.pbm):not(.pbsumt):not(.hpc)').forEach(t => {
+    const w = t.parentElement; if (w.parentElement && w.parentElement.matches('.fsbox[data-tid]')) return;   // tabel umum: sudah lewat CSS
+    const th = t.tHead && t.tHead.rows.length === 1 ? [...t.tHead.rows[0].cells] : null; if (!th || th.some(c => c.colSpan > 1)) return;
+    const lab = th.map(c => c.innerText.replace(/[▾▸◂⇅▲▼]/g, '').trim());
+    for (const b of t.tBodies) for (const r of b.rows) [...r.cells].forEach((c, i) => { if (!c.dataset.l && lab[i] && c.colSpan === 1) c.dataset.l = lab[i]; });
+    t.classList.add('hpc'); w.classList.add('hpcw');
+  });
+}
 /* kode tenor di nama cicilan (mis. "70X") yang belum ada di Tabel tenor → CICILAN PERTAGIHAN & SELISIH kosong; beri tahu agar ditambahkan */
 const TENOR_WARN_TABS = ['ar', 'pivot', 'sales', 'bayar'];
 function tenorWarn() {
@@ -2886,7 +3068,7 @@ function table(id, cols, rows, opt) {
   const body = slice.map(r => rowH(r, false) + (tree && tree.open.has(String(tree.key(r))) ? (tree.kids(r) || []).map(x => rowH(x, true) + (tree.after ? tree.after(x, vis.length) || '' : '')).join('') : '')).join('');
   const fa = typeof opt.foot === 'function' ? opt.foot(fr) : opt.foot;
   const fRows = !fa ? [] : Array.isArray(fa[0]) ? fa.filter(Boolean) : [fa];   // foot boleh beberapa baris: [total, rata-rata, …]
-  const foot = fRows.map((f, j) => `<tr class="tot${j ? ' avg' : ''}">${vis.map(i => `<td class="${cols[i].n ? 'n' : ''}${cols[i].fcls ? ' ' + cols[i].fcls : ''}">${esc(f[i] == null ? '' : f[i])}</td>`).join('')}</tr>`).join('');
+  const foot = fRows.map((f, j) => `<tr class="tot${j ? ' avg' : ''}">${vis.map(i => `<td class="${cols[i].n ? 'n' : ''}${cols[i].fcls ? ' ' + cols[i].fcls : ''}" data-l="${esc(cols[i].l)}">${esc(f[i] == null ? '' : f[i])}</td>`).join('')}</tr>`).join('');
   const fk2 = 't:' + id;
   const bar = `<div class="tbar">${UI.fs === fk2 && opt.title ? `<b class="fstitle">${esc(opt.title)}</b>` : ''}${opt.tools ? `<span class="ttools">${opt.tools}</span>` : ''}<button class="btn sm" type="button" data-colpick="${id}" data-opens-pop>Pilih kolom (${vis.length}/${cols.length}) ▾</button>${UI.ord[id] ? `<button class="btn sm" type="button" data-ordreset="${id}">Reset urutan kolom</button>` : ''}${nAct ? `<button class="btn sm" type="button" data-cfclear="${id}">Hapus filter kolom (${nAct})</button>` : ''}<span class="muted">${fr.length !== rows.length ? `${nf0.format(fr.length)} dari ${nf0.format(rows.length)} baris lolos filter kolom` : 'Klik ▾ di judul kolom untuk filter · tarik judul kolom (atau ◂ ▸) untuk mengubah urutan'}</span></div>`;
   const psel = opt.all ? '' : `<label class="psize">Baris per halaman <select data-psize="${id}">${PSIZES.map(n => `<option value="${n}" ${n === size ? 'selected' : ''}>${n >= 1e6 ? 'Semua' : nf0.format(n)}</option>`).join('')}</select></label>`;
@@ -4392,13 +4574,13 @@ function osSortKids(arr, st, cols) {
 const osSortLab = (st, cols, first) => {
   const so = st.sort; if (!so) return ''; const c = so.i < 0 ? { l: 'NAMA' } : cols[so.i]; if (!c) return '';
   const w = c.sw || (c.n ? ['terkecil dulu', 'terbesar dulu'] : ['A–Z', 'Z–A']);
-  return `${c.l} ${so.d > 0 ? '▲' : '▼'} ${so.d > 0 ? w[0] : w[1]}`;
+  return `${c.g ? c.g + ' ' : ''}${c.l} ${so.d > 0 ? '▲' : '▼'} ${so.d > 0 ? w[0] : w[1]}`;
 };
 function osTree(id, st, first, cols, nodes, tot) {
   const one = nodes.length === 1, isOpen = nd => nd.lvl === 0 ? (one || st.copen.has(nd.key)) : st.open.has(nd.key);
   let body = '';
-  const so = st.sort, sth = (i, lab, n) => { const on = so && so.i === i; const d0 = i < 0 ? 1 : cols[i].sd || (n ? -1 : 1); return `<th class="sortable${n ? ' n' : i < 0 ? ' l' : ''}" data-act="os-sort" data-v="${id}|${i}" data-d0="${d0}" title="Klik untuk mengurutkan (klik lagi untuk membalik, klik ketiga kembali ke urutan awal)" aria-sort="${on ? (so.d > 0 ? 'ascending' : 'descending') : 'none'}">${lab}${on ? (so.d > 0 ? ' ▲' : ' ▼') : ' <i class="sa">⇅</i>'}</th>`; };
-  const cell = (c, nd) => { const v = c.get(nd); return `<td class="${c.n ? 'n' : 'l'}${c.cls ? ' ' + (c.cls(v, nd) || '') : ''}">${c.fm ? c.fm(v, nd) : v == null ? '' : esc(String(v))}</td>`; };
+  const so = st.sort, sth = (i, lab, n, ex = '') => { const on = so && so.i === i; const d0 = i < 0 ? 1 : cols[i].sd || (n ? -1 : 1); return `<th class="sortable${n ? ' n' : i < 0 ? ' l' : ''}${i >= 0 && cols[i].gs ? ' gs' : ''}"${ex} data-act="os-sort" data-v="${id}|${i}" data-d0="${d0}" title="Klik untuk mengurutkan (klik lagi untuk membalik, klik ketiga kembali ke urutan awal)" aria-sort="${on ? (so.d > 0 ? 'ascending' : 'descending') : 'none'}">${lab}${on ? (so.d > 0 ? ' ▲' : ' ▼') : ' <i class="sa">⇅</i>'}</th>`; };
+  const cell = (c, nd) => { const v = c.get(nd), z = v == null || v === '' || (c.n && v === 0); return `<td class="${c.n ? 'n' : 'l'}${c.gs ? ' gs' : ''}${z ? ' z' : ''}${c.cls ? ' ' + (c.cls(v, nd) || '') : ''}" data-l="${esc((c.g ? c.g + ' · ' : '') + c.l)}">${c.fm ? c.fm(v, nd) : v == null ? '' : esc(String(v))}</td>`; };
   const walk = nd => {
     const has = nd.kids && nd.kids.length, op = has && isOpen(nd);
     body += `<tr class="osl${nd.lvl}${op ? ' open' : ''}${nd.rc ? ' ' + nd.rc : ''}"${has ? ` data-act="os-tog" data-v="${id}|${esc(nd.key)}" title="Klik untuk ${op ? 'menutup' : 'membuka'} rincian"` : ''}><td class="arcl osn"><span class="osin osin${nd.lvl}"></span><span class="oscar">${has ? (op ? '▾' : '▸') : ''}</span>${nd.label}</td>${cols.map(c => cell(c, nd)).join('')}</tr>`;
@@ -4406,7 +4588,25 @@ function osTree(id, st, first, cols, nodes, tot) {
   };
   osSortKids(nodes, st, cols).forEach(walk);
   const tr = tot ? `<tr class="tot"><td class="arcl osn">TOTAL</td>${cols.map(c => cell(c, tot)).join('')}</tr>` : '';
-  return `<div class="tblwrap ostw" data-tid="${id}" style="max-height:none"><table class="arc ost"><thead><tr>${sth(-1, first)}${cols.map((c, i) => c.nosort ? `<th class="${c.n ? 'n' : ''}">${esc(c.l)}</th>` : sth(i, esc(c.l), c.n)).join('')}</tr></thead><tbody>${body || `<tr><td class="arcl" colspan="${cols.length + 1}"><span class="muted">Tidak ada data untuk pilihan ini.</span></td></tr>`}${tr}</tbody></table></div>`;
+  const ow = (i, d) => so && so.i === i && so.d === d ? ' selected' : '';
+  const msort = `<label class="ossm">Urutkan <select data-ossort="${id}"><option value="">Urutan awal</option>${[-1].concat(cols.map((c, i) => c.nosort ? null : i).filter(i => i != null)).map(i => {
+    const c = i < 0 ? { l: 'NAMA' } : cols[i], l = esc((c.g ? c.g + ' ' : '') + c.l), w = c.sw || (c.n ? ['terkecil dulu', 'terbesar dulu'] : ['A–Z', 'Z–A']), d0 = i < 0 ? 1 : c.sd || (c.n ? -1 : 1);
+    return [d0, -d0].map(d => `<option value="${i}|${d}"${ow(i, d)}>${l} · ${esc(d > 0 ? w[0] : w[1])}</option>`).join(''); }).join('')}</select></label>`;
+  return `${msort}<div class="tblwrap ostw" data-tid="${id}" style="max-height:none"><table class="arc ost"><thead>${osHead(cols, first, sth)}</thead><tbody>${body || `<tr><td class="arcl" colspan="${cols.length + 1}"><span class="muted">Tidak ada data untuk pilihan ini.</span></td></tr>`}${tr}</tbody></table></div>`;
+}
+function osHead(cols, first, sth) {
+  const th1 = (c, i, ex) => c.nosort ? `<th class="${c.n ? 'n' : ''}${c.gs ? ' gs' : ''}"${ex}>${esc(c.l)}</th>` : sth(i, esc(c.l), c.n, ex);
+  if (!cols.some(c => c.g)) return `<tr>${sth(-1, first)}${cols.map((c, i) => th1(c, i, '')).join('')}</tr>`;
+  let r1 = sth(-1, first, false, ' rowspan="2"'), r2 = '';
+  for (let i = 0; i < cols.length;) {
+    const c = cols[i];
+    if (!c.g) { r1 += th1(c, i, ' rowspan="2"'); i++; continue; }
+    let j = i; while (j < cols.length && cols[j].g === c.g) j++;
+    r1 += `<th class="osgrp" colspan="${j - i}">${esc(c.g)}</th>`;
+    for (let k = i; k < j; k++) r2 += th1(cols[k], k, '');
+    i = j;
+  }
+  return `<tr class="osg1">${r1}</tr><tr class="osg2">${r2}</tr>`;
 }
 /* pilihan cluster: tombol seperti Filter global → daftar ceklis (cari, Ceklis semua, Hapus semua ceklis, "hanya", Selesai) */
 const osClChk = (v, st, sums) => {
@@ -4596,20 +4796,20 @@ function pcsItems(P) {
   const get = (src, id, nama, lv, fb) => {
     const k = src + '|' + oxn(id); let x = map.get(k); if (x) return x;
     const D = PUL.data && PUL.data[src], ix = D && D.res ? osIdx(D.res) : null, r = ix ? ix.R.get(oxn(id)) : null, o = r ? ix.of(id) : null;   // tidak ada di daftar OtomaX: pakai sales & cluster dari data impor
-    x = { src, id: txt(id), nama: r ? txt(r.n) : nama, lv: r ? oxn(r.lv) : lv, cl: o ? o.cl : (fb.cl || 'LAINNYA'), sid: o && o.s ? o.s.id : (o ? '' : fb.sid || ''), snm: o && o.s ? o.s.nama : (o ? '' : fb.snm || ''), v: new Float64Array(nb), pul: 0, cb: 0, tot: 0 };
+    x = { src, id: txt(id), nama: r ? txt(r.n) : nama, lv: r ? oxn(r.lv) : lv, cl: o ? o.cl : (fb.cl || 'LAINNYA'), sid: o && o.s ? o.s.id : (o ? '' : fb.sid || ''), snm: o && o.s ? o.s.nama : (o ? '' : fb.snm || ''), v: new Float64Array(nb), vp: P.perM ? new Float64Array(nb) : null, vc: P.perM ? new Float64Array(nb) : null, pul: 0, cb: 0, tot: 0 };
     if (!OS_CL.includes(x.cl)) x.cl = 'LAINNYA';
     map.set(k, x); out.push(x); return x;
   };
   if (PCS.tab !== 'c') for (const src in PUL.data || {}) for (const r of PUL.data[src].trx) {
     if (!r.laba) continue; const i = isoIx.get(r.tgl.slice(0, 10)); if (i === undefined) continue;
     const lv = r.r ? oxn(r.r.lv) : ''; if (lv === 'MS' || lv === 'MSL') continue;
-    const x = get(src, r.k, r.r ? r.r.n : r.k, lv, {}); x.v[i] += r.laba; x.pul += r.laba; x.tot += r.laba;
+    const x = get(src, r.k, r.r ? r.r.n : r.k, lv, {}); x.v[i] += r.laba; x.pul += r.laba; x.tot += r.laba; if (x.vp) x.vp[i] += r.laba;
   }
   if (PCS.tab !== 'p') { const C = CBX; for (const r of RCUR.cb || []) {
     const d = Math.floor(r[C.TANGGAL]), o = d - d0; if (o < 0 || o >= nd) continue;
     const v = N(r[C.CB]); if (!v) continue; const i = P.bi[o];
     const x = get(r[C.SUMBER], r[C['ID MITRA']], txt(r[C['NAMA MITRA']]), 'MS', { cl: txt(r[C.CLUSTER]), snm: txt(r[C['NAMA UPLINE SALES']]), sid: txt(r[C['ID UPLINE SALES']]) });
-    x.v[i] += v; x.cb += v; x.tot += v;
+    x.v[i] += v; x.cb += v; x.tot += v; if (x.vc) x.vc[i] += v;
   } }
   return { items: out, nb };
 }
@@ -4620,13 +4820,17 @@ VIEWS.pcsales = () => {
   if (!PCS.ym || (PCS.ym !== 'ct' && PCS.ym !== 'cb' && !ms.includes(PCS.ym))) PCS.ym = ms[ms.length - 1];
   const P = pcsPer(ms), M = pcsItems(P), sums = new Map(); for (const x of M.items) { let o = sums.get(x.cl); if (!o) sums.set(x.cl, o = { tot: 0, n: 0 }); o.tot += x.tot; o.n++; }
   const items = M.items.filter(x => !PCS.cl || PCS.cl.has(x.cl));
-  const mk = nd => Object.assign(nd, { v: new Float64Array(M.nb), tot: 0, pul: 0, cb: 0 }), add = (nd, x) => { for (let i = 0; i < M.nb; i++) nd.v[i] += x.v[i]; nd.tot += x.tot; nd.pul += x.pul; nd.cb += x.cb; };
+  const mk = nd => Object.assign(nd, { v: new Float64Array(M.nb), vp: P.perM ? new Float64Array(M.nb) : null, vc: P.perM ? new Float64Array(M.nb) : null, tot: 0, pul: 0, cb: 0 }), add = (nd, x) => { for (let i = 0; i < M.nb; i++) { nd.v[i] += x.v[i]; if (nd.vp) { nd.vp[i] += x.vp[i]; nd.vc[i] += x.vc[i]; } } nd.tot += x.tot; nd.pul += x.pul; nd.cb += x.cb; };
   const nodes = osBuild(items, mk, add, nd => nd.tot), tot = mk({ lvl: -1 }); for (const x of items) { add(tot, x); tot.n = (tot.n || 0) + 1; }
   const today = E.todaySerial();
 
   const cols = [{ l: 'LEVEL / MITRA', get: nd => nd.lvl === 2 ? nd.it.lv : `${f0(nd.n || 0)} mitra` }]
     .concat(PCS.tab === 'g' ? [{ l: 'LABA PULSA', get: nd => nd.pul, n: 1, fm: v => arcN(v) }, { l: 'CB', get: nd => nd.cb, n: 1, fm: v => arcN(v) }] : [])
-    .concat([{ l: 'TOTAL', get: nd => nd.tot, n: 1, fm: v => `<b>${arcN(v)}</b>` }], P.B.map(x => ({ l: x.lab, get: nd => x.d0 > today ? null : nd.v[x.i], n: 1, fm: v => v == null ? '' : arcN(v) })));
+    .concat([{ l: 'TOTAL', get: nd => nd.tot, n: 1, fm: v => `<b>${arcN(v)}</b>` }], PCS.tab === 'g' && P.perM   // per bulan di GABUNGAN: tiap bulan PULSA | CB | TOTAL, sama seperti kolom total
+      ? P.B.flatMap(x => [{ g: x.lab, gs: 1, l: 'PULSA', get: nd => x.d0 > today ? null : nd.vp[x.i], n: 1, fm: v => v == null ? '' : arcN(v) },
+          { g: x.lab, l: 'CB', get: nd => x.d0 > today ? null : nd.vc[x.i], n: 1, fm: v => v == null ? '' : arcN(v) },
+          { g: x.lab, l: 'TOTAL', get: nd => x.d0 > today ? null : nd.v[x.i], n: 1, fm: v => v == null ? '' : `<b>${arcN(v)}</b>` }])
+      : P.B.map(x => ({ l: x.lab, get: nd => x.d0 > today ? null : nd.v[x.i], n: 1, fm: v => v == null ? '' : arcN(v) })));
   const tabs = `<div class="chips" role="tablist">${PC_TABS.map(([k, l]) => `<button class="chip" type="button" role="tab" data-act="pcs-tab" data-v="${k}" aria-pressed="${PCS.tab === k}">${l}</button>`).join('')}</div>`;
   const tinfo = PC_TABS.find(t => t[0] === PCS.tab), mlab = P.lab;
   const nS = new Set(items.filter(x => x.sid).map(x => x.src + '|' + x.sid)).size;
@@ -4640,9 +4844,9 @@ VIEWS.pcsales = () => {
 function pcsExport() {
   const P = pcsPer(pcsMonths()), M = pcsItems(P), it = M.items.filter(x => !PCS.cl || PCS.cl.has(x.cl)), t = PC_TABS.find(x => x[0] === PCS.tab);
   it.sort((a, b) => OS_CL.indexOf(a.cl) - OS_CL.indexOf(b.cl) || (a.snm || '~').localeCompare(b.snm || '~') || b.tot - a.tot);
-  const dl = P.B.map(b => b.lab);
+  const grp = PCS.tab === 'g' && P.perM, dl = grp ? P.B.flatMap(b => [b.lab + ' PULSA', b.lab + ' CB', b.lab + ' TOTAL']) : P.B.map(b => b.lab);
   const header = ['CLUSTER', 'ID SALES', 'NAMA SALES', 'ID MITRA', 'NAMA MITRA', 'LEVEL', 'LABA PULSA', 'CB', 'TOTAL'].concat(dl);
-  X.writeXlsx([{ name: 'PENCAPAIAN ' + t[1], header, rows: it.map(x => [x.cl, x.sid, x.snm || '(tanpa sales)', x.id, x.nama, x.lv, x.pul, x.cb, x.tot].concat([...x.v])),
+  X.writeXlsx([{ name: 'PENCAPAIAN ' + t[1], header, rows: it.map(x => [x.cl, x.sid, x.snm || '(tanpa sales)', x.id, x.nama, x.lv, x.pul, x.cb, x.tot].concat(grp ? P.B.flatMap(b => [x.vp[b.i], x.vc[b.i], x.v[b.i]]) : [...x.v])),
     fmt: header.map((h, i) => i >= 6 ? 'n' : ''), widths: header.map((h, i) => i === 2 || i === 4 ? 32 : i >= 9 ? 11 : 14) }]).then(b => download(b, `${stamp()}_PENCAPAIAN_SALES_${t[1]}_${P.file}.xlsx`));
 }
 const osSt = v => v === 'ivs' ? IVS : v === 'pps' ? PPS : v === 'akt' ? AKT : PCS;
@@ -7544,6 +7748,7 @@ function bind() {
     if (t.dataset.hrjm) { UI.hr.jm = t.value; UI.page = {}; render(); return; }
     if (t.dataset.oscl) { const st = osSt(t.dataset.oscl); if (!st.cl) st.cl = new Set(OS_CL); if (t.checked) st.cl.add(t.value); else st.cl.delete(t.value); if (OS_CL.every(c => st.cl.has(c))) st.cl = null; render(); return; }
     if (t.dataset.pcs) { PCS[t.dataset.pcs] = t.value; render(); return; }
+    if (t.dataset.ossort) { const st = osSt(t.dataset.ossort), [i, d] = t.value.split('|').map(Number); st.sort = t.value ? { i, d } : null; render(); return; }
     if (t.dataset.pps) { PPS[t.dataset.pps] = t.value; render(); return; }
     if (t.dataset.ppp) { PPP[t.dataset.ppp] = t.value; render(); return; }
     if (t.dataset.ivs) { if (t.value) { IVS[t.dataset.ivs] = t.value; IVS.jd = null; } render(); return; }
@@ -9358,6 +9563,37 @@ const rbWhen = v => { const d = v ? new Date(v) : null; if (!d || isNaN(d)) retu
 const helpSeen = () => lsGet('rb-seen-' + helpMe()) || '';
 const helpUnread = () => (HELP.mine || []).filter(m => m.balasan && m.dibalas_pada && m.dibalas_pada > helpSeen()).length;
 function helpBadge() { const b = $('#rbBadge'); if (!b) return; const n = helpUnread(); b.hidden = !n; b.textContent = n > 9 ? '9+' : String(n); }
+/* tombol bot bisa digeser (mouse / sentuh); posisi disimpan per perangkat. Klik tanpa geser = buka bantuan seperti biasa */
+let RB_DRAGGED = false;
+function rbDrag(w) {
+  const fab = w.querySelector('#rbFab'); if (!fab) return;
+  let st = null, moved = false;
+  const load = () => { try { return JSON.parse(localStorage.getItem('rb-pos') || 'null'); } catch (e) { return null; } };
+  const place = (x, y) => {   // x, y = pojok kiri-atas tombol (px)
+    const fw = fab.offsetWidth || 60, fh = fab.offsetHeight || 60, W = document.documentElement.clientWidth, H = innerHeight;
+    x = Math.max(6, Math.min(W - fw - 6, x)); y = Math.max(6, Math.min(H - fh - 6, y));
+    w.style.right = Math.round(W - x - fw) + 'px'; w.style.bottom = Math.round(H - y - fh) + 'px';
+    w.classList.toggle('rbleft', x + fw / 2 < W / 2); w.classList.toggle('rbtop', y + fh / 2 < H / 2);
+  };
+  const restore = () => { const p = load(); if (!p) return; const fw = fab.offsetWidth || 60, fh = fab.offsetHeight || 60; place(p.x * document.documentElement.clientWidth - fw / 2, p.y * innerHeight - fh / 2); };
+  restore(); addEventListener('resize', restore);
+  const move = e => {
+    if (!st || e.pointerId !== st.id) return; const dx = e.clientX - st.sx, dy = e.clientY - st.sy;
+    if (!moved) { if (Math.hypot(dx, dy) < 7) return; moved = true; w.classList.add('rbdrag'); }
+    e.preventDefault(); place(st.ox + dx, st.oy + dy);
+  };
+  fab.addEventListener('pointerdown', e => {   // gerakan diikuti di seluruh jendela, supaya geseran cepat tidak lepas dari tombol
+    if (e.button) return; const r = fab.getBoundingClientRect(); st = { sx: e.clientX, sy: e.clientY, ox: r.left, oy: r.top, id: e.pointerId }; moved = false;
+    addEventListener('pointermove', move, { passive: false }); addEventListener('pointerup', end); addEventListener('pointercancel', end);
+  });
+  function end() {
+    removeEventListener('pointermove', move); removeEventListener('pointerup', end); removeEventListener('pointercancel', end);
+    if (!st) return;
+    if (moved) { const r = fab.getBoundingClientRect(); try { localStorage.setItem('rb-pos', JSON.stringify({ x: (r.left + r.width / 2) / document.documentElement.clientWidth, y: (r.top + r.height / 2) / innerHeight })); } catch (er) { }
+      w.classList.remove('rbdrag'); RB_DRAGGED = true; setTimeout(() => { RB_DRAGGED = false; }, 350); }
+    st = null;
+  }
+}
 function helpMount() {
   if (!CLD || $('#rbw')) return;
   HELP.nama = lsGet('rb-nama-' + helpMe()) || CNAMA || '';
@@ -9365,7 +9601,8 @@ function helpMount() {
   w.innerHTML = RB_DEFS + `<div class="rbpeek" id="rbPeek" role="status" hidden></div><section class="rbp" id="rbp" aria-label="Bantuan dan Masukan" hidden></section>
     <button class="rbfab" id="rbFab" type="button" aria-label="Bantuan &amp; Masukan, tanya CS Ricky Bawel" aria-expanded="false" aria-controls="rbp"><span class="rbring"></span>${rbSvg(false)}<span class="rbbadge" id="rbBadge" hidden></span></button><span class="rbtip" aria-hidden="true">Bantuan &amp; Masukan</span>`;
   document.body.appendChild(w);
-  $('#rbFab').addEventListener('click', () => helpToggle());
+  rbDrag(w);
+  $('#rbFab').addEventListener('click', () => { if (RB_DRAGGED) return; helpToggle(); });
   w.addEventListener('click', e => {
     const b = e.target.closest('[data-rb]'); if (!b) return; const v = b.dataset.v;
     switch (b.dataset.rb) {
