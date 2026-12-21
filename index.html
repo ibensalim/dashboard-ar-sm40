@@ -1644,10 +1644,47 @@ html.vwfon,html.vwfon body{overflow:hidden}
   table.ost.hpr tbody td.hpk::before{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15}
   table.ost.hpr tbody td.hpp:not(.osn){grid-row:span 2}
 }
-@media (max-width:700px){table.ost.hpr tbody td{border:0!important;box-shadow:none!important}}
+
+/* HP: tiap data dalam kotak tipis transparan (21 Des 2026, "kalo dikasih kotak… transparan, gak tebel") */
+@media (max-width:700px){
+  table.ost.hpr tbody tr{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;padding:9px 9px 10px}
+  table.ost.hpr tbody td.osn{border:0!important;padding:0 1px 3px}
+  table.ost.hpr tbody td:not(.osn):not(.hpd){border:1px solid color-mix(in srgb,var(--ink) 11%,transparent)!important;border-radius:8px;
+    background:color-mix(in srgb,var(--panel) 55%,transparent)!important;padding:5px 8px;box-shadow:none!important;min-width:0}
+  table.ost.hpr tbody td.hps,table.ost.hpr tbody td.hpk{display:flex;align-items:baseline;justify-content:space-between;gap:8px;text-align:right!important;
+    font-size:min(12px, calc((100cqw - 30px) / 26));font-weight:600;color:var(--ink);line-height:1.3}
+  table.ost.hpr tbody td.hps::before,table.ost.hpr tbody td.hpk::before{content:attr(data-hl);display:block;float:none;flex:0 1 auto;min-width:0;margin:0;
+    white-space:normal;line-height:1.15;font-size:10.5px;font-weight:500;color:var(--ink2)}
+  table.ost.hpr tbody td.hps .hv,table.ost.hpr tbody td.hpk .hv{flex:none;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+  table.ost.hpr tbody td.hps.selneg{color:var(--bad)}
+  table.ost.hpr tbody td.hpp{display:flex;flex-direction:column;justify-content:center;gap:1px}
+  table.ost.hpr tbody td.hpp::before{margin:0}
+  table.ost.hpr tbody td.hpd{border:0!important;background:transparent!important;padding:4px 0 0;margin-top:2px}
+}
+@media (max-width:700px){
+  table.ost.hpr tbody td.hps::before,table.ost.hpr tbody td.hpk::before{min-width:min-content;word-break:normal;overflow-wrap:normal}
+  table.ost.hpr tbody td.hps .hv{white-space:normal;min-width:0;overflow-wrap:anywhere}
+  table.ost.hpr tbody tr:is(.osl0,.osl1,.tot) td[data-hl="Waktu bayar"]{grid-column:1/-1}
+  table.ost.hpr tbody td.hpp{font-size:min(14.5px, calc((100cqw - 60px) / 18.6))}
+  table.ost.hpr tbody td.hps,table.ost.hpr tbody td.hpk{font-size:min(12px, calc((100cqw - 140px) / 16.8))}
+  /* kartu sempit (mis. HP kecil di ukuran 100%): kotak jadi satu kolom supaya angka tetap satu baris */
+  @container (max-width:340px){
+    table.ost.hpr tbody td:not(.osn){grid-column:1/-1!important;grid-row:auto!important}
+    table.ost.hpr tbody td.hpp{font-size:14.5px}
+    table.ost.hpr tbody td.hps,table.ost.hpr tbody td.hpk{font-size:12px}
+  }
+}
+@media (max-width:700px){table.ost.hpr tbody td.hps .hv{flex:0 1 auto}}
+@media (max-width:700px){table.ost.hpr tbody td[data-hl="Waktu bayar"]{grid-column:1/-1}}
+@media (max-width:700px){
+  /* kotak tanpa label (KOL, level / jumlah mitra): isi rata kiri */
+  table.ost.hpr tbody td.hps[data-hl=""]{justify-content:flex-start;text-align:left!important}
+  table.ost.hpr tbody td.hps[data-hl=""]::before{display:none}
+  table.ost.hpr tbody td.hps[data-hl=""] .hv{text-align:left}
+}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="21 Des 2026 \u00b7 11.55";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="21 Des 2026 \u00b7 12.17";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -4682,7 +4719,7 @@ function osTree(id, st, first, cols, nodes, tot) {
   const one = nodes.length === 1, isOpen = nd => nd.lvl === 0 ? (one || st.copen.has(nd.key)) : st.open.has(nd.key);
   let body = '';
   const so = st.sort, sth = (i, lab, n, ex = '') => { const on = so && so.i === i; const d0 = i < 0 ? 1 : cols[i].sd || (n ? -1 : 1); return `<th class="sortable${n ? ' n' : i < 0 ? ' l' : ''}${i >= 0 && cols[i].gs ? ' gs' : ''}"${ex} data-act="os-sort" data-v="${id}|${i}" data-d0="${d0}" title="Klik untuk mengurutkan (klik lagi untuk membalik, klik ketiga kembali ke urutan awal)" aria-sort="${on ? (so.d > 0 ? 'ascending' : 'descending') : 'none'}">${lab}${on ? (so.d > 0 ? ' ▲' : ' ▼') : ' <i class="sa">⇅</i>'}</th>`; };
-  const cell = (c, nd) => { const v = c.get(nd), z = !(c.keep && c.keep(nd)) && (v == null || v === '' || (c.n && v === 0)); return `<td class="${c.n ? 'n' : 'l'}${c.gs ? ' gs' : ''}${z ? ' z' : ''}${c.hpt ? ' hp' + c.hpt : ''}${c.k0 ? ' ' + c.k0 : ''}${c.cls ? ' ' + (c.cls(v, nd) || '') : ''}" data-l="${esc((c.g ? c.g + ' · ' : '') + c.l)}"${c.hl != null ? ` data-hl="${esc(c.hl)}"` : ''}${c.hp ? ` style="--hc:${c.hp[0]};--hr:${c.hp[1]}${c.hp[2] ? `;order:${c.hp[2]}` : ''}"` : ''}>${c.hpt === 'k' ? '<span class="hv">' : ''}${c.fm ? c.fm(v, nd) : v == null ? '' : esc(String(v))}${c.hpt === 'k' ? '</span>' : ''}</td>`; };
+  const cell = (c, nd) => { const v = c.get(nd), z = !(c.keep && c.keep(nd)) && (v == null || v === '' || (c.n && v === 0)); return `<td class="${c.n ? 'n' : 'l'}${c.gs ? ' gs' : ''}${z ? ' z' : ''}${c.hpt ? ' hp' + c.hpt : ''}${c.k0 ? ' ' + c.k0 : ''}${c.cls ? ' ' + (c.cls(v, nd) || '') : ''}" data-l="${esc((c.g ? c.g + ' · ' : '') + c.l)}"${c.hl != null ? ` data-hl="${esc(typeof c.hl === 'function' ? c.hl(nd) : c.hl)}"` : ''}${c.hp ? ` style="--hc:${c.hp[0]};--hr:${c.hp[1]}${c.hp[2] ? `;order:${c.hp[2]}` : ''}"` : ''}>${c.hpt === 'k' || c.hpt === 's' ? '<span class="hv">' : ''}${c.fm ? c.fm(v, nd) : v == null ? '' : esc(String(v))}${c.hpt === 'k' || c.hpt === 's' ? '</span>' : ''}</td>`; };
   const walk = nd => {
     const has = nd.kids && nd.kids.length, op = has && isOpen(nd);
     body += `<tr class="osl${nd.lvl}${op ? ' open' : ''}${nd.rc ? ' ' + nd.rc : ''}"${has ? ` data-act="os-tog" data-v="${id}|${esc(nd.key)}" title="Klik untuk ${op ? 'menutup' : 'membuka'} rincian"` : ''}><td class="arcl osn"><span class="osin osin${nd.lvl}"></span><span class="oscar">${has ? (op ? '▾' : '▸') : ''}</span>${nd.label}</td>${cols.map(c => cell(c, nd)).join('')}</tr>`;
@@ -4820,12 +4857,12 @@ VIEWS.invsales = () => {
   if (TQ.length) for (const c of nodes) { IVS.copen.add(c.key); for (const s of c.kids) IVS.open.add(s.key); }
   const mit = nd => nd.it, cnt = nd => nd.lvl === 2 ? nd.it.lv : `${f0(nd.n || 0)} mitra`;
   const wkt = t => P.one ? t.slice(11, 16).replace(':', '.') : fOx(t).slice(0, 14);
-  const cols = [{ l: 'LEVEL / MITRA', hp: [1, 'auto', 1], hpt: 's', hl: '', get: cnt, sk: nd => nd.lvl === 2 ? nd.it.lv : nd.n || 0, sd: -1, sw: ['mitra paling sedikit dulu / level A–Z', 'mitra terbanyak dulu / level Z–A'] }, { l: 'SALDO TAGIHAN', hp: [1, 'auto', 2], hpt: 'p', hl: 'Saldo tagihan', get: nd => nd.s, n: 1, sd: 1, sw: ['minus terbesar dulu', 'minus terkecil dulu'], fm: v => arcN(v), cls: v => v < 0 ? 'selneg' : '' },
-    { l: 'LIMIT SALDO', hp: [2, 'auto', 6], hpt: 'k', hl: 'Limit', get: nd => nd.lvl === 2 ? nd.it.lmt : nd.lmt, n: 1, sd: 1, sw: ['limit terbesar dulu', 'limit terkecil dulu'], fm: v => v == null ? '' : arcN(v) },
-    { l: 'SUDAH BAYAR', hp: [2, 'auto', 7], hpt: 'k', hl: 'Sudah bayar', get: nd => nd.bayar, n: 1, sw: ['bayar terkecil dulu', 'bayar terbesar dulu'], fm: v => v ? arcN(v) : '', cls: v => v > 0 ? 'ivpay' : '' },
-    { l: 'WAKTU BAYAR', hp: [2, 'auto', 8], hpt: 'k', hl: 'Waktu bayar', keep: nd => nd.lvl === 2, get: nd => nd.lvl === 2 ? nd.it.lastB : nd.nPay, sk: nd => nd.lvl === 2 ? (nd.it.lastB || null) : nd.nPay, sd: -1, sw: ['bayar paling awal dulu', 'bayar terbaru dulu'], fm: (v, nd) => nd.lvl === 2 ? (v ? esc(wkt(v)) + (nd.it.nb > 1 ? ` <span class="muted">(${nd.it.nb}×)</span>` : '') : '<span class="muted">belum</span>') : `${f0(v)} <span class="muted">dari ${f0(nd.n || 0)} mitra</span>` },
-    { l: 'TGL AKTIVITAS', hp: [1, 'auto', 5], hpt: 's', hl: 'Aktivitas', get: nd => nd.lvl === 2 ? mit(nd).act : '', sw: ['paling lama tidak aktif dulu', 'aktivitas terbaru dulu'] }, { l: 'STATUS AKUN', hp: [1, 'auto', 3], hpt: 's', hl: '', get: nd => nd.lvl === 2 ? mit(nd).akun : '', sd: -1, sw: ['AKTIF dulu', 'TERBLOKIR dulu'], cls: v => v === 'TERBLOKIR' ? 'selneg' : '' },
-    { l: 'UMUR AR (HARI)', hp: [2, 'auto', 9], hpt: 'k', hl: 'Umur AR', get: nd => nd.lvl === 2 ? mit(nd).umur : null, n: 1, sw: ['umur termuda dulu', 'umur tertua dulu'], fm: v => v == null ? '' : f0(v) }, { l: 'KOL', hp: [1, 'auto', 4], hpt: 's', hl: '', get: nd => nd.lvl === 2 ? mit(nd).kol : '', sk: nd => nd.lvl === 2 ? OS_KOL(mit(nd).kol) : null, sd: -1, sw: ['Lancar dulu', 'KOL terburuk dulu'] }];
+  const cols = [{ l: 'LEVEL / MITRA', hp: ['auto', 'auto', 8], hpt: 's', hl: '', get: cnt, sk: nd => nd.lvl === 2 ? nd.it.lv : nd.n || 0, sd: -1, sw: ['mitra paling sedikit dulu / level A–Z', 'mitra terbanyak dulu / level Z–A'] }, { l: 'SALDO TAGIHAN', hp: [1, 'auto', 1], hpt: 'p', hl: 'Saldo tagihan', get: nd => nd.s, n: 1, sd: 1, sw: ['minus terbesar dulu', 'minus terkecil dulu'], fm: v => arcN(v), cls: v => v < 0 ? 'selneg' : '' },
+    { l: 'LIMIT SALDO', hp: ['auto', 'auto', 4], hpt: 'k', hl: 'Limit', get: nd => nd.lvl === 2 ? nd.it.lmt : nd.lmt, n: 1, sd: 1, sw: ['limit terbesar dulu', 'limit terkecil dulu'], fm: v => v == null ? '' : arcN(v) },
+    { l: 'SUDAH BAYAR', hp: [2, 'auto', 2], hpt: 'k', hl: 'Sudah bayar', get: nd => nd.bayar, n: 1, sw: ['bayar terkecil dulu', 'bayar terbesar dulu'], fm: v => v ? arcN(v) : '', cls: v => v > 0 ? 'ivpay' : '' },
+    { l: 'WAKTU BAYAR', hp: [2, 'auto', 3], hpt: 'k', hl: 'Waktu bayar', keep: nd => nd.lvl === 2, get: nd => nd.lvl === 2 ? nd.it.lastB : nd.nPay, sk: nd => nd.lvl === 2 ? (nd.it.lastB || null) : nd.nPay, sd: -1, sw: ['bayar paling awal dulu', 'bayar terbaru dulu'], fm: (v, nd) => nd.lvl === 2 ? (v ? esc(wkt(v)) + (nd.it.nb > 1 ? ` <span class="muted">(${nd.it.nb}×)</span>` : '') : '<span class="muted">belum</span>') : `${f0(v)} <span class="muted">dari ${f0(nd.n || 0)} mitra</span>` },
+    { l: 'TGL AKTIVITAS', hp: ['auto', 'auto', 9], hpt: 's', hl: 'Aktivitas', get: nd => nd.lvl === 2 ? mit(nd).act : '', sw: ['paling lama tidak aktif dulu', 'aktivitas terbaru dulu'] }, { l: 'STATUS AKUN', hp: ['auto', 'auto', 6], hpt: 's', hl: 'Status', get: nd => nd.lvl === 2 ? mit(nd).akun : '', sd: -1, sw: ['AKTIF dulu', 'TERBLOKIR dulu'], cls: v => v === 'TERBLOKIR' ? 'selneg' : '' },
+    { l: 'UMUR AR (HARI)', hp: ['auto', 'auto', 5], hpt: 'k', hl: 'Umur AR', get: nd => nd.lvl === 2 ? mit(nd).umur : null, n: 1, sw: ['umur termuda dulu', 'umur tertua dulu'], fm: v => v == null ? '' : f0(v) }, { l: 'KOL', hp: ['auto', 'auto', 7], hpt: 's', hl: '', get: nd => nd.lvl === 2 ? mit(nd).kol : '', sk: nd => nd.lvl === 2 ? OS_KOL(mit(nd).kol) : null, sd: -1, sw: ['Lancar dulu', 'KOL terburuk dulu'] }];
   const tabs = `<div class="chips" role="tablist">${IV_TABS.map(([k, l]) => `<button class="chip" type="button" role="tab" data-act="ivs-tab" data-v="${k}" aria-pressed="${IVS.tab === k}">${l}</button>`).join('')}</div>`;
   const tinfo = IV_TABS.find(t => t[0] === IVS.tab), sync = String(PB.made || '').slice(11, 16);
   const per = `<div class="chips" role="group" aria-label="Periode">${IV_PER.map(([k, l]) => `<button class="chip" type="button" data-act="ivs-per" data-v="${k}" aria-pressed="${IVS.per === k}">${l}</button>`).join('')}</div>`;
@@ -4935,9 +4972,9 @@ VIEWS.pcsales = () => {
 
   const grpM = PCS.tab === 'g' && P.perM;
   const strip = { l: P.perM ? 'PER BULAN' : 'PER HARI', nosort: 1, k0: 'hponly', hp: ['1/-1', 'auto', 20], hpt: 'd', get: nd => nd, fm: nd => P.B.filter(x => x.d0 <= today && (nd.v[x.i] || (grpM && (nd.vp[x.i] || nd.vc[x.i])))).map(x => `<span class="hpdv"><i>${esc(x.lab)}</i><b>${arcN(nd.v[x.i])}</b>${grpM ? `<small>Pulsa ${arcN(nd.vp[x.i])} · CB ${arcN(nd.vc[x.i])}</small>` : ''}</span>`).join('') || '<span class="muted">belum ada</span>' };
-  const cols = [{ l: 'LEVEL / MITRA', hp: [1, 'auto', 1], hpt: 's', hl: '', get: nd => nd.lvl === 2 ? nd.it.lv : `${f0(nd.n || 0)} mitra` }]
-    .concat(PCS.tab === 'g' ? [{ l: 'LABA PULSA', hp: [2, 'auto', 3], hpt: 'k', hl: 'Pulsa', get: nd => nd.pul, n: 1, fm: v => arcN(v) }, { l: 'CB', hp: [2, 'auto', 4], hpt: 'k', hl: 'CB', get: nd => nd.cb, n: 1, fm: v => arcN(v) }] : [])
-    .concat([{ l: 'TOTAL', hp: [1, 'auto', 2], hpt: 'p', hl: 'Total', get: nd => nd.tot, n: 1, fm: v => `<b>${arcN(v)}</b>` }, strip], PCS.tab === 'g' && P.perM   // per bulan di GABUNGAN: tiap bulan PULSA | CB | TOTAL, sama seperti kolom total
+  const cols = [{ l: 'LEVEL / MITRA', hp: ['auto', 'auto', 4], hpt: 's', hl: '', get: nd => nd.lvl === 2 ? nd.it.lv : `${f0(nd.n || 0)} mitra` }]
+    .concat(PCS.tab === 'g' ? [{ l: 'LABA PULSA', hp: [2, 'auto', 2], hpt: 'k', hl: 'Pulsa', get: nd => nd.pul, n: 1, fm: v => arcN(v) }, { l: 'CB', hp: [2, 'auto', 3], hpt: 'k', hl: 'CB', get: nd => nd.cb, n: 1, fm: v => arcN(v) }] : [])
+    .concat([{ l: 'TOTAL', hp: [1, 'auto', 1], hpt: 'p', hl: 'Total', get: nd => nd.tot, n: 1, fm: v => `<b>${arcN(v)}</b>` }, strip], PCS.tab === 'g' && P.perM   // per bulan di GABUNGAN: tiap bulan PULSA | CB | TOTAL, sama seperti kolom total
       ? P.B.flatMap(x => [{ g: x.lab, gs: 1, l: 'PULSA', hpt: 'x', get: nd => x.d0 > today ? null : nd.vp[x.i], n: 1, fm: v => v == null ? '' : arcN(v) },
           { g: x.lab, l: 'CB', hpt: 'x', get: nd => x.d0 > today ? null : nd.vc[x.i], n: 1, fm: v => v == null ? '' : arcN(v) },
           { g: x.lab, l: 'TOTAL', hpt: 'x', get: nd => x.d0 > today ? null : nd.v[x.i], n: 1, fm: v => v == null ? '' : `<b>${arcN(v)}</b>` }])
