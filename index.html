@@ -1552,9 +1552,64 @@ html.vwfon,html.vwfon body{overflow:hidden}
   table.hpc>tbody>tr>td[data-l]:not(:first-child)::before{content:attr(data-l);display:block;font-size:10.5px;font-weight:500;color:var(--ink2)}
 }
 @media (max-width:700px){.kpi .v{white-space:normal;overflow-wrap:anywhere}}
+
+/* ===== HP: baris ringkas (INVOICE SALES & PENCAPAIAN SALES) + jadwal centang (21 Des 2026) ===== */
+.hponly{display:none}
+.ivjdc{display:none}
+@media (max-width:700px){
+  .ivjdw{display:none}
+  .ivjdc{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px}
+  .cardhead{flex-wrap:wrap}
+  .cardhead .tbr{display:flex;flex-wrap:wrap;gap:6px;width:100%;justify-content:flex-start}
+  .cardhead .tbr .btn{flex:1 1 auto;white-space:nowrap;min-width:0}
+
+  table.ost.hpr tbody tr{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1.25fr);gap:1px 10px;align-items:start;padding:9px 10px}
+  table.ost.hpr tbody td{grid-column:var(--hc,auto);grid-row:var(--hr,auto);font-size:12px}
+  table.ost.hpr tbody td.osn{grid-column:1;grid-row:1;font-size:12.5px;line-height:1.3;padding-bottom:1px}
+  table.ost.hpr tbody td.osn .osid{display:block;font-size:14.5px;font-weight:700;color:var(--ink)}
+  table.ost.hpr tbody tr.osl0 td.osn{font-size:14.5px}
+  table.ost.hpr tbody td::before{content:none}
+  table.ost.hpr tbody td.hpp{font-size:14.5px;font-weight:700;line-height:1.25}
+  table.ost.hpr tbody td.hpp::before{content:attr(data-hl);display:block;font-size:10.5px;font-weight:500;color:var(--ink2)}
+  table.ost.hpr tbody td.hps{font-size:11.5px;color:var(--ink2);line-height:1.3}
+  table.ost.hpr tbody td.hps.selneg{color:var(--bad)}
+  table.ost.hpr tbody td.hps:not([data-hl=""])::before{content:attr(data-hl) " "}
+  table.ost.hpr tbody td.hpk{display:block;text-align:right!important;font-size:12px;font-weight:600;line-height:1.35}
+  table.ost.hpr tbody td.hpk::before{content:attr(data-hl);float:left;margin-right:6px;font-size:10.5px;font-weight:500;color:var(--ink2)}
+  table.ost.hpr tbody td.hpk .muted{font-weight:500}
+  table.ost.hpr tbody td.hpx{display:none}
+  table.ost.hpr tbody td.hpd{display:flex;flex-wrap:wrap;gap:4px;margin-top:5px;padding-top:6px;border-top:1px dashed var(--line)}
+  .hpdv{display:inline-flex;flex-direction:column;padding:2px 7px;border-radius:6px;background:var(--line2);font-size:11px;line-height:1.25}
+  .hpdv i{font-style:normal;color:var(--ink2);font-size:10px}
+  .hpdv small{color:var(--ink2);font-size:9.5px}
+}
+@media (max-width:700px){
+  /* baris ringkas: ID + nama selebar kartu di atas, tiga kolom data di bawahnya */
+  table.ost.hpr tbody td.osn{grid-column:1/-1;grid-row:1;padding-bottom:4px}
+  table.ost.hpr tbody td.osn .osid{display:inline;margin-right:6px}
+  table.ost.hpr tbody td.z{display:none!important}
+  .cardhead .tbr{display:grid;grid-template-columns:1fr 1fr}
+}
+@media (max-width:700px){table.ost.hpr tbody td.hps:not([data-hl=""])::before{display:inline;font-size:10.5px}}
+@media (max-width:700px){
+  table.ost.hpr tbody tr{grid-auto-flow:row dense}
+  table.ost.hpr tbody td:not(.osn){grid-row:auto}
+}
+.pop .ptitle{flex:none}
+@media (max-width:700px){
+  .hrctl input.search,.hrctl .search{flex:1 1 100%;width:100%;min-width:0;max-width:none}
+}
+@media (max-width:700px){
+  .arktw.hpcw{overflow:visible;max-height:none}
+  table.hpc>tfoot{display:block}
+  table.hpc>tfoot>tr{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:2px 12px;padding:8px 10px;margin:0 0 6px;border:1px solid var(--line);border-radius:10px;background:var(--line2)}
+  table.hpc>tfoot>tr>td{display:block;border:0;padding:1px 0;text-align:left!important}
+  table.hpc>tbody>tr>td,table.hpc>tfoot>tr>td{position:static!important;left:auto!important;min-width:0!important;width:auto!important}
+}
+@media (max-width:700px){.arkchart{overflow:visible}.arkchart svg{min-width:0!important}}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="18 Des 2026 \u00b7 18.01";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="21 Des 2026 \u00b7 11.26";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -2939,11 +2994,17 @@ function render() {
 /* HP: tabel sederhana lain (satu baris judul, tanpa sel gabungan di judul) juga dijadikan kartu — label kolom diambil dari judulnya */
 function hpCards(root) {
   if (document.documentElement.clientWidth > 700) return;
-  root.querySelectorAll('.tblwrap>table:not(.ost):not(.pbm):not(.pbsumt):not(.hpc)').forEach(t => {
+  root.querySelectorAll('.tblwrap>table:not(.ost):not(.pbm):not(.pbsumt):not(.hpc), .arktw>table:not(.hpc)').forEach(t => {
     const w = t.parentElement; if (w.parentElement && w.parentElement.matches('.fsbox[data-tid]')) return;   // tabel umum: sudah lewat CSS
-    const th = t.tHead && t.tHead.rows.length === 1 ? [...t.tHead.rows[0].cells] : null; if (!th || th.some(c => c.colSpan > 1)) return;
-    const lab = th.map(c => c.innerText.replace(/[▾▸◂⇅▲▼]/g, '').trim());
-    for (const b of t.tBodies) for (const r of b.rows) [...r.cells].forEach((c, i) => { if (!c.dataset.l && lab[i] && c.colSpan === 1) c.dataset.l = lab[i]; });
+    if (!t.tHead || !t.tHead.rows.length || t.closest('.pvwrap')) return;
+    // judul bisa 1–3 baris dengan sel gabungan: label tiap kolom = gabungan judul dari atas ke bawah (mis. "Jumlah akun · Sekarang")
+    const grid = []; [...t.tHead.rows].forEach((tr, r) => { let c = 0; grid[r] = grid[r] || [];
+      for (const th of tr.cells) { while (grid[r][c] !== undefined) c++; const tx = th.innerText.replace(/[▾▸◂⇅▲▼]/g, '').replace(/\s+/g, ' ').trim();
+        for (let j = 0; j < th.rowSpan; j++) for (let i = 0; i < th.colSpan; i++) (grid[r + j] = grid[r + j] || [])[c + i] = tx;
+        c += th.colSpan; } });
+    const nc = Math.max(...grid.map(g => g.length)); if (!nc || nc > 80) return;
+    const lab = Array.from({ length: nc }, (_, c) => { const ps = []; grid.forEach(g => { const x = g[c]; if (x && !ps.includes(x)) ps.push(x); }); return ps.join(' · '); });
+    for (const b of t.tBodies) for (const r of b.rows) { let c = 0; for (const td of r.cells) { if (!td.dataset.l && lab[c] && td.colSpan === 1) td.dataset.l = lab[c]; c += td.colSpan; } }
     t.classList.add('hpc'); w.classList.add('hpcw');
   });
 }
@@ -4580,7 +4641,7 @@ function osTree(id, st, first, cols, nodes, tot) {
   const one = nodes.length === 1, isOpen = nd => nd.lvl === 0 ? (one || st.copen.has(nd.key)) : st.open.has(nd.key);
   let body = '';
   const so = st.sort, sth = (i, lab, n, ex = '') => { const on = so && so.i === i; const d0 = i < 0 ? 1 : cols[i].sd || (n ? -1 : 1); return `<th class="sortable${n ? ' n' : i < 0 ? ' l' : ''}${i >= 0 && cols[i].gs ? ' gs' : ''}"${ex} data-act="os-sort" data-v="${id}|${i}" data-d0="${d0}" title="Klik untuk mengurutkan (klik lagi untuk membalik, klik ketiga kembali ke urutan awal)" aria-sort="${on ? (so.d > 0 ? 'ascending' : 'descending') : 'none'}">${lab}${on ? (so.d > 0 ? ' ▲' : ' ▼') : ' <i class="sa">⇅</i>'}</th>`; };
-  const cell = (c, nd) => { const v = c.get(nd), z = v == null || v === '' || (c.n && v === 0); return `<td class="${c.n ? 'n' : 'l'}${c.gs ? ' gs' : ''}${z ? ' z' : ''}${c.cls ? ' ' + (c.cls(v, nd) || '') : ''}" data-l="${esc((c.g ? c.g + ' · ' : '') + c.l)}">${c.fm ? c.fm(v, nd) : v == null ? '' : esc(String(v))}</td>`; };
+  const cell = (c, nd) => { const v = c.get(nd), z = !(c.keep && c.keep(nd)) && (v == null || v === '' || (c.n && v === 0)); return `<td class="${c.n ? 'n' : 'l'}${c.gs ? ' gs' : ''}${z ? ' z' : ''}${c.hpt ? ' hp' + c.hpt : ''}${c.k0 ? ' ' + c.k0 : ''}${c.cls ? ' ' + (c.cls(v, nd) || '') : ''}" data-l="${esc((c.g ? c.g + ' · ' : '') + c.l)}"${c.hl != null ? ` data-hl="${esc(c.hl)}"` : ''}${c.hp ? ` style="--hc:${c.hp[0]};--hr:${c.hp[1]}"` : ''}>${c.fm ? c.fm(v, nd) : v == null ? '' : esc(String(v))}</td>`; };
   const walk = nd => {
     const has = nd.kids && nd.kids.length, op = has && isOpen(nd);
     body += `<tr class="osl${nd.lvl}${op ? ' open' : ''}${nd.rc ? ' ' + nd.rc : ''}"${has ? ` data-act="os-tog" data-v="${id}|${esc(nd.key)}" title="Klik untuk ${op ? 'menutup' : 'membuka'} rincian"` : ''}><td class="arcl osn"><span class="osin osin${nd.lvl}"></span><span class="oscar">${has ? (op ? '▾' : '▸') : ''}</span>${nd.label}</td>${cols.map(c => cell(c, nd)).join('')}</tr>`;
@@ -4592,10 +4653,10 @@ function osTree(id, st, first, cols, nodes, tot) {
   const msort = `<label class="ossm">Urutkan <select data-ossort="${id}"><option value="">Urutan awal</option>${[-1].concat(cols.map((c, i) => c.nosort ? null : i).filter(i => i != null)).map(i => {
     const c = i < 0 ? { l: 'NAMA' } : cols[i], l = esc((c.g ? c.g + ' ' : '') + c.l), w = c.sw || (c.n ? ['terkecil dulu', 'terbesar dulu'] : ['A–Z', 'Z–A']), d0 = i < 0 ? 1 : c.sd || (c.n ? -1 : 1);
     return [d0, -d0].map(d => `<option value="${i}|${d}"${ow(i, d)}>${l} · ${esc(d > 0 ? w[0] : w[1])}</option>`).join(''); }).join('')}</select></label>`;
-  return `${msort}<div class="tblwrap ostw" data-tid="${id}" style="max-height:none"><table class="arc ost"><thead>${osHead(cols, first, sth)}</thead><tbody>${body || `<tr><td class="arcl" colspan="${cols.length + 1}"><span class="muted">Tidak ada data untuk pilihan ini.</span></td></tr>`}${tr}</tbody></table></div>`;
+  return `${msort}<div class="tblwrap ostw" data-tid="${id}" style="max-height:none"><table class="arc ost${cols.some(c => c.hp) ? ' hpr' : ''}"><thead>${osHead(cols, first, sth)}</thead><tbody>${body || `<tr><td class="arcl" colspan="${cols.length + 1}"><span class="muted">Tidak ada data untuk pilihan ini.</span></td></tr>`}${tr}</tbody></table></div>`;
 }
 function osHead(cols, first, sth) {
-  const th1 = (c, i, ex) => c.nosort ? `<th class="${c.n ? 'n' : ''}${c.gs ? ' gs' : ''}"${ex}>${esc(c.l)}</th>` : sth(i, esc(c.l), c.n, ex);
+  const th1 = (c, i, ex) => c.nosort ? `<th class="${c.n ? 'n' : ''}${c.gs ? ' gs' : ''}${c.k0 ? ' ' + c.k0 : ''}"${ex}>${esc(c.l)}</th>` : sth(i, esc(c.l), c.n, ex);
   if (!cols.some(c => c.g)) return `<tr>${sth(-1, first)}${cols.map((c, i) => th1(c, i, '')).join('')}</tr>`;
   let r1 = sth(-1, first, false, ' rowspan="2"'), r2 = '';
   for (let i = 0; i < cols.length;) {
@@ -4620,6 +4681,12 @@ function openOsPop(btn, w) {
   const st = osSt(w), it = st._opts || [], keys = it.map(o => o[0]);
   openChecklist(btn, { key: 'os:' + w, title: 'Cluster', items: it, excluded: new Set(keys.filter(c => st.cl && !st.cl.has(c))),
     onChange: ex => { st.cl = ex.size ? new Set(keys.filter(c => !ex.has(c))) : null; render(); } });
+}
+function openIvJdPop(btn) {
+  const P = ivsPer(), cnt = new Map();
+  try { for (const x of ivsItems(Object.assign({}, P, { jd: new Set(IV_JD.map(j => j[0])) }))) if (!IVS.cl || IVS.cl.has(x.cl)) cnt.set(x.kj, (cnt.get(x.kj) || 0) + 1); } catch (e) { }   // jumlah mitra per jadwal (semua jadwal)
+  openChecklist(btn, { key: 'ivjd', title: 'Jadwal', items: IV_JD.map(([k, l]) => [k, cnt.get(k) || 0, k === '-' ? l : `${k} · ${l}`]), excluded: new Set(IV_JD.map(j => j[0]).filter(k => !P.jd.has(k))),
+    onChange: ex => { IVS.jd = new Set(IV_JD.map(j => j[0]).filter(k => !ex.has(k))); render(); } });
 }
 const osOpenBtns = v => `<button class="btn sm" type="button" data-act="os-all" data-v="${v}:open">Buka semua sales</button><button class="btn sm" type="button" data-act="os-all" data-v="${v}:close">Tutup semua</button>`;
 
@@ -4712,12 +4779,12 @@ VIEWS.invsales = () => {
   if (TQ.length) for (const c of nodes) { IVS.copen.add(c.key); for (const s of c.kids) IVS.open.add(s.key); }
   const mit = nd => nd.it, cnt = nd => nd.lvl === 2 ? nd.it.lv : `${f0(nd.n || 0)} mitra`;
   const wkt = t => P.one ? t.slice(11, 16).replace(':', '.') : fOx(t).slice(0, 14);
-  const cols = [{ l: 'LEVEL / MITRA', get: cnt, sk: nd => nd.lvl === 2 ? nd.it.lv : nd.n || 0, sd: -1, sw: ['mitra paling sedikit dulu / level A–Z', 'mitra terbanyak dulu / level Z–A'] }, { l: 'SALDO TAGIHAN', get: nd => nd.s, n: 1, sd: 1, sw: ['minus terbesar dulu', 'minus terkecil dulu'], fm: v => arcN(v), cls: v => v < 0 ? 'selneg' : '' },
-    { l: 'LIMIT SALDO', get: nd => nd.lvl === 2 ? nd.it.lmt : nd.lmt, n: 1, sd: 1, sw: ['limit terbesar dulu', 'limit terkecil dulu'], fm: v => v == null ? '' : arcN(v) },
-    { l: 'SUDAH BAYAR', get: nd => nd.bayar, n: 1, sw: ['bayar terkecil dulu', 'bayar terbesar dulu'], fm: v => v ? arcN(v) : '', cls: v => v > 0 ? 'ivpay' : '' },
-    { l: 'WAKTU BAYAR', get: nd => nd.lvl === 2 ? nd.it.lastB : nd.nPay, sk: nd => nd.lvl === 2 ? (nd.it.lastB || null) : nd.nPay, sd: -1, sw: ['bayar paling awal dulu', 'bayar terbaru dulu'], fm: (v, nd) => nd.lvl === 2 ? (v ? esc(wkt(v)) + (nd.it.nb > 1 ? ` <span class="muted">(${nd.it.nb}×)</span>` : '') : '<span class="muted">belum</span>') : `${f0(v)} <span class="muted">dari ${f0(nd.n || 0)} mitra</span>` },
-    { l: 'TGL AKTIVITAS', get: nd => nd.lvl === 2 ? mit(nd).act : '', sw: ['paling lama tidak aktif dulu', 'aktivitas terbaru dulu'] }, { l: 'STATUS AKUN', get: nd => nd.lvl === 2 ? mit(nd).akun : '', sd: -1, sw: ['AKTIF dulu', 'TERBLOKIR dulu'], cls: v => v === 'TERBLOKIR' ? 'selneg' : '' },
-    { l: 'UMUR AR (HARI)', get: nd => nd.lvl === 2 ? mit(nd).umur : null, n: 1, sw: ['umur termuda dulu', 'umur tertua dulu'], fm: v => v == null ? '' : f0(v) }, { l: 'KOL', get: nd => nd.lvl === 2 ? mit(nd).kol : '', sk: nd => nd.lvl === 2 ? OS_KOL(mit(nd).kol) : null, sd: -1, sw: ['Lancar dulu', 'KOL terburuk dulu'] }];
+  const cols = [{ l: 'LEVEL / MITRA', hp: [1, 2], hpt: 's', hl: '', get: cnt, sk: nd => nd.lvl === 2 ? nd.it.lv : nd.n || 0, sd: -1, sw: ['mitra paling sedikit dulu / level A–Z', 'mitra terbanyak dulu / level Z–A'] }, { l: 'SALDO TAGIHAN', hp: [2, 2], hpt: 'p', hl: 'Saldo tagihan', get: nd => nd.s, n: 1, sd: 1, sw: ['minus terbesar dulu', 'minus terkecil dulu'], fm: v => arcN(v), cls: v => v < 0 ? 'selneg' : '' },
+    { l: 'LIMIT SALDO', hp: [3, 2], hpt: 'k', hl: 'Limit', get: nd => nd.lvl === 2 ? nd.it.lmt : nd.lmt, n: 1, sd: 1, sw: ['limit terbesar dulu', 'limit terkecil dulu'], fm: v => v == null ? '' : arcN(v) },
+    { l: 'SUDAH BAYAR', hp: [3, 3], hpt: 'k', hl: 'Sudah bayar', get: nd => nd.bayar, n: 1, sw: ['bayar terkecil dulu', 'bayar terbesar dulu'], fm: v => v ? arcN(v) : '', cls: v => v > 0 ? 'ivpay' : '' },
+    { l: 'WAKTU BAYAR', hp: [3, 4], hpt: 'k', hl: 'Waktu bayar', keep: nd => nd.lvl === 2, get: nd => nd.lvl === 2 ? nd.it.lastB : nd.nPay, sk: nd => nd.lvl === 2 ? (nd.it.lastB || null) : nd.nPay, sd: -1, sw: ['bayar paling awal dulu', 'bayar terbaru dulu'], fm: (v, nd) => nd.lvl === 2 ? (v ? esc(wkt(v)) + (nd.it.nb > 1 ? ` <span class="muted">(${nd.it.nb}×)</span>` : '') : '<span class="muted">belum</span>') : `${f0(v)} <span class="muted">dari ${f0(nd.n || 0)} mitra</span>` },
+    { l: 'TGL AKTIVITAS', hp: [1, 3], hpt: 's', hl: 'Aktivitas', get: nd => nd.lvl === 2 ? mit(nd).act : '', sw: ['paling lama tidak aktif dulu', 'aktivitas terbaru dulu'] }, { l: 'STATUS AKUN', hp: [2, 3], hpt: 's', hl: '', get: nd => nd.lvl === 2 ? mit(nd).akun : '', sd: -1, sw: ['AKTIF dulu', 'TERBLOKIR dulu'], cls: v => v === 'TERBLOKIR' ? 'selneg' : '' },
+    { l: 'UMUR AR (HARI)', hp: [3, 5], hpt: 'k', hl: 'Umur AR', get: nd => nd.lvl === 2 ? mit(nd).umur : null, n: 1, sw: ['umur termuda dulu', 'umur tertua dulu'], fm: v => v == null ? '' : f0(v) }, { l: 'KOL', hp: [2, 4], hpt: 's', hl: '', get: nd => nd.lvl === 2 ? mit(nd).kol : '', sk: nd => nd.lvl === 2 ? OS_KOL(mit(nd).kol) : null, sd: -1, sw: ['Lancar dulu', 'KOL terburuk dulu'] }];
   const tabs = `<div class="chips" role="tablist">${IV_TABS.map(([k, l]) => `<button class="chip" type="button" role="tab" data-act="ivs-tab" data-v="${k}" aria-pressed="${IVS.tab === k}">${l}</button>`).join('')}</div>`;
   const tinfo = IV_TABS.find(t => t[0] === IVS.tab), sync = String(PB.made || '').slice(11, 16);
   const per = `<div class="chips" role="group" aria-label="Periode">${IV_PER.map(([k, l]) => `<button class="chip" type="button" data-act="ivs-per" data-v="${k}" aria-pressed="${IVS.per === k}">${l}</button>`).join('')}</div>`;
@@ -4743,8 +4810,9 @@ VIEWS.invsales = () => {
   const clTxt = !selCl.length ? 'Belum ada cluster dipilih' : selCl.length === allCl.length ? 'Semua cluster' : selCl.map(c => (OS_CLK[c] ? OS_CLK[c] + ' ' : '') + c).join(', ');
   const jdOn = IV_JD.filter(([k]) => P.jd.has(k)), jdTxt = jdOn.length ? jdOn.map(([k, l]) => k === '-' ? l : `${k} (${l})`).join(' + ') : 'belum dipilih';
   const jdChips = `<div class="ivjdw"><span class="muted">Jadwal:</span>${IV_JD.map(([k, l]) => `<button class="chip" type="button" data-act="ivs-jd" data-v="${k}" aria-pressed="${P.jd.has(k)}" title="${esc(l)}">${k === '-' ? 'Belum terjadwal' : `${k} <span class="muted">${l}</span>`}</button>`).join('')}<button class="btn sm" type="button" data-act="ivs-jda">Semua jadwal</button>${IVS.jd ? `<button class="btn sm" type="button" data-act="ivs-jd0">Sesuai tanggal</button>` : ''}</div>`;
+  const jdChk = `<div class="ivjdc"><button class="fbtn${IVS.jd ? ' on' : ''}" type="button" data-ivjdpop data-opens-pop title="Centang jadwal yang mau ditampilkan">Jadwal: <b>${esc(jdOn.length === IV_JD.length ? 'Semua' : jdOn.length ? jdOn.map(([k]) => k === '-' ? 'Belum terjadwal' : k).join(', ') : 'belum dipilih')}</b> ▾</button>${IVS.jd ? `<button class="btn sm" type="button" data-act="ivs-jd0">Sesuai tanggal</button>` : ''}</div>`;
   const tb = osTree('ivs', IVS, 'CLUSTER / ID &amp; NAMA SALES / ID &amp; NAMA MITRA', cols, nodes, tot);
-  return `${ctl}<section class="card fsbox${fsCls('ivs')}"><div class="cardhead"><div><h2 class="ivh">${esc(clTxt)} <span class="ivjdl">· Jadwal ${esc(jdTxt)}</span></h2><p class="cap">Invoice ${esc(tinfo[1])} · ${esc(P.lab)}${IVS.jd ? '' : ' (jadwal mengikuti tanggal)'} · klik baris cluster / sales untuk membuka atau menutup rinciannya. Urutan: ${osSortLab(IVS, cols) ? `<b>${esc(osSortLab(IVS, cols))}</b> · <button class="lnk" type="button" data-act="os-sort0" data-v="ivs">kembali ke urutan awal</button>` : 'tagihan terbesar dulu'} · klik judul kolom untuk mengurutkan.</p>${jdChips}</div><span class="tbr">${osOpenBtns('ivs')}<button class="btn sm pri" type="button" data-act="ivs-x">Ekspor Excel</button>${fsBtn('ivs')}</span></div>${tb}</section>`;
+  return `${ctl}<section class="card fsbox${fsCls('ivs')}"><div class="cardhead"><div><h2 class="ivh">${esc(clTxt)} <span class="ivjdl">· Jadwal ${esc(jdTxt)}</span></h2><p class="cap">Invoice ${esc(tinfo[1])} · ${esc(P.lab)}${IVS.jd ? '' : ' (jadwal mengikuti tanggal)'} · klik baris cluster / sales untuk membuka atau menutup rinciannya. Urutan: ${osSortLab(IVS, cols) ? `<b>${esc(osSortLab(IVS, cols))}</b> · <button class="lnk" type="button" data-act="os-sort0" data-v="ivs">kembali ke urutan awal</button>` : 'tagihan terbesar dulu'} · klik judul kolom untuk mengurutkan.</p>${jdChips}${jdChk}</div><span class="tbr">${osOpenBtns('ivs')}<button class="btn sm pri" type="button" data-act="ivs-x">Ekspor Excel</button>${fsBtn('ivs')}</span></div>${tb}</section>`;
 };
 function ivsExport() {
   const { P, items } = ivsSel(), it = items.slice(), t = IV_TABS.find(x => x[0] === IVS.tab);
@@ -4824,13 +4892,15 @@ VIEWS.pcsales = () => {
   const nodes = osBuild(items, mk, add, nd => nd.tot), tot = mk({ lvl: -1 }); for (const x of items) { add(tot, x); tot.n = (tot.n || 0) + 1; }
   const today = E.todaySerial();
 
-  const cols = [{ l: 'LEVEL / MITRA', get: nd => nd.lvl === 2 ? nd.it.lv : `${f0(nd.n || 0)} mitra` }]
-    .concat(PCS.tab === 'g' ? [{ l: 'LABA PULSA', get: nd => nd.pul, n: 1, fm: v => arcN(v) }, { l: 'CB', get: nd => nd.cb, n: 1, fm: v => arcN(v) }] : [])
-    .concat([{ l: 'TOTAL', get: nd => nd.tot, n: 1, fm: v => `<b>${arcN(v)}</b>` }], PCS.tab === 'g' && P.perM   // per bulan di GABUNGAN: tiap bulan PULSA | CB | TOTAL, sama seperti kolom total
-      ? P.B.flatMap(x => [{ g: x.lab, gs: 1, l: 'PULSA', get: nd => x.d0 > today ? null : nd.vp[x.i], n: 1, fm: v => v == null ? '' : arcN(v) },
-          { g: x.lab, l: 'CB', get: nd => x.d0 > today ? null : nd.vc[x.i], n: 1, fm: v => v == null ? '' : arcN(v) },
-          { g: x.lab, l: 'TOTAL', get: nd => x.d0 > today ? null : nd.v[x.i], n: 1, fm: v => v == null ? '' : `<b>${arcN(v)}</b>` }])
-      : P.B.map(x => ({ l: x.lab, get: nd => x.d0 > today ? null : nd.v[x.i], n: 1, fm: v => v == null ? '' : arcN(v) })));
+  const grpM = PCS.tab === 'g' && P.perM;
+  const strip = { l: P.perM ? 'PER BULAN' : 'PER HARI', nosort: 1, k0: 'hponly', hp: ['1/-1', 'auto'], hpt: 'd', get: nd => nd, fm: nd => P.B.filter(x => x.d0 <= today && (nd.v[x.i] || (grpM && (nd.vp[x.i] || nd.vc[x.i])))).map(x => `<span class="hpdv"><i>${esc(x.lab)}</i><b>${arcN(nd.v[x.i])}</b>${grpM ? `<small>Pulsa ${arcN(nd.vp[x.i])} · CB ${arcN(nd.vc[x.i])}</small>` : ''}</span>`).join('') || '<span class="muted">belum ada</span>' };
+  const cols = [{ l: 'LEVEL / MITRA', hp: [1, 2], hpt: 's', hl: '', get: nd => nd.lvl === 2 ? nd.it.lv : `${f0(nd.n || 0)} mitra` }]
+    .concat(PCS.tab === 'g' ? [{ l: 'LABA PULSA', hp: [3, 2], hpt: 'k', hl: 'Pulsa', get: nd => nd.pul, n: 1, fm: v => arcN(v) }, { l: 'CB', hp: [3, 3], hpt: 'k', hl: 'CB', get: nd => nd.cb, n: 1, fm: v => arcN(v) }] : [])
+    .concat([{ l: 'TOTAL', hp: [2, 2], hpt: 'p', hl: 'Total', get: nd => nd.tot, n: 1, fm: v => `<b>${arcN(v)}</b>` }, strip], PCS.tab === 'g' && P.perM   // per bulan di GABUNGAN: tiap bulan PULSA | CB | TOTAL, sama seperti kolom total
+      ? P.B.flatMap(x => [{ g: x.lab, gs: 1, l: 'PULSA', hpt: 'x', get: nd => x.d0 > today ? null : nd.vp[x.i], n: 1, fm: v => v == null ? '' : arcN(v) },
+          { g: x.lab, l: 'CB', hpt: 'x', get: nd => x.d0 > today ? null : nd.vc[x.i], n: 1, fm: v => v == null ? '' : arcN(v) },
+          { g: x.lab, l: 'TOTAL', hpt: 'x', get: nd => x.d0 > today ? null : nd.v[x.i], n: 1, fm: v => v == null ? '' : `<b>${arcN(v)}</b>` }])
+      : P.B.map(x => ({ l: x.lab, hpt: 'x', get: nd => x.d0 > today ? null : nd.v[x.i], n: 1, fm: v => v == null ? '' : arcN(v) })));
   const tabs = `<div class="chips" role="tablist">${PC_TABS.map(([k, l]) => `<button class="chip" type="button" role="tab" data-act="pcs-tab" data-v="${k}" aria-pressed="${PCS.tab === k}">${l}</button>`).join('')}</div>`;
   const tinfo = PC_TABS.find(t => t[0] === PCS.tab), mlab = P.lab;
   const nS = new Set(items.filter(x => x.sid).map(x => x.src + '|' + x.sid)).size;
@@ -7494,6 +7564,8 @@ function bind() {
     if (fsb) { UI.fs = UI.fs === fsb.dataset.fs ? null : fsb.dataset.fs; closePop(); render(); return; }
     const cfb = e.target.closest('[data-cf]');
     if (cfb) { const [id, i] = cfb.dataset.cf.split(':'); const key = `cf:${id}:${i}`; if (CL && CL.cfg.key === key) closePop(); else openColFilter(cfb, id, +i); return; }
+    const ijp = e.target.closest('[data-ivjdpop]');
+    if (ijp) { e.stopPropagation(); if (CL && CL.cfg.key === 'ivjd') closePop(); else openIvJdPop(ijp); return; }
     const osp = e.target.closest('[data-ospop]');
     if (osp) { e.stopPropagation(); const w = osp.dataset.ospop; if (CL && CL.cfg.key === 'os:' + w) closePop(); else openOsPop(osp, w); return; }
     const dpb = e.target.closest('[data-dpop]');
