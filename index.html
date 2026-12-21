@@ -1682,9 +1682,40 @@ html.vwfon,html.vwfon body{overflow:hidden}
   table.ost.hpr tbody td.hps[data-hl=""]::before{display:none}
   table.ost.hpr tbody td.hps[data-hl=""] .hv{text-align:left}
 }
+
+/* INVOICE: angka di baris cluster / sales / TOTAL bisa diklik → daftar mitra (21 Des 2026) */
+table.ost td.drill{cursor:pointer}
+table.ost td.drill:hover{text-decoration:underline dotted;text-underline-offset:3px;background:color-mix(in srgb,var(--acc) 8%,transparent)}
+.ivdsort{display:none}
+dialog.ivdlg{width:min(980px,96vw)}
+table.ivd{width:100%}
+table.ivd th.sortable{cursor:pointer;white-space:nowrap}
+table.ivd td.ivd-id{font-weight:600;white-space:nowrap}
+.ivdw{max-height:none;border:0}
+@media (max-width:700px){
+  table.ost.hpr tbody td.drill .hv::after,table.ost.hpr tbody td.drill.hpp::after{content:' ›';color:var(--ink2);font-weight:500}
+  table.ost.hpr tbody td.drill{position:relative}
+  table.ost.hpr tbody td.drill:active{background:color-mix(in srgb,var(--acc) 14%,transparent)!important}
+  dialog.ivdlg{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;border-radius:0;margin:0}
+  dialog.ivdlg .db{max-height:calc(100dvh - 128px);padding:12px}
+  .ivdsort{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:0 0 10px}
+  .ivdw{overflow:visible}
+  table.ivd,table.ivd tbody{display:block}
+  table.ivd thead{display:none}
+  table.ivd tbody tr{display:grid;grid-template-columns:minmax(0,1fr);gap:1px;padding:8px 10px;margin:0 0 6px;border:1px solid color-mix(in srgb,var(--ink) 11%,transparent);border-radius:10px;background:var(--panel)}
+  table.ivd tbody td{display:block;border:0;padding:1px 0;text-align:left!important;white-space:normal}
+  table.ivd tbody td.ivd-id{font-size:14px}
+  table.ivd tbody td.ivd-nama{font-size:12.5px}
+  table.ivd tbody td.ivd-sales{font-size:11.5px;color:var(--ink2)}
+  table.ivd tbody td.ivd-sales::before{content:'Sales: '}
+  table.ivd tbody td:not(.ivd-id):not(.ivd-nama):not(.ivd-sales){display:flex;justify-content:space-between;gap:8px;font-weight:600;font-size:12.5px;border-top:1px dashed var(--line2);padding-top:3px;margin-top:2px}
+  table.ivd tbody td:not(.ivd-id):not(.ivd-nama):not(.ivd-sales)::before{content:attr(data-l);font-weight:500;font-size:10.5px;color:var(--ink2);text-transform:capitalize}
+  table.ivd tbody td[colspan]{display:block}
+}
+@media (max-width:700px){table.ivd tbody td .v{text-align:right;white-space:nowrap}}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="21 Des 2026 \u00b7 12.17";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="21 Des 2026 \u00b7 12.37";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -4719,7 +4750,7 @@ function osTree(id, st, first, cols, nodes, tot) {
   const one = nodes.length === 1, isOpen = nd => nd.lvl === 0 ? (one || st.copen.has(nd.key)) : st.open.has(nd.key);
   let body = '';
   const so = st.sort, sth = (i, lab, n, ex = '') => { const on = so && so.i === i; const d0 = i < 0 ? 1 : cols[i].sd || (n ? -1 : 1); return `<th class="sortable${n ? ' n' : i < 0 ? ' l' : ''}${i >= 0 && cols[i].gs ? ' gs' : ''}"${ex} data-act="os-sort" data-v="${id}|${i}" data-d0="${d0}" title="Klik untuk mengurutkan (klik lagi untuk membalik, klik ketiga kembali ke urutan awal)" aria-sort="${on ? (so.d > 0 ? 'ascending' : 'descending') : 'none'}">${lab}${on ? (so.d > 0 ? ' ▲' : ' ▼') : ' <i class="sa">⇅</i>'}</th>`; };
-  const cell = (c, nd) => { const v = c.get(nd), z = !(c.keep && c.keep(nd)) && (v == null || v === '' || (c.n && v === 0)); return `<td class="${c.n ? 'n' : 'l'}${c.gs ? ' gs' : ''}${z ? ' z' : ''}${c.hpt ? ' hp' + c.hpt : ''}${c.k0 ? ' ' + c.k0 : ''}${c.cls ? ' ' + (c.cls(v, nd) || '') : ''}" data-l="${esc((c.g ? c.g + ' · ' : '') + c.l)}"${c.hl != null ? ` data-hl="${esc(typeof c.hl === 'function' ? c.hl(nd) : c.hl)}"` : ''}${c.hp ? ` style="--hc:${c.hp[0]};--hr:${c.hp[1]}${c.hp[2] ? `;order:${c.hp[2]}` : ''}"` : ''}>${c.hpt === 'k' || c.hpt === 's' ? '<span class="hv">' : ''}${c.fm ? c.fm(v, nd) : v == null ? '' : esc(String(v))}${c.hpt === 'k' || c.hpt === 's' ? '</span>' : ''}</td>`; };
+  const cell = (c, nd) => { const v = c.get(nd), z = !(c.keep && c.keep(nd)) && (v == null || v === '' || (c.n && v === 0)), dr = c.drill && nd.lvl !== 2 && !z; return `<td${dr ? ` data-act="osdrill" data-v="${c.drill}" data-tid="${id}" data-k="${esc(nd.key || 'tot')}" title="Klik untuk melihat daftar mitranya"` : ''} class="${dr ? 'drill ' : ''}${c.n ? 'n' : 'l'}${c.gs ? ' gs' : ''}${z ? ' z' : ''}${c.hpt ? ' hp' + c.hpt : ''}${c.k0 ? ' ' + c.k0 : ''}${c.cls ? ' ' + (c.cls(v, nd) || '') : ''}" data-l="${esc((c.g ? c.g + ' · ' : '') + c.l)}"${c.hl != null ? ` data-hl="${esc(typeof c.hl === 'function' ? c.hl(nd) : c.hl)}"` : ''}${c.hp ? ` style="--hc:${c.hp[0]};--hr:${c.hp[1]}${c.hp[2] ? `;order:${c.hp[2]}` : ''}"` : ''}>${c.hpt === 'k' || c.hpt === 's' ? '<span class="hv">' : ''}${c.fm ? c.fm(v, nd) : v == null ? '' : esc(String(v))}${c.hpt === 'k' || c.hpt === 's' ? '</span>' : ''}</td>`; };
   const walk = nd => {
     const has = nd.kids && nd.kids.length, op = has && isOpen(nd);
     body += `<tr class="osl${nd.lvl}${op ? ' open' : ''}${nd.rc ? ' ' + nd.rc : ''}"${has ? ` data-act="os-tog" data-v="${id}|${esc(nd.key)}" title="Klik untuk ${op ? 'menutup' : 'membuka'} rincian"` : ''}><td class="arcl osn"><span class="osin osin${nd.lvl}"></span><span class="oscar">${has ? (op ? '▾' : '▸') : ''}</span>${nd.label}</td>${cols.map(c => cell(c, nd)).join('')}</tr>`;
@@ -4760,6 +4791,70 @@ function openOsPop(btn, w) {
   openChecklist(btn, { key: 'os:' + w, title: 'Cluster', items: it, excluded: new Set(keys.filter(c => st.cl && !st.cl.has(c))),
     onChange: ex => { st.cl = ex.size ? new Set(keys.filter(c => !ex.has(c))) : null; render(); } });
 }
+/* rincian mitra saat kotak / angka di baris cluster, sales atau TOTAL diklik (21 Des 2026) */
+const IVD = { k: '', m: '', sk: '', sd: 1 };
+const IVD_M = { s: 'Saldo tagihan', b: 'Sudah bayar', w: 'Waktu bayar', l: 'Limit saldo', n: 'Daftar mitra' };
+function ivdCols(m) {
+  const wkt = IVS._wkt || (t => t);
+  const C = { id: { l: 'ID MITRA', get: x => x.id }, nama: { l: 'NAMA MITRA', get: x => x.nama }, sales: { l: 'SALES', get: x => x.snm || null, fm: v => esc(v || '(tanpa sales)') },
+    s: { l: 'SALDO TAGIHAN', n: 1, sd: 1, get: x => x.s, fm: v => `<span class="${v < 0 ? 'selneg' : ''}">${arcN(v)}</span>` },
+    b: { l: 'SUDAH BAYAR', n: 1, sd: -1, get: x => x.bayar || 0, fm: v => v ? `<span class="ivpay">${arcN(v)}</span>` : '–' },
+    w: { l: 'WAKTU BAYAR', sd: -1, get: x => x.lastB || '', fm: (v, x) => v ? esc(wkt(v)) + (x.nb > 1 ? ` <span class="muted">(${x.nb}×)</span>` : '') : '<span class="muted">belum</span>' },
+    l: { l: 'LIMIT SALDO', n: 1, sd: 1, get: x => x.lmt, fm: v => v == null ? '–' : arcN(v) },
+    lv: { l: 'LEVEL', get: x => x.lv }, akun: { l: 'STATUS', get: x => x.akun || '', fm: v => `<span class="${v === 'TERBLOKIR' ? 'selneg' : ''}">${esc(v)}</span>` } };
+  const pick = { s: ['s'], b: ['b', 'w'], w: ['w', 'b'], l: ['l', 's'], n: ['lv', 's', 'akun'] }[m] || ['s'];
+  return [['id', C.id], ['nama', C.nama], ['sales', C.sales]].concat(pick.map(k => [k, C[k]]));
+}
+function ivdOpen(k, m) { IVD.k = k; IVD.m = m; IVD.sk = m === 'n' ? 's' : m; IVD.sd = (ivdCols(m).find(c => c[0] === IVD.sk) || [0, {}])[1].sd || 1; ivdRender(); }
+function ivdRender() {
+  const nd = IVD.k === 'tot' ? null : IVS._nk && IVS._nk.get(IVD.k);
+  const leaves = n => n.lvl === 2 ? [n.it] : (Array.isArray(n.kids) ? n.kids : []).flatMap(leaves);
+  let it = nd ? leaves(nd) : (IVS._items || []).slice();
+  if (IVD.m === 'b') it = it.filter(x => x.bayar > 0);
+  if (IVD.m === 'l') it = it.filter(x => x.lmt);
+  const cols = ivdCols(IVD.m), sc = cols.find(c => c[0] === IVD.sk) || cols[0], gv = sc[1].get, d = IVD.sd;
+  it.sort((a, b) => { const x = gv(a), y = gv(b); const ex = x == null || x === '', ey = y == null || y === ''; if (ex || ey) return ex - ey;
+    return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), 'id', { numeric: true, sensitivity: 'base' })) * d || String(a.nama).localeCompare(String(b.nama)); });
+  const f0 = nf0.format, tot = key => it.reduce((t, x) => t + (+cols.find(c => c[0] === key)[1].get(x) || 0), 0);
+  const nm = !nd ? 'Semua yang tampil' : nd.lvl === 0 ? nd.name : (nd.it ? nd.name : String(nd.name || ''));
+  const sub = IVD.m === 'b' ? `${f0(it.length)} mitra sudah bayar · total <b class="ivpay">${arcN(tot('b'))}</b>` : IVD.m === 'w' ? `${f0(it.filter(x => x.lastB).length)} dari ${f0(it.length)} mitra sudah bayar` : IVD.m === 'l' ? `${f0(it.length)} mitra ber-limit · total ${arcN(tot('l'))}` : `${f0(it.length)} mitra · saldo tagihan <b class="selneg">${arcN(tot('s'))}</b>`;
+  const th = cols.map(([k, c]) => { const on = k === IVD.sk; return `<th class="sortable${c.n ? ' n' : ''}" data-act="ivd-sort" data-v="${k}" aria-sort="${on ? (d > 0 ? 'ascending' : 'descending') : 'none'}" title="Klik untuk mengurutkan">${esc(c.l)}${on ? (d > 0 ? ' ▲' : ' ▼') : ' <i class="sa">⇅</i>'}</th>`; }).join('');
+  const rows = it.map(x => `<tr>${cols.map(([k, c]) => { const v = c.get(x); return `<td class="${c.n ? 'n' : ''} ivd-${k}" data-l="${esc(c.l)}"><span class="v">${c.fm ? c.fm(v, x) : esc(v == null ? '' : String(v))}</span></td>`; }).join('')}</tr>`).join('');
+  const D = dlg(`${dlgHead(esc(IVD_M[IVD.m] || 'Rincian') + ' · ' + esc(nm))}<div class="db"><p class="cap" style="margin:0 0 10px">${sub}. Klik judul kolom untuk mengurutkan (per sales, per nominal, dll.).</p>
+    <div class="ivdsort"><span class="muted">Urutkan:</span>${cols.map(([k, c]) => `<button class="chip" type="button" data-act="ivd-sort" data-v="${k}" aria-pressed="${k === IVD.sk}">${esc((c.l.charAt(0) + c.l.slice(1).toLowerCase()).replace(/^Id /, 'ID '))}${k === IVD.sk ? (d > 0 ? ' ▲' : ' ▼') : ''}</button>`).join('')}</div>
+    <div class="tblwrap ivdw"><table class="arc ivd"><thead><tr>${th}</tr></thead><tbody>${rows || `<tr><td colspan="${cols.length}" class="muted">Tidak ada mitra.</td></tr>`}</tbody></table></div></div>
+    <div class="df"><button class="btn" type="button" data-act="ivd-x">Unduh Excel</button><button class="btn pri" type="button" data-close>Tutup</button></div>`);
+  if (!D.classList.contains('ivdlg')) { D.classList.add('ivdlg'); D.addEventListener('close', () => D.classList.remove('ivdlg'), { once: true }); }
+}
+function ivdSort(k) { const c = (ivdCols(IVD.m).find(x => x[0] === k) || [0, {}])[1], d0 = c.sd || 1; IVD.sd = IVD.sk === k ? -IVD.sd : d0; IVD.sk = k; ivdRender(); }
+function ivdExport() {
+  const nd = IVD.k === 'tot' ? null : IVS._nk && IVS._nk.get(IVD.k), leaves = n => n.lvl === 2 ? [n.it] : (Array.isArray(n.kids) ? n.kids : []).flatMap(leaves);
+  let it = nd ? leaves(nd) : (IVS._items || []).slice(); if (IVD.m === 'b') it = it.filter(x => x.bayar > 0); if (IVD.m === 'l') it = it.filter(x => x.lmt);
+  const header = ['CLUSTER', 'ID MITRA', 'NAMA MITRA', 'ID SALES', 'NAMA SALES', 'LEVEL', 'SALDO TAGIHAN', 'LIMIT SALDO', 'SUDAH BAYAR', 'WAKTU BAYAR TERAKHIR', 'KALI BAYAR', 'STATUS AKUN'];
+  X.writeXlsx([{ name: 'RINCIAN', header, rows: it.map(x => [x.cl, x.id, x.nama, x.sid, x.snm || '(tanpa sales)', x.lv, x.s, x.lmt, x.bayar || 0, x.lastB ? fOx(x.lastB) : '', x.nb || 0, x.akun]),
+    fmt: header.map((h, i) => [6, 7, 8, 10].includes(i) ? 'n' : ''), widths: header.map((h, i) => i === 2 || i === 4 ? 32 : 15) }]).then(b => download(b, `${stamp()}_INVOICE_RINCIAN_${(IVD_M[IVD.m] || '').replace(/\s+/g, '_').toUpperCase()}.xlsx`));
+}
+/* pilihan Sales di INVOICE SALES: tampilkan hanya sales yang dicentang */
+const ivSlKey = x => x.sid ? x.src + '|' + x.sid : '-';
+function ivSlOpts() {
+  const m = new Map();
+  try { for (const x of ivsItems(ivsPer())) { if (IVS.cl && !IVS.cl.has(x.cl)) continue; const k = ivSlKey(x); let o = m.get(k); if (!o) m.set(k, o = { k, n: 0, lab: x.sid ? `${x.snm} · ${x.sid}` : '(tanpa sales)', cl: new Set() }); o.n++; o.cl.add(x.cl); } } catch (e) { }
+  return [...m.values()].sort((a, b) => (a.k === '-') - (b.k === '-') || a.lab.localeCompare(b.lab));
+}
+function ivSlBtn() {
+  const sel = IVS.sl ? [...IVS.sl] : null, o = sel ? ivSlOpts().filter(x => IVS.sl.has(x.k)) : [];
+  const t = !sel ? 'Semua' : !o.length ? 'belum dipilih' : o.length === 1 ? o[0].lab.split(' · ')[0] : `${o.length} sales`;
+  return `<div class="oschk"><button class="fbtn${sel ? ' on' : ''}" type="button" data-ivslpop data-opens-pop title="Centang satu atau beberapa sales yang mau ditampilkan">Sales: <b>${esc(t)}</b> ▾</button>${sel ? '<button class="btn sm" type="button" data-act="ivs-sl0">Semua sales</button>' : ''}</div>`;
+}
+function openIvSlPop(btn) {
+  const opts = ivSlOpts(), keys = opts.map(o => o.k);
+  openChecklist(btn, { key: 'ivsl', title: 'Sales', wide: true, items: opts.map(o => [o.k, o.n, o.lab]), excluded: new Set(keys.filter(k => IVS.sl && !IVS.sl.has(k))),
+    onChange: ex => {
+      IVS.sl = ex.size ? new Set(keys.filter(k => !ex.has(k))) : null;
+      if (IVS.sl && IVS.sl.size <= 5) for (const o of opts) if (IVS.sl.has(o.k)) for (const c of o.cl) { IVS.copen.add('c:' + c); IVS.open.add('s:' + (o.k === '-' ? c + '|-' : o.k)); }   // sales yang dipilih langsung terbuka
+      render();
+    } });
+}
 function openIvJdPop(btn) {
   const P = ivsPer(), cnt = new Map();
   try { for (const x of ivsItems(Object.assign({}, P, { jd: new Set(IV_JD.map(j => j[0])) }))) if (!IVS.cl || IVS.cl.has(x.cl)) cnt.set(x.kj, (cnt.get(x.kj) || 0) + 1); } catch (e) { }   // jumlah mitra per jadwal (semua jadwal)
@@ -4769,7 +4864,7 @@ function openIvJdPop(btn) {
 const osOpenBtns = v => `<button class="btn sm" type="button" data-act="os-all" data-v="${v}:open">Buka semua sales</button><button class="btn sm" type="button" data-act="os-all" data-v="${v}:close">Tutup semua</button>`;
 
 /* ---------- INVOICE SALES: dashboard pembayaran realtime + tagihan mitra yang jadwalnya jatuh di periode terpilih ---------- */
-const IVS = { tab: 'g', cl: null, open: new Set(), copen: new Set(), d: '', per: 'd', a: '', b: '', jd: null };
+const IVS = { tab: 'g', cl: null, sl: null, open: new Set(), copen: new Set(), d: '', per: 'd', a: '', b: '', jd: null };
 const IV_PUL = ['MASTER', 'PLATINUM', 'GOLD', 'SILVER', 'BRONZE', 'MP', 'SH', 'START'], IV_CIC = ['MS'];   // MASTER (LIMIT MASTER PRIME) ditambah 18 Des 2026
 const IV_TABS = [['g', 'GABUNGAN', 'MASTER, PLATINUM, GOLD, SILVER, BRONZE, MP, SH, START, MS'], ['p', 'PULSA', 'MASTER, PLATINUM, GOLD, SILVER, BRONZE, MP, SH, START'], ['c', 'CICILAN', 'MS']];
 const IV_PER = [['d', 'Hari itu'], ['7', '7 hari'], ['m', 'Bulan ini'], ['r', 'Dari–sampai']];
@@ -4823,7 +4918,7 @@ function ivsItems(P) {
 function ivsSel() {
   const P = ivsPer(), all = ivsItems(P), TQ = pbTerms(UI.tq && UI.tq.ivq);
   const sums = new Map(); for (const x of all) { let o = sums.get(x.cl); if (!o) sums.set(x.cl, o = { tag: 0, bayar: 0, n: 0 }); o.tag += x.tag; o.bayar += x.bayar; o.n++; }
-  const items = all.filter(x => (!IVS.cl || IVS.cl.has(x.cl)) && (!TQ.length || TQ.some(t => (x.id + ' ' + x.nama + ' ' + x.sid + ' ' + x.snm).toLowerCase().includes(t))));
+  const items = all.filter(x => (!IVS.cl || IVS.cl.has(x.cl)) && (!IVS.sl || IVS.sl.has(ivSlKey(x))) && (!TQ.length || TQ.some(t => (x.id + ' ' + x.nama + ' ' + x.sid + ' ' + x.snm).toLowerCase().includes(t))));
   return { P, all, items, sums, TQ };
 }
 /* CB (laba cash basis) mitra cicilan di daftar invoice: dari data mutasi M-SOLUTION (sama dengan LAPORAN FINANCE); hari setelah data mutasi terakhir
@@ -4857,10 +4952,12 @@ VIEWS.invsales = () => {
   if (TQ.length) for (const c of nodes) { IVS.copen.add(c.key); for (const s of c.kids) IVS.open.add(s.key); }
   const mit = nd => nd.it, cnt = nd => nd.lvl === 2 ? nd.it.lv : `${f0(nd.n || 0)} mitra`;
   const wkt = t => P.one ? t.slice(11, 16).replace(':', '.') : fOx(t).slice(0, 14);
-  const cols = [{ l: 'LEVEL / MITRA', hp: ['auto', 'auto', 8], hpt: 's', hl: '', get: cnt, sk: nd => nd.lvl === 2 ? nd.it.lv : nd.n || 0, sd: -1, sw: ['mitra paling sedikit dulu / level A–Z', 'mitra terbanyak dulu / level Z–A'] }, { l: 'SALDO TAGIHAN', hp: [1, 'auto', 1], hpt: 'p', hl: 'Saldo tagihan', get: nd => nd.s, n: 1, sd: 1, sw: ['minus terbesar dulu', 'minus terkecil dulu'], fm: v => arcN(v), cls: v => v < 0 ? 'selneg' : '' },
-    { l: 'LIMIT SALDO', hp: ['auto', 'auto', 4], hpt: 'k', hl: 'Limit', get: nd => nd.lvl === 2 ? nd.it.lmt : nd.lmt, n: 1, sd: 1, sw: ['limit terbesar dulu', 'limit terkecil dulu'], fm: v => v == null ? '' : arcN(v) },
-    { l: 'SUDAH BAYAR', hp: [2, 'auto', 2], hpt: 'k', hl: 'Sudah bayar', get: nd => nd.bayar, n: 1, sw: ['bayar terkecil dulu', 'bayar terbesar dulu'], fm: v => v ? arcN(v) : '', cls: v => v > 0 ? 'ivpay' : '' },
-    { l: 'WAKTU BAYAR', hp: [2, 'auto', 3], hpt: 'k', hl: 'Waktu bayar', keep: nd => nd.lvl === 2, get: nd => nd.lvl === 2 ? nd.it.lastB : nd.nPay, sk: nd => nd.lvl === 2 ? (nd.it.lastB || null) : nd.nPay, sd: -1, sw: ['bayar paling awal dulu', 'bayar terbaru dulu'], fm: (v, nd) => nd.lvl === 2 ? (v ? esc(wkt(v)) + (nd.it.nb > 1 ? ` <span class="muted">(${nd.it.nb}×)</span>` : '') : '<span class="muted">belum</span>') : `${f0(v)} <span class="muted">dari ${f0(nd.n || 0)} mitra</span>` },
+  IVS._nk = new Map(); const regN = nd => { IVS._nk.set(nd.key, nd); if (Array.isArray(nd.kids)) nd.kids.forEach(regN); }; nodes.forEach(regN);
+  IVS._items = items; IVS._wkt = wkt;
+  const cols = [{ l: 'LEVEL / MITRA', drill: 'n', hp: ['auto', 'auto', 8], hpt: 's', hl: '', get: cnt, sk: nd => nd.lvl === 2 ? nd.it.lv : nd.n || 0, sd: -1, sw: ['mitra paling sedikit dulu / level A–Z', 'mitra terbanyak dulu / level Z–A'] }, { l: 'SALDO TAGIHAN', drill: 's', hp: [1, 'auto', 1], hpt: 'p', hl: 'Saldo tagihan', get: nd => nd.s, n: 1, sd: 1, sw: ['minus terbesar dulu', 'minus terkecil dulu'], fm: v => arcN(v), cls: v => v < 0 ? 'selneg' : '' },
+    { l: 'LIMIT SALDO', drill: 'l', hp: ['auto', 'auto', 4], hpt: 'k', hl: 'Limit', get: nd => nd.lvl === 2 ? nd.it.lmt : nd.lmt, n: 1, sd: 1, sw: ['limit terbesar dulu', 'limit terkecil dulu'], fm: v => v == null ? '' : arcN(v) },
+    { l: 'SUDAH BAYAR', drill: 'b', hp: [2, 'auto', 2], hpt: 'k', hl: 'Sudah bayar', get: nd => nd.bayar, n: 1, sw: ['bayar terkecil dulu', 'bayar terbesar dulu'], fm: v => v ? arcN(v) : '', cls: v => v > 0 ? 'ivpay' : '' },
+    { l: 'WAKTU BAYAR', drill: 'w', hp: [2, 'auto', 3], hpt: 'k', hl: 'Waktu bayar', keep: nd => nd.lvl === 2, get: nd => nd.lvl === 2 ? nd.it.lastB : nd.nPay, sk: nd => nd.lvl === 2 ? (nd.it.lastB || null) : nd.nPay, sd: -1, sw: ['bayar paling awal dulu', 'bayar terbaru dulu'], fm: (v, nd) => nd.lvl === 2 ? (v ? esc(wkt(v)) + (nd.it.nb > 1 ? ` <span class="muted">(${nd.it.nb}×)</span>` : '') : '<span class="muted">belum</span>') : `${f0(v)} <span class="muted">dari ${f0(nd.n || 0)} mitra</span>` },
     { l: 'TGL AKTIVITAS', hp: ['auto', 'auto', 9], hpt: 's', hl: 'Aktivitas', get: nd => nd.lvl === 2 ? mit(nd).act : '', sw: ['paling lama tidak aktif dulu', 'aktivitas terbaru dulu'] }, { l: 'STATUS AKUN', hp: ['auto', 'auto', 6], hpt: 's', hl: 'Status', get: nd => nd.lvl === 2 ? mit(nd).akun : '', sd: -1, sw: ['AKTIF dulu', 'TERBLOKIR dulu'], cls: v => v === 'TERBLOKIR' ? 'selneg' : '' },
     { l: 'UMUR AR (HARI)', hp: ['auto', 'auto', 5], hpt: 'k', hl: 'Umur AR', get: nd => nd.lvl === 2 ? mit(nd).umur : null, n: 1, sw: ['umur termuda dulu', 'umur tertua dulu'], fm: v => v == null ? '' : f0(v) }, { l: 'KOL', hp: ['auto', 'auto', 7], hpt: 's', hl: '', get: nd => nd.lvl === 2 ? mit(nd).kol : '', sk: nd => nd.lvl === 2 ? OS_KOL(mit(nd).kol) : null, sd: -1, sw: ['Lancar dulu', 'KOL terburuk dulu'] }];
   const tabs = `<div class="chips" role="tablist">${IV_TABS.map(([k, l]) => `<button class="chip" type="button" role="tab" data-act="ivs-tab" data-v="${k}" aria-pressed="${IVS.tab === k}">${l}</button>`).join('')}</div>`;
@@ -4882,7 +4979,7 @@ VIEWS.invsales = () => {
     kcard('Data OtomaX', esc(sync || '–'), esc(fLong(serOfIso(String(PB.made || '').slice(0, 10)) || E.todaySerial())) + (P.live ? ' · realtime' : ''))]);
   const ctl = `<section class="card ivdash"><div class="cardhead"><div><h2>INVOICE SALES</h2><p class="cap">Dashboard pembayaran realtime dari OtomaX MR1 + MR2 (sinkron terakhir ${esc(sync)}). <b>SUDAH BAYAR</b> = uang masuk mitra di periode terpilih (refund, komisi, bonus dan sejenisnya tidak dihitung); <b>SALDO TAGIHAN</b> = saldo OtomaX sekarang. Yang tampil hanya mitra yang jadwal tagihnya jatuh di periode itu. <b>${esc(tinfo[1])}</b>: level ${esc(tinfo[2])}; MS masuk bila saldo minus minimal Rp 1.000, level pulsa bila minus minimal Rp 1.000 <b>atau</b> punya limit saldo. Sales = akun SC/SAM terdekat di atas mitra pada rantai upline OtomaX.</p></div></div>
     <div class="hrctl">${dIn}${per}<span class="ivper">${esc(P.lab)}${P.live ? ` · s.d. sinkron ${esc(sync)}` : ''}</span></div>
-    <div class="hrctl" style="margin-top:10px">${tabs}<input class="search ivq" type="search" data-tq="ivq" aria-label="Cari mitra atau sales" placeholder="Cari ID / nama mitra atau sales…" value="${esc((UI.tq && UI.tq.ivq) || '')}" autocomplete="off">${osClChk('ivs', IVS, sums)}</div>${old}
+    <div class="hrctl" style="margin-top:10px">${tabs}<input class="search ivq" type="search" data-tq="ivq" aria-label="Cari mitra atau sales" placeholder="Cari ID / nama mitra atau sales…" value="${esc((UI.tq && UI.tq.ivq) || '')}" autocomplete="off">${osClChk('ivs', IVS, sums)}${ivSlBtn()}</div>${old}
     <div style="margin-top:14px">${kp}</div></section>`;
   const allCl = OS_CL.filter(c => sums.has(c)), selCl = allCl.filter(c => !IVS.cl || IVS.cl.has(c));
   const clTxt = !selCl.length ? 'Belum ada cluster dipilih' : selCl.length === allCl.length ? 'Semua cluster' : selCl.map(c => (OS_CLK[c] ? OS_CLK[c] + ' ' : '') + c).join(', ');
@@ -7643,6 +7740,8 @@ function bind() {
     if (fsb) { UI.fs = UI.fs === fsb.dataset.fs ? null : fsb.dataset.fs; closePop(); render(); return; }
     const cfb = e.target.closest('[data-cf]');
     if (cfb) { const [id, i] = cfb.dataset.cf.split(':'); const key = `cf:${id}:${i}`; if (CL && CL.cfg.key === key) closePop(); else openColFilter(cfb, id, +i); return; }
+    const isp = e.target.closest('[data-ivslpop]');
+    if (isp) { e.stopPropagation(); if (CL && CL.cfg.key === 'ivsl') closePop(); else openIvSlPop(isp); return; }
     const ijp = e.target.closest('[data-ivjdpop]');
     if (ijp) { e.stopPropagation(); if (CL && CL.cfg.key === 'ivjd') closePop(); else openIvJdPop(ijp); return; }
     const osp = e.target.closest('[data-ospop]');
@@ -7698,6 +7797,8 @@ function bind() {
       case 'hrmm': UI.hr.mm = v; UI.sort.hmx = undefined; savePrefs(); render(); break;
       case 'hrg': UI.hr.g = v; UI.sort.hmx = undefined; UI.cf.hmx = {}; UI.page.hmx = 0; savePrefs(); render(); break;
       case 'lpv': UI.hr.lv = v; savePrefs(); render(); break;
+      case 'ivs-sl0': IVS.sl = null; render(); break;
+      case 'osdrill': if (a.dataset.tid === 'ivs') ivdOpen(a.dataset.k, v); break;
       case 'gotab': UI.tab = v; UI.fs = null; savePrefs(); sideClose(); render(); scrollTo({ top: 0 }); break;
       case 'gopv': UI.tab = 'pivot'; applyPreset(v); scrollTo({ top: 0 }); break;
       case 'cmpmode': UI.cmp.mode = v; UI.cmp.a = ''; UI.cmp.b = ''; savePrefs(); render(); break;
@@ -7931,6 +8032,8 @@ function bind() {
     const a = e.target.closest('[data-act]'); if (!a) return;
     switch (a.dataset.act) {
       case 'aku-ok': akuOk(a.dataset.v); break;
+      case 'ivd-sort': ivdSort(a.dataset.v); break;
+      case 'ivd-x': ivdExport(); break;
       case 'aku-eye': { const i = $('#akuP'), on = i.type === 'password'; i.type = on ? 'text' : 'password'; a.classList.toggle('on', on); a.setAttribute('aria-pressed', String(on)); a.title = on ? 'Sembunyikan password' : 'Lihat password'; a.setAttribute('aria-label', a.title); i.focus(); break; }
       case 'x-xlsx': exportXlsx(); break;
       case 'x-raw': exportRaw(); break;
