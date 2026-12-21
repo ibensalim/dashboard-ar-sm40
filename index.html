@@ -1607,9 +1607,27 @@ html.vwfon,html.vwfon body{overflow:hidden}
   table.hpc>tbody>tr>td,table.hpc>tfoot>tr>td{position:static!important;left:auto!important;min-width:0!important;width:auto!important}
 }
 @media (max-width:700px){.arkchart{overflow:visible}.arkchart svg{min-width:0!important}}
+/* tombol Keluar: kanan atas di baris judul + di menu samping (21 Des 2026) */
+.uact{display:flex;align-items:center;gap:10px;margin-left:auto;order:2}
+.top .wrap>.actions{order:3;flex-basis:100%}
+.btn.bout{gap:6px;border-color:var(--bad);color:var(--bad);font-weight:600}
+.btn.bout svg{width:16px;height:16px}
+.btn.bout:hover{background:var(--bad);color:#fff}
+:root[data-theme=warm] .btn.bout{border-color:#fff;color:#fff;background:rgba(255,255,255,.14)}
+.sideout{display:flex;align-items:center;gap:10px;width:calc(100% - 20px);margin:6px 10px 14px;padding:10px 12px;border:1px solid #4A2A2A;border-radius:10px;background:transparent;color:#FFB4A8;font:inherit;font-size:13.5px;font-weight:600;cursor:pointer;text-align:left}
+.sideout svg{width:18px;height:18px;flex:none}
+.sideout span{display:flex;flex-direction:column}
+.sideout small{font-weight:400;font-size:11px;color:#A8988C}
+.sideout:hover{background:#3A1E1E}
+@media (max-width:700px){
+  .uact{margin-left:0;width:100%;justify-content:space-between;order:2}
+  .uact .cuser{white-space:normal;font-size:11.5px}
+  .btn.bout{min-height:32px;padding:0 10px;font-size:12.5px}
+}
+@media (max-width:900px){.side:not(.open) .sideout{display:none}}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="21 Des 2026 \u00b7 11.26";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="21 Des 2026 \u00b7 11.39";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -2890,11 +2908,13 @@ function shell() {
   <div class="brand"><img class="mgisym" src="${LOGO_SYM}" alt="Madinah Group Indonesia"><div class="bt"><h1 class="brandt">DASHBOARD SERVER</h1></div></div>
   <button class="sidetog" id="sideTog" type="button" aria-label="Buka/tutup menu" aria-expanded="false">☰ Menu</button>
   <nav class="tabs" role="tablist" id="tabs"></nav>
+  ${CLD ? `<button class="sideout" id="bOut2" type="button" title="Keluar dari dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg><span>Keluar<small>${esc((CUSER || '').split('@')[0])}</small></span></button>` : ''}
 </aside>
 <div class="content">
 <header class="top"><div class="wrap">
   <button class="btn iconbtn" id="sideBtn" type="button" aria-label="Sembunyikan / tampilkan menu samping" title="Sembunyikan / tampilkan menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
   <div class="ptitle"><h1 id="ptitle">Ringkasan</h1><p id="psub">Dashboard Server · Rumah Scale-Up Indonesia</p></div>
+    ${CLD ? `<div class="uact"><span class="cuser" title="${esc(CUSER || '')}"><b>${esc((CUSER || '').split('@')[0])}</b> · <span id="clev">${esc(levLabel())}</span><i id="cstat"></i></span><button class="btn bout" id="bOut" type="button" title="Keluar dari dashboard"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 17l5-5-5-5M15 12H4"/></svg>Keluar</button></div>` : ''}
   <div class="actions">
     <div class="themes" role="group" aria-label="Pilihan tema">${THEMES.map(([k, l]) => `<button class="sw sw-${k}" type="button" data-theme-set="${k}" title="Tema ${l}" aria-label="Tema ${l}" aria-pressed="${curTheme() === k}"><i></i></button>`).join('')}</div>
     ${vwCtl()}
@@ -2903,7 +2923,6 @@ function shell() {
     <button class="btn acc" id="bImport" type="button"${topHide('import') ? ' style="display:none"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M4 17v3h16v-3"/></svg>Import data</button>
     <button class="btn" id="bExport" type="button"${topHide('export') ? ' style="display:none"' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 15V3m0 0L8 7m4-4l4 4M4 17v3h16v-3"/></svg>Ekspor</button>
     <button class="btn" id="bSet" type="button"${topHide('set') ? ' style="display:none"' : ''}>Pengaturan</button>
-    ${CLD ? `<span class="cuser" title="${esc(CUSER || '')}"><b>${esc((CUSER || '').split('@')[0])}</b> · <span id="clev">${esc(levLabel())}</span><i id="cstat"></i></span><button class="btn" id="bOut" type="button">Keluar</button>` : ''}
   </div>
 </div></header>
 <div class="bar"><div class="wrap"><div class="filters" id="filters"></div></div></div>
@@ -2991,6 +3010,8 @@ function render() {
   try { v.innerHTML = (AKS_ADM.includes(UI.tab) || UI.tab === '__none' ? '' : banner) + (TENOR_WARN_TABS.includes(UI.tab) ? tenorWarn() : '') + VIEWS[UI.tab](); if (UI.tab === 'hist') showStoreInfo(); v.querySelectorAll('input[data-ind]').forEach(x => { x.indeterminate = true; }); try { hpCards(v); } catch (e) { } try { secApply(v); } catch (e) { console.error(e); } } catch (e) { console.error(e); v.innerHTML = `<div class="card empty">Terjadi kesalahan saat menampilkan: ${esc(e.message)}</div>`; }
 }
 
+/* HP: setelah memilih halaman dari ☰ Menu, menu ditutup lagi supaya langsung tampil halamannya (bukan daftar menu di atasnya) */
+function sideClose() { const sd = document.getElementById('side'), st = document.getElementById('sideTog'); if (sd && sd.classList.contains('open')) { sd.classList.remove('open'); if (st) st.setAttribute('aria-expanded', 'false'); } }
 /* HP: tabel sederhana lain (satu baris judul, tanpa sel gabungan di judul) juga dijadikan kartu — label kolom diambil dari judulnya */
 function hpCards(root) {
   if (document.documentElement.clientWidth > 700) return;
@@ -7488,11 +7509,12 @@ function saveSettings() {
 function bind() {
   document.addEventListener('mousemove', tipMove);
   document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-theme-set]'); if (!b) return; applyTheme(b.dataset.themeSet, true); toast(`Tema ${THEMES.find(x => x[0] === b.dataset.themeSet)[1]} dipakai.`); });
-  $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; UI.tab = b.dataset.tab; UI.fs = null; savePrefs(); render(); scrollTo({ top: 0 }); });
+  $('#tabs').addEventListener('click', e => { const b = e.target.closest('.tab'); if (!b) return; UI.tab = b.dataset.tab; UI.fs = null; savePrefs(); sideClose(); render(); scrollTo({ top: 0 }); });
   document.addEventListener('click', () => aktCatat(false), true);
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') aktCatat(false); });
   $('#bRefresh').onclick = doRefresh;
   if ($('#bOut')) $('#bOut').onclick = cloudLogout;
+  if ($('#bOut2')) $('#bOut2').onclick = cloudLogout;
   $('#asof').addEventListener('change', e => viewAsOf(e.target.value));
   $('#bImport').onclick = openImport; $('#bExport').onclick = openExport; $('#bSet').onclick = openSettings;
   $('#filters').addEventListener('click', e => {
@@ -7619,7 +7641,7 @@ function bind() {
       case 'hrmm': UI.hr.mm = v; UI.sort.hmx = undefined; savePrefs(); render(); break;
       case 'hrg': UI.hr.g = v; UI.sort.hmx = undefined; UI.cf.hmx = {}; UI.page.hmx = 0; savePrefs(); render(); break;
       case 'lpv': UI.hr.lv = v; savePrefs(); render(); break;
-      case 'gotab': UI.tab = v; UI.fs = null; savePrefs(); render(); scrollTo({ top: 0 }); break;
+      case 'gotab': UI.tab = v; UI.fs = null; savePrefs(); sideClose(); render(); scrollTo({ top: 0 }); break;
       case 'gopv': UI.tab = 'pivot'; applyPreset(v); scrollTo({ top: 0 }); break;
       case 'cmpmode': UI.cmp.mode = v; UI.cmp.a = ''; UI.cmp.b = ''; savePrefs(); render(); break;
       case 'cmpm': UI.cmp.m = v; savePrefs(); render(); break;
