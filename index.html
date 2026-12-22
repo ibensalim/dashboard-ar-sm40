@@ -1806,9 +1806,61 @@ td.mdket{white-space:normal!important;min-width:240px;font-size:12px}
 @media (max-width:700px){.mdcr{grid-template-columns:70px minmax(0,1fr) auto}.mdsort .btn{margin-left:0}.mdq{max-width:none}td.mdket{min-width:0}.mdspc{min-width:0}}
 .mdk .kpis{grid-template-columns:repeat(auto-fit,minmax(160px,1fr))}
 @media (max-width:700px){.mdk .kpis{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* Pencapaian: pilihan bulan & tanggal (22 Des 2026) */
+.pcflt{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;margin:2px 0 10px}
+.pcdr{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:var(--ink2)}
+.pcdr input[type=date]{padding:4px 6px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:12.5px}
+.pcfnote{margin:-4px 0 8px;color:var(--accInk)}
+@media (max-width:700px){.pcdr{flex-wrap:wrap}}
+/* monitor modul: urut per kolom, saring server & status (22 Des 2026) */
+table.mdmt th.mdth{cursor:pointer;user-select:none;white-space:nowrap}
+table.mdmt th.mdth:hover{color:var(--ink)}
+table.mdmt th.mdth.on{color:var(--accInk)}
+table.mdmt tr.mdoff td{opacity:.62}
+.mdsort .mdgap{margin-left:10px}
+.mdsortu{margin-top:-2px}
+
+@media (max-width:700px){.mdsort .mdgap{margin-left:0}}
+
+/* INVOICE (22 Des 2026): TERBLOKIR merah burgundi; waktu bayar = Sudah bayar (hijau) / Belum bayar */
+:root{--burg:#800020;--burgBg:#80002014;--paid:#1E8A55;--paidBg:#1E8A5517}
+:root[data-theme=dark]{--burg:#E07A92;--burgBg:#E07A921F;--paid:#5CD39A;--paidBg:#5CD39A1F}
+.ivblk{color:var(--burg)!important;font-weight:700}
+.ivok{color:var(--paid);font-weight:700}
+.ivwk{color:var(--ink2);font-size:.92em;white-space:nowrap}
+.ivno{color:var(--ink2);font-weight:600}
+@media (max-width:700px){
+  table.ost.hpr tbody tr td.ivblk:not(.osn):not(.hpd),table.ost.hpr tbody tr.osl2[class*=" mc"] td.ivblk:not(.osn):not(.hpd){background:var(--burgBg)!important;border-color:color-mix(in srgb,var(--burg) 45%,transparent)!important}
+  table.ost.hpr tbody tr td.ivblk .hv,table.ost.hpr tbody tr td.ivblk{color:var(--burg)!important}
+  table.ost.hpr tbody tr td.ivpaid:not(.osn):not(.hpd),table.ost.hpr tbody tr.osl2[class*=" mc"] td.ivpaid:not(.osn):not(.hpd){background:var(--paidBg)!important;border-color:color-mix(in srgb,var(--paid) 45%,transparent)!important}
+  table.ost.hpr tbody td.ivpaid .hv,table.ost.hpr tbody td.ivunpaid .hv{white-space:normal;text-align:right}
+}
+/* 22 Des 2026: kartu mitra berwarna menurut status (HP) — palet bergantian tanpa hijau & merah supaya tidak tertukar */
+@media (max-width:700px){
+  table.ost.hpr tbody tr.mc0{--mc:#2F6FDF}
+  table.ost.hpr tbody tr.mc1{--mc:#8A4FD6}
+  table.ost.hpr tbody tr.mc2{--mc:#D9822B}
+  table.ost.hpr tbody tr.mc3{--mc:#138EAE}
+  table.ost.hpr tbody tr.mc4{--mc:#9A6A1C}
+  table.ost.hpr tbody tr.mc5{--mc:#5B6B8C}
+  table.ost.hpr tbody tr.osl2.ivrpaid[class*=" mc"]{--mc:var(--paid)}
+  table.ost.hpr tbody tr.osl2.ivrblk[class*=" mc"]{--mc:var(--burg)}
+  table.ost.hpr tbody tr.osl2.ivrpaid[class*=" mc"],table.ost.hpr tbody tr.osl2.ivrblk[class*=" mc"]{background:color-mix(in srgb,var(--mc) 13%,var(--panel))!important;border-color:color-mix(in srgb,var(--mc) 70%,transparent)!important;border-left-color:var(--mc)!important}
+  table.ost.hpr tbody tr.osl2.ivrpaid[class*=" mc"] td:not(.osn):not(.hpd),table.ost.hpr tbody tr.osl2.ivrblk[class*=" mc"] td:not(.osn):not(.hpd){background:color-mix(in srgb,var(--mc) 6%,var(--panel))!important;border-color:color-mix(in srgb,var(--mc) 35%,transparent)!important}
+}
+/* PERPUTARAN MODAL: baris pilihan menempel di atas (Windows), urutan & ceklis modul (22 Des 2026) */
+.mdbar{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:8px 14px;margin:0 0 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 14px;box-shadow:var(--shadow)}
+.mdbt{display:flex;flex-direction:column;gap:1px;min-width:0}
+.mdbt b{font-size:14px;letter-spacing:.02em}
+.mdbt .muted{font-size:12px}
+.mdbar .mdctl{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;margin:0}
+@media (min-width:701px){.mdbar{position:sticky;top:calc(var(--toph,0px) + 6px);z-index:15;box-shadow:0 -7px 0 0 var(--bg),var(--shadow)}}
+.mdsel{display:inline-flex;align-items:center;gap:6px}
+.mdsel select{padding:4px 8px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);font:inherit;font-size:12.5px}
+.mdsortu .btn.pri{margin-left:6px}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="22 Des 2026 \u00b7 11.11";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="22 Des 2026 \u00b7 12.23";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -2805,7 +2857,7 @@ const MUT_FMT = { 'TANGGAL': 'dt', 'WAKTU': 'dt', 'JUMLAH': 'm', 'SISA SALDO': '
 
 /* ---------- state ---------- */
 let S = null, R = null, ORIGIN = 'file';
-const UI = { fin: { mode: 'm', ym: null, from: null, to: null, gr: 'a', merge: true }, cr: { from: null, to: null, step: 'd' }, arc: { mode: 'w', n: 3, dates: [], det: false }, hr: { from: null, to: null, gr: 'd', g: 'CLUSTER', m: 'oc', mm: 'omset', lv: 'acc' }, cmp: { lay: 'side', mode: 'w', a: '', b: '', m: 'p', dim: 'CLUSTER', idf: 'naik', np: 8, dsort: 'd' }, fs: null, psize: {}, agOpen: new Set(), ck: null, ts: { k: 's', d: -1, n: 10 }, pv: { src: 'ar', cfg: {}, preset: 'ss1', fq: '' }, cf: {}, hide: {}, ord: {}, pcClosed: new Set(), pcMOpen: new Set(), pcHide: (() => { try { return new Set(JSON.parse(localStorage.getItem('pc-hide') || '[]')); } catch (e) { return new Set(); } })(), rkHide: false, rkClosed: new Set(), tab: 'ringkasan', ex: {}, q: '', page: {}, sort: {}, heat: 'saldo', drop: { kat: ["G'Di atas 60 Hari"], ket: null }, open: new Set(), dbAll: false, tq: { trx: '', db: '' }, tsrc: { trx: [], db: [] } };
+const UI = { fin: { mode: 'm', ym: null, from: null, to: null, gr: 'a', merge: true }, cr: { from: null, to: null, step: 'd' }, arc: { mode: 'w', n: 3, dates: [], det: false }, hr: { from: null, to: null, gr: 'd', g: 'CLUSTER', m: 'oc', mm: 'omset', lv: 'acc' }, cmp: { lay: 'side', mode: 'w', a: '', b: '', m: 'p', dim: 'CLUSTER', idf: 'naik', np: 8, dsort: 'd' }, fs: null, psize: {}, agOpen: new Set(), ck: null, ts: { k: 's', d: -1, n: 10 }, pv: { src: 'ar', cfg: {}, preset: 'ss1', fq: '' }, cf: {}, hide: {}, ord: {}, pcClosed: new Set(), pcMOpen: new Set(), pcMShut: new Set(), pcMSel: null, pcFrom: '', pcTo: '', pcHide: (() => { try { return new Set(JSON.parse(localStorage.getItem('pc-hide') || '[]')); } catch (e) { return new Set(); } })(), rkHide: false, rkClosed: new Set(), tab: 'ringkasan', ex: {}, q: '', page: {}, sort: {}, heat: 'saldo', drop: { kat: ["G'Di atas 60 Hari"], ket: null }, open: new Set(), dbAll: false, tq: { trx: '', db: '' }, tsrc: { trx: [], db: [] } };
 const DEFAULT_EX = { LEVEL: ['MDP - DEPOSIT PLUS', 'H2H - X. H2H', 'KL - XIII. KOMISI TO LABA'] };
 const FF = [['SUMBER', 'Sumber', A.SUMBER], ['CLUSTER', 'Cluster', A.CLUSTER], ['LEVEL', 'Level', A.LEVEL], ['KATEGORI', 'Umur AR', A.KATEGORI], ['JADWAL TAGIHAN', 'Jadwal', A['JADWAL TAGIHAN']], ['TIM BATCH', 'Tim batch', A['TIM BATCH']], ['STATUS MITRA', 'Status', A['STATUS MITRA']], ['NAMA UPLINE SALES', 'Sales', A['NAMA UPLINE SALES']], ['ID UPLINE SALES', 'ID sales', A['ID UPLINE SALES'], A['NAMA UPLINE SALES']], ['ID CICILAN', 'Mitra (ID)', A['ID CICILAN'], A.NAMA], ['KETERANGAN', 'Keterangan', A.KETERANGAN]];
 const ID_FIELDS = new Set(['ID UPLINE SALES', 'ID CICILAN']);
@@ -3188,7 +3240,7 @@ function render() {
   document.body.classList.toggle('noscroll', (UI.tab === 'pivot' && !!UI.pv.full) || !!UI.fs);
   renderStatus();
   const banner = R.hist ? `<div class="histbar"><span>Menampilkan <b>data riwayat per ${fLong(R.refSerial)}</b> — hanya baca.${R.virt ? ` Direkonstruksi dari DATA MUTASI: saldo pasti sesuai sisa saldo${R.est ? `, umur ${nf0.format(R.est)} akun perkiraan (aktivitas terakhirnya sebelum data mutasi)` : ''}.` : ''}${UI.tab === 'trx' || UI.tab === 'db' ? ' Data TRX & Database selalu versi terkini.' : ''}${UI.tab === 'harian' || UI.tab === 'lpcb' || UI.tab === 'mut' ? ' Laporan harian, LP-CB & mutasi berakhir di tanggal ini.' : ''}</span><button class="btn sm pri" type="button" data-act="asof-now">Kembali ke data terkini</button></div>` : '';
-  try { v.innerHTML = (AKS_ADM.includes(UI.tab) || UI.tab === '__none' ? '' : banner) + (TENOR_WARN_TABS.includes(UI.tab) ? tenorWarn() : '') + VIEWS[UI.tab](); if (UI.tab === 'hist') showStoreInfo(); v.querySelectorAll('input[data-ind]').forEach(x => { x.indeterminate = true; }); try { hpCards(v); } catch (e) { } try { secApply(v); } catch (e) { console.error(e); } } catch (e) { console.error(e); v.innerHTML = `<div class="card empty">Terjadi kesalahan saat menampilkan: ${esc(e.message)}</div>`; }
+  try { v.innerHTML = (AKS_ADM.includes(UI.tab) || UI.tab === '__none' ? '' : banner) + (TENOR_WARN_TABS.includes(UI.tab) ? tenorWarn() : '') + VIEWS[UI.tab](); if (UI.tab === 'hist') showStoreInfo(); v.querySelectorAll('input[data-ind]').forEach(x => { x.indeterminate = true; }); try { hpCards(v); } catch (e) { } try { secApply(v); } catch (e) { console.error(e); } try { topH(); } catch (e) { } } catch (e) { console.error(e); v.innerHTML = `<div class="card empty">Terjadi kesalahan saat menampilkan: ${esc(e.message)}</div>`; }
 }
 
 /* HP: setelah memilih halaman dari ☰ Menu, menu ditutup lagi supaya langsung tampil halamannya (bukan daftar menu di atasnya) */
@@ -3239,6 +3291,8 @@ function secList(v) {
   }
   return out;
 }
+function topH() { const h = document.querySelector('header.top'); document.documentElement.style.setProperty('--toph', (h && getComputedStyle(h).position === 'sticky' ? h.offsetHeight : 0) + 'px'); }
+window.addEventListener('resize', () => { try { topH(); } catch (e) { } });
 function secApply(v) {
   const old = v.querySelector(':scope > .secbar'); if (old) old.remove();
   if (UI.fs) return;   // tampilan layar penuh: tidak perlu
@@ -3737,7 +3791,25 @@ function barChart(labels, series, o) {
 const pcN0 = v => v ? nf0.format(Math.round(v)) : '–', pcPay = x => x.dp + x.fin, pcPc = (a, b) => b > 0 && a ? (a / b * 100).toFixed(2).replace('.', ',') + '%' : '';
 const PC_COLS = [['TOTAL TRX', x => pcN0(x.n)], ['TOTAL DP', x => pcN0(x.dp)], ['TOTAL HPP', x => pcN0(x.hpp)], ['TOTAL OMSET', x => pcN0(x.om)], ['TOTAL PROFIT', x => pcN0(x.pr)], ['TOTAL PEMBAYARAN', x => pcN0(pcPay(x))],
   ['TOTAL CASH BASIS', x => pcN0(x.cb)], ['RATA2 LABA AKRUAL', x => pcN0(x.n ? x.pr / x.n : 0)], ['% PROFIT ÷ HPP', x => pcPc(x.pr, x.hpp)], ['% CB ÷ PEMBAYARAN', x => pcPc(x.cb, pcPay(x))]];
-let PC_LAST = null, PCD = null;
+let PC_LAST = null, PCD = null, PC_MONS = [];
+const pcPerLab = () => { const a = UI.pcFrom, b = UI.pcTo, sel = UI.pcMSel ? [...UI.pcMSel].sort() : null;
+  const r = a || b ? (a && b ? (a === b ? fDmy(a) : `${fDmy(a)} – ${fDmy(b)}`) : a ? `mulai ${fDmy(a)}` : `sampai ${fDmy(b)}`) : '';
+  const m = sel ? (sel.length <= 3 ? sel.map(ymLab).join(', ') : `${sel.length} bulan (${ymLab(sel[0])} – ${ymLab(sel[sel.length - 1])})`) : '';
+  return [m, r].filter(Boolean).join(' · ') || 'semua periode'; };
+function openPcMonPop(btn) {
+  const all = PC_MONS.map(x => x[0]);
+  openChecklist(btn, { key: 'pcmon', title: 'Bulan yang ditampilkan', items: PC_MONS.slice().reverse().map(([k, n]) => [k, n, ymLab(k)]), excluded: new Set(UI.pcMSel ? all.filter(k => !UI.pcMSel.has(k)) : []),
+    onChange: ex => { UI.pcMSel = ex.size ? new Set(all.filter(k => !ex.has(k))) : null; render(); } });
+}
+function pcQuick(v) {
+  const t = isoOf(E.todaySerial()), m0 = t.slice(0, 8) + '01';
+  UI.pcMSel = null; UI.pcMShut.clear();
+  if (v === 'm0') { UI.pcFrom = m0; UI.pcTo = t; }
+  else if (v === 'm1') { const b = isoAdd(m0, -1); UI.pcFrom = b.slice(0, 8) + '01'; UI.pcTo = b; }
+  else if (v === 'd7') { UI.pcFrom = isoAdd(t, -6); UI.pcTo = t; }
+  else if (v === 'd30') { UI.pcFrom = isoAdd(t, -29); UI.pcTo = t; }
+  render();
+}
 const pcDayLab = d => { const x = new Date(d + 'T00:00:00Z'); return `${HARI3[x.getUTCDay()]}, ${x.getUTCDate()} ${MON[x.getUTCMonth()]} ${x.getUTCFullYear()}`; };
 function openPcCols(btn) {
   openChecklist(btn, { key: 'pccol', title: 'Kolom yang ditampilkan', items: PC_COLS.map(c => [c[0], null, c[0]]), excluded: new Set(UI.pcHide),
@@ -3784,44 +3856,57 @@ VIEWS.pencapaian = () => {
   const cbRows = filteredDS('cb');
   for (const r of cbRows) { const v = r[CBX['TGL TRX']], k = ym(v); if (!k) continue; for (const x of [get(k), getD(v)]) { x.fin += N(r[CBX.FINAL]); x.cb += N(r[CBX.CB]); } }
   PC_LAST = { trx, cb: cbRows };
-  const keys = [...M.keys()].sort();
-  if (!keys.length) return '<div class="card empty">Tidak ada transaksi yang cocok dengan filter.</div>';
-  const y0 = +keys[0].slice(0, 4), y1 = +keys[keys.length - 1].slice(0, 4), m0 = +keys[0].slice(5);
+  const allKeys = [...M.keys()].sort();
+  if (!allKeys.length) return '<div class="card empty">Tidak ada transaksi yang cocok dengan filter.</div>';
+  PC_MONS = allKeys.map(k => [k, M.get(k).n]);
   const zero = () => ({ n: 0, dp: 0, hpp: 0, om: 0, pr: 0, fin: 0, cb: 0 });
   const add = (a, b) => { for (const k in a) a[k] += b[k]; };
-  const years = [], grand = zero();
-  for (let y = y0; y <= y1; y++) {
-    const ms = [], tot = zero();
-    for (let m = (y === y0 ? m0 : 1); m <= (y === y1 ? +keys[keys.length - 1].slice(5) : 12); m++) { const x = Object.assign(zero(), M.get(`${y}-${p2(m)}`) || {}); ms.push({ m, x }); add(tot, x); }
-    years.push({ y, ms, tot }); add(grand, tot);
-  }
+  // pilihan periode: ceklis bulan dan/atau rentang tanggal (bulan dihitung ulang dari baris per tanggal)
+  const pf = UI.pcFrom, pt = UI.pcTo, rangeOn = !!(pf || pt), selOn = !!UI.pcMSel, filtOn = rangeOn || selOn;
+  const dIn = d => (!pf || d >= pf) && (!pt || d <= pt), mOk = k => !selOn || UI.pcMSel.has(k);
+  let MV = M;
+  if (filtOn) { MV = new Map(); for (const [d, x] of DM) { const k = d.slice(0, 7); if (!dIn(d) || !mOk(k)) continue; let o = MV.get(k); if (!o) MV.set(k, o = zero()); add(o, x); } }
+  const keys = [...MV.keys()].sort(), years = [], grand = zero();
+  if (!filtOn) {
+    const y0 = +keys[0].slice(0, 4), y1 = +keys[keys.length - 1].slice(0, 4), m0 = +keys[0].slice(5);
+    for (let y = y0; y <= y1; y++) {
+      const ms = [], tot = zero();
+      for (let m = (y === y0 ? m0 : 1); m <= (y === y1 ? +keys[keys.length - 1].slice(5) : 12); m++) { const x = Object.assign(zero(), M.get(`${y}-${p2(m)}`) || {}); ms.push({ m, x }); add(tot, x); }
+      years.push({ y, ms, tot }); add(grand, tot);
+    }
+  } else for (const k of keys) { const y = +k.slice(0, 4), m = +k.slice(5); let Y = years.find(o => o.y === y); if (!Y) years.push(Y = { y, ms: [], tot: zero() }); Y.ms.push({ m, x: MV.get(k) }); add(Y.tot, MV.get(k)); add(grand, MV.get(k)); }
   const pay = x => x.dp + x.fin, n0 = v => v ? nf0.format(Math.round(v)) : '–', pc = (a, b) => b > 0 && a ? (a / b * 100).toFixed(2).replace('.', ',') + '%' : '';
   const vis = PC_COLS.filter(c => !UI.pcHide.has(c[0])), cells = x => vis.map(c => `<td class="n">${c[1](x)}</td>`).join('');
   const body = years.map(({ y, ms, tot }) => {
     const closed = UI.pcClosed.has(String(y));
     return `<tr class="yr" data-act="pctog" data-v="${y}" title="Klik untuk membuka / menutup"><td>${closed ? '▸' : '▾'} ${y}</td>${cells(tot)}</tr>` + (closed ? '' : ms.map(({ m, x }) => {
-      const k = `${y}-${p2(m)}`, op = UI.pcMOpen.has(k), days = op ? [...DM.keys()].filter(d => d.startsWith(k)).sort() : [];
-      return `<tr class="pcm${op ? ' open' : ''}" data-act="pcmon" data-v="${k}" title="Klik untuk melihat per tanggal"><td class="mo">${op ? '▾' : '▸'} ${MON[m - 1]} ${y}</td>${cells(x)}</tr>`
+      const k = `${y}-${p2(m)}`, op = UI.pcMOpen.has(k) || (rangeOn && !UI.pcMShut.has(k)), days = op ? [...DM.keys()].filter(d => d.startsWith(k) && dIn(d)).sort() : [];
+      return `<tr class="pcm${op ? ' open' : ''}" data-act="pcmon" data-v="${k}" data-o="${op ? 1 : 0}" title="Klik untuk melihat per tanggal"><td class="mo">${op ? '▾' : '▸'} ${MON[m - 1]} ${y}</td>${cells(x)}</tr>`
         + (op ? (days.length ? days.map(d => `<tr class="pcd" data-act="pcday" data-v="${d}" title="Klik untuk melihat rincian transaksi tanggal ini"><td class="dd">${esc(pcDayLab(d))}</td>${cells(DM.get(d))}</tr>`).join('') : `<tr class="pcd"><td class="dd muted" colspan="${vis.length + 1}">Tidak ada transaksi atau pembayaran di bulan ini.</td></tr>`) : '');
     }).join(''));
   }).join('');
   const cov = RCUR.cov ? `${fLong(RCUR.cov[0])} – ${fLong(RCUR.cov[1])}` : 'belum ada';
-  const flat = years.flatMap(({ y, ms }) => ms.map(({ m, x }) => ({ y, m, x }))).filter(o => `${o.y}-${p2(o.m)}` <= keys[keys.length - 1]);
+  const flat = years.flatMap(({ y, ms }) => ms.map(({ m, x }) => ({ y, m, x }))).filter(o => !keys.length || `${o.y}-${p2(o.m)}` <= keys[keys.length - 1]);
+  const dSel = rangeOn ? [...DM.keys()].filter(d => dIn(d) && mOk(d.slice(0, 7))).sort() : [], bestD = dSel.reduce((a, d) => !a || DM.get(d).om > DM.get(a).om ? d : a, null);
   const kp = (l, v, d, cls) => `<div class="kpi"><div class="l">${l}</div><div class="v${cls ? ' ' + cls : ''}">${v}</div><div class="d">${d}</div></div>`;
   const best = flat.reduce((a, o) => !a || o.x.om > a.x.om ? o : a, null), last = flat[flat.length - 1];
   const kpis = `<div class="kpis">
-    ${kp('Total transaksi', nf0.format(grand.n), `${flat.length} bulan · rata-rata ${nf0.format(Math.round(grand.n / Math.max(1, flat.length)))} / bulan`)}
+    ${kp('Total transaksi', nf0.format(grand.n), rangeOn ? `${nf0.format(dSel.length)} tanggal ada data · ${esc(pcPerLab())}` : `${flat.length} bulan · rata-rata ${nf0.format(Math.round(grand.n / Math.max(1, flat.length)))} / bulan`)}
     ${kp('Total omset', fShort(grand.om), `${fRp(grand.om)}<br>HPP ${fShort(grand.hpp)}`)}
     ${kp('Total profit', fShort(grand.pr), `markup ${grand.hpp ? (grand.pr / grand.hpp * 100).toFixed(1).replace('.', ',') : '0'}% dari HPP<br>rata-rata ${fShort(grand.n ? grand.pr / grand.n : 0)} / transaksi`)}
     ${kp('Total pembayaran', fShort(pay(grand)), `DP ${fShort(grand.dp)} + cicilan ${fShort(grand.fin)}`)}
     ${kp('Cash basis', fShort(grand.cb), `${grand.fin + grand.dp ? (grand.cb / pay(grand) * 100).toFixed(1).replace('.', ',') : '0'}% dari pembayaran`)}
-    ${kp('Omset bulan terbaik', best ? fShort(best.x.om) : '–', best ? `${MON[best.m - 1]} ${best.y} · ${nf0.format(best.x.n)} transaksi` : '')}
+    ${rangeOn ? kp('Omset tanggal terbaik', bestD ? fShort(DM.get(bestD).om) : '–', bestD ? `${esc(pcDayLab(bestD))} · ${nf0.format(DM.get(bestD).n)} transaksi` : '') : kp('Omset bulan terbaik', best ? fShort(best.x.om) : '–', best ? `${MON[best.m - 1]} ${best.y} · ${nf0.format(best.x.n)} transaksi` : '')}
   </div>`;
   return `${kpis}
   <p class="note">Pembayaran dan cash basis dihitung dari DATA MUTASI yang tersedia (<b>${cov}</b>). Transaksi lebih lama baru terhitung pembayarannya sejak tanggal itu, jadi angkanya makin lengkap kalau mutasi dari awal transaksi sudah diimpor.${skipped.length ? ` Filter ${skipped.join(', ')} hanya berlaku untuk pembayaran dan cash basis, tidak untuk jumlah transaksi, DP, HPP, omset dan profit.` : ''}</p>
   <section class="card fsbox${fsCls('pen')}"><div class="cardhead"><div><h2>Pencapaian TRX · mutasi · CB</h2><p class="cap" style="margin:2px 0 0">Klik tahun untuk membuka bulan, klik bulan untuk melihat per tanggal, klik tanggal untuk melihat rincian transaksinya.</p></div><span class="tbr"><button class="btn sm" type="button" data-pccols="1" title="Ceklis kolom yang mau ditampilkan">Kolom ${vis.length}/${PC_COLS.length} ▾</button>${UI.pcMOpen.size ? '<button class="btn sm ghost" type="button" data-act="pc-mclose">Tutup semua tanggal</button>' : ''}${fsBtn('pen')}</span></div>
+  <div class="hrctl pcflt"><span class="muted">Tampilkan:</span><button class="btn sm${selOn ? ' pri' : ''}" type="button" data-pcmonpop="1" title="Ceklis bulan yang mau ditampilkan">Bulan: ${selOn ? `${nf0.format(UI.pcMSel.size)} dipilih` : 'Semua'} ▾</button>
+    <span class="pcdr">Tanggal <input type="date" data-pcd="from" value="${esc(pf)}" min="${allKeys[0]}-01" aria-label="Dari tanggal"> – <input type="date" data-pcd="to" value="${esc(pt)}" min="${allKeys[0]}-01" aria-label="Sampai tanggal"></span>
+    ${[['m0', 'Bulan ini'], ['m1', 'Bulan lalu'], ['d7', '7 hari'], ['d30', '30 hari']].map(([k, l]) => `<button class="btn sm ghost" type="button" data-act="pc-q" data-v="${k}">${l}</button>`).join('')}${filtOn ? '<button class="btn sm" type="button" data-act="pc-clr">Tampilkan semua</button>' : ''}</div>
+  ${filtOn ? `<p class="cap pcfnote">Menampilkan ${esc(pcPerLab())}${rangeOn ? ' — bulan otomatis dibuka per tanggal' : ''}. Grand Total dan kartu di atas mengikuti pilihan ini.</p>` : ''}
   <div class="tblwrap" style="max-height:none"><table class="pentbl pcdt"><thead><tr><th>TAHUN / BULAN / TANGGAL</th>${vis.map(c => `<th class="n">${c[0]}</th>`).join('')}</tr></thead><tbody>${body}
-  <tr class="tot"><td>Grand Total</td>${cells(grand)}</tr></tbody></table></div>
+  ${body ? '' : `<tr><td colspan="${vis.length + 1}" class="muted">Tidak ada transaksi atau pembayaran di periode yang dipilih.</td></tr>`}<tr class="tot"><td>Grand Total${filtOn ? ' (periode terpilih)' : ''}</td>${cells(grand)}</tr></tbody></table></div>
   <p class="cap" style="margin-top:10px">RATA2 LABA AKRUAL = profit ÷ jumlah transaksi. % PROFIT ÷ HPP = markup. % CB ÷ PEMBAYARAN = porsi pembayaran yang sudah jadi laba cash basis.</p></section>`;
 };
 
@@ -4931,9 +5016,9 @@ function ivdCols(m) {
   const C = { id: { l: 'ID MITRA', get: x => x.id }, nama: { l: 'NAMA MITRA', get: x => x.nama }, sales: { l: 'SALES', get: x => x.snm || null, fm: v => esc(v || '(tanpa sales)') },
     s: { l: 'SALDO TAGIHAN', n: 1, sd: 1, get: x => x.s, fm: v => `<span class="${v < 0 ? 'selneg' : ''}">${arcN(v)}</span>` },
     b: { l: 'SUDAH BAYAR', n: 1, sd: -1, get: x => x.bayar || 0, fm: v => v ? `<span class="ivpay">${arcN(v)}</span>` : '–' },
-    w: { l: 'WAKTU BAYAR', sd: -1, get: x => x.lastB || '', fm: (v, x) => v ? esc(wkt(v)) + (x.nb > 1 ? ` <span class="muted">(${x.nb}×)</span>` : '') : '<span class="muted">belum</span>' },
+    w: { l: 'WAKTU BAYAR', sd: -1, get: x => x.lastB || '', fm: (v, x) => v ? `<span class="ivok">Sudah bayar</span> <span class="ivwk">${esc(wkt(v))}${x.nb > 1 ? ` (${x.nb}×)` : ''}</span>` : '<span class="ivno">Belum bayar</span>' },
     l: { l: 'LIMIT SALDO', n: 1, sd: 1, get: x => x.lmt, fm: v => v == null ? '–' : arcN(v) },
-    lv: { l: 'LEVEL', get: x => x.lv }, akun: { l: 'STATUS', get: x => x.akun || '', fm: v => `<span class="${v === 'TERBLOKIR' ? 'selneg' : ''}">${esc(v)}</span>` } };
+    lv: { l: 'LEVEL', get: x => x.lv }, akun: { l: 'STATUS', get: x => x.akun || '', fm: v => `<span class="${v === 'TERBLOKIR' ? 'ivblk' : ''}">${esc(v)}</span>` } };
   const pick = { s: ['s'], b: ['b', 'w'], w: ['w', 'b'], l: ['l', 's'], n: ['lv', 's', 'akun'] }[m] || ['s'];
   return [['id', C.id], ['nama', C.nama], ['sales', C.sales]].concat(pick.map(k => [k, C[k]]));
 }
@@ -5085,12 +5170,14 @@ VIEWS.invsales = () => {
   const mit = nd => nd.it, cnt = nd => nd.lvl === 2 ? nd.it.lv : `${f0(nd.n || 0)} mitra`;
   const wkt = t => P.one ? t.slice(11, 16).replace(':', '.') : fOx(t).slice(0, 14);
   IVS._nk = new Map(); const regN = nd => { IVS._nk.set(nd.key, nd); if (Array.isArray(nd.kids)) nd.kids.forEach(regN); }; nodes.forEach(regN);
+  // warna kartu mitra (tampilan HP): terblokir = merah burgundi, sudah bayar = hijau (terblokir menang bila keduanya)
+  const stN = nd => { if (nd.lvl === 2 && nd.it) nd.rc = [nd.rc, nd.it.akun === 'TERBLOKIR' ? 'ivrblk' : nd.it.lastB ? 'ivrpaid' : ''].filter(Boolean).join(' '); else if (Array.isArray(nd.kids)) nd.kids.forEach(stN); }; nodes.forEach(stN);
   IVS._items = items; IVS._wkt = wkt;
   const cols = [{ l: 'LEVEL / MITRA', drill: 'n', hp: ['auto', 'auto', 8], hpt: 's', hl: '', cls: (v, nd) => nd.lvl === 2 ? 'hpx' : '', get: cnt, sk: nd => nd.lvl === 2 ? nd.it.lv : nd.n || 0, sd: -1, sw: ['mitra paling sedikit dulu / level A–Z', 'mitra terbanyak dulu / level Z–A'] }, { l: 'SALDO TAGIHAN', drill: 's', hp: [1, 'auto', 1], hpt: 'p', hl: 'Saldo tagihan', get: nd => nd.s, n: 1, sd: 1, sw: ['minus terbesar dulu', 'minus terkecil dulu'], fm: v => arcN(v), cls: v => v < 0 ? 'selneg' : '' },
     { l: 'LIMIT SALDO', drill: 'l', hp: ['auto', 'auto', 4], hpt: 'k', hl: 'Limit', get: nd => nd.lvl === 2 ? nd.it.lmt : nd.lmt, n: 1, sd: 1, sw: ['limit terbesar dulu', 'limit terkecil dulu'], fm: v => v == null ? '' : arcN(v) },
     { l: 'SUDAH BAYAR', drill: 'b', hp: [2, 'auto', 2], hpt: 'k', hl: 'Sudah bayar', get: nd => nd.bayar, n: 1, sw: ['bayar terkecil dulu', 'bayar terbesar dulu'], fm: v => v ? arcN(v) : '', cls: v => v > 0 ? 'ivpay' : '' },
-    { l: 'WAKTU BAYAR', drill: 'w', hp: [2, 'auto', 3], hpt: 'k', hl: 'Waktu bayar', keep: nd => nd.lvl === 2, get: nd => nd.lvl === 2 ? nd.it.lastB : nd.nPay, sk: nd => nd.lvl === 2 ? (nd.it.lastB || null) : nd.nPay, sd: -1, sw: ['bayar paling awal dulu', 'bayar terbaru dulu'], fm: (v, nd) => nd.lvl === 2 ? (v ? esc(wkt(v)) + (nd.it.nb > 1 ? ` <span class="muted">(${nd.it.nb}×)</span>` : '') : '<span class="muted">belum</span>') : `${f0(v)} <span class="muted">dari ${f0(nd.n || 0)} mitra</span>` },
-    { l: 'TGL AKTIVITAS', hp: ['auto', 'auto', 9], hpt: 's', hl: 'Aktivitas', get: nd => nd.lvl === 2 ? mit(nd).act : '', sw: ['paling lama tidak aktif dulu', 'aktivitas terbaru dulu'] }, { l: 'STATUS AKUN', hp: ['auto', 'auto', 6], hpt: 's', hl: 'Status', get: nd => nd.lvl === 2 ? mit(nd).akun : '', sd: -1, sw: ['AKTIF dulu', 'TERBLOKIR dulu'], cls: v => v === 'TERBLOKIR' ? 'selneg' : '' },
+    { l: 'WAKTU BAYAR', drill: 'w', hp: [2, 'auto', 3], hpt: 'k', hl: 'Waktu bayar', keep: nd => nd.lvl === 2, get: nd => nd.lvl === 2 ? nd.it.lastB : nd.nPay, sk: nd => nd.lvl === 2 ? (nd.it.lastB || null) : nd.nPay, sd: -1, sw: ['bayar paling awal dulu', 'bayar terbaru dulu'], cls: (v, nd) => nd.lvl === 2 ? (v ? 'ivpaid' : 'ivunpaid') : '', fm: (v, nd) => nd.lvl === 2 ? (v ? `<span class="ivok">Sudah bayar</span> <span class="ivwk">${esc(wkt(v))}${nd.it.nb > 1 ? ` (${nd.it.nb}×)` : ''}</span>` : '<span class="ivno">Belum bayar</span>') : `${f0(v)} <span class="muted">dari ${f0(nd.n || 0)} mitra</span>` },
+    { l: 'TGL AKTIVITAS', hp: ['auto', 'auto', 9], hpt: 's', hl: 'Aktivitas', get: nd => nd.lvl === 2 ? mit(nd).act : '', sw: ['paling lama tidak aktif dulu', 'aktivitas terbaru dulu'] }, { l: 'STATUS AKUN', hp: ['auto', 'auto', 6], hpt: 's', hl: 'Status', get: nd => nd.lvl === 2 ? mit(nd).akun : '', sd: -1, sw: ['AKTIF dulu', 'TERBLOKIR dulu'], cls: v => v === 'TERBLOKIR' ? 'ivblk' : '' },
     { l: 'UMUR AR (HARI)', hp: ['auto', 'auto', 5], hpt: 'k', hl: 'Umur AR', get: nd => nd.lvl === 2 ? mit(nd).umur : null, n: 1, sw: ['umur termuda dulu', 'umur tertua dulu'], fm: v => v == null ? '' : f0(v) }, { l: 'KOL', hpt: 'x', get: nd => nd.lvl === 2 ? mit(nd).kol : '', sk: nd => nd.lvl === 2 ? OS_KOL(mit(nd).kol) : null, sd: -1, sw: ['Lancar dulu', 'KOL terburuk dulu'] }];
   const tabs = `<div class="chips" role="tablist">${IV_TABS.map(([k, l]) => `<button class="chip" type="button" role="tab" data-act="ivs-tab" data-v="${k}" aria-pressed="${IVS.tab === k}">${l}</button>`).join('')}</div>`;
   const tinfo = IV_TABS.find(t => t[0] === IVS.tab), sync = String(PB.made || '').slice(11, 16);
@@ -5234,7 +5321,15 @@ const osSt = v => v === 'ivs' ? IVS : v === 'pps' ? PPS : v === 'akt' ? AKT : PC
    Sumber: otomax[_mr2].json.gz (saldo mitra, transaksi harian, tiket deposit, mutasi per jenis) + otomax_modal[_mr2].json.gz
    (saldo modul = deposit di supplier + riwayat per jam, pemakaian modal per modul, mutasi rekening bank, mutasi masuk/keluar per jenis).
    Siklus uang: Kas bank → (top-up) → Deposit supplier → (transaksi: harga beli) → Piutang / saldo mitra → (pembayaran) → Kas bank. */
-const MDL = { busy: false, err: '', data: null, miss: [], at: 0, src: 'all', per: '30', bf: 'all', rek: '', ms: 'habis', bn: 40, lvAll: false };
+const MDL = { busy: false, err: '', data: null, miss: [], at: 0, src: 'all', per: '30', bf: 'all', rek: '', ms: 'habis', md: 1, msrc: 'all', mst: 'all', bn: 40, lvAll: false };
+const MD_SELK = 'md-msel';
+try { const x = JSON.parse(localStorage.getItem(MD_SELK) || 'null'); if (Array.isArray(x) && x.length) MDL.mSel = new Set(x); } catch (e) { }
+function openMdModPop(btn) {
+  const mods = (MDL._mods || []).slice().sort((a, b) => a.src.localeCompare(b.src) || (a.l || a.k).localeCompare(b.l || b.k)), all = mods.map(m => m.src + '|' + m.k), two = new Set(mods.map(m => m.src)).size > 1;
+  openChecklist(btn, { key: 'mdmod', title: 'Modul yang ditampilkan (angka = saldo)', wide: true, items: mods.map(m => [m.src + '|' + m.k, Math.round(m.s), `${two ? m.src + ' · ' : ''}${m.l || m.k}`]), excluded: new Set(MDL.mSel ? all.filter(k => !MDL.mSel.has(k)) : []),
+    onChange: ex => { MDL.mSel = ex.size ? new Set(all.filter(k => !ex.has(k))) : null; try { if (MDL.mSel) localStorage.setItem(MD_SELK, JSON.stringify([...MDL.mSel])); else localStorage.removeItem(MD_SELK); } catch (e) { } render(); } });
+}
+const MD_MCOL = [['nama', 'MODUL', ''], ['s', 'SALDO', 'n'], ['today', 'PAKAI HARI INI', 'n'], ['yday', 'PAKAI KEMARIN', 'n'], ['rate', 'PAKAI / JAM', 'n'], ['habis', 'PERKIRAAN HABIS', 'n'], ['tu', 'TOP-UP HARI INI*', 'n']];
 const MDL_C = {};
 const MDL_PER = [['1', 'Hari ini'], ['7', '7 hari'], ['14', '14 hari'], ['30', '30 hari']];
 const mdU = v => String(v == null ? '' : v).trim().toUpperCase();
@@ -5470,8 +5565,9 @@ VIEWS.modal = () => {
   const tA = aset.reduce((t, x) => t + x[1], 0), tK = kwj.reduce((t, x) => t + x[1], 0), mxC = Math.max(1, tA, tK);
   const cbar = (lab, segs, tot) => `<div class="mdcr"><span class="mdcl">${lab}</span><div class="mdcb">${segs.filter(x => x[1] > 0).map(x => `<i style="width:${(x[1] / mxC * 100).toFixed(2)}%;background:var(${x[2]})" data-tip="${esc(`${x[0]}\n${fRp(x[1])}\n${pctS(x[1], tot)} dari ${lab.toLowerCase()}`)}"></i>`).join('')}</div><b>${fShort(tot)}</b></div>`;
   const comp = `<div class="mdcomp">${cbar('Aset', aset, tA)}${cbar('Kewajiban', kwj, tK)}<div class="legend">${aset.concat(kwj).map(x => `<span><i style="background:var(${x[2]})"></i>${x[0]} ${fShort(x[1])}</span>`).join('')}</div></div>`;
-  const head = `<section class="card"><div class="cardhead"><div><h2>PERPUTARAN MODAL</h2><p class="cap">Posisi dan perputaran modal server OtomaX ${esc(M.srcs.join(' + '))} · data per ${made} (sinkron otomatis tiap jam) · aliran uang ${esc(pL)}.</p></div><span class="tbr"><button class="btn sm" type="button" data-act="md-load">Muat ulang</button></span></div>
-    <div class="hrctl mdctl"><span class="mdseg">${srcB}</span><span class="mdseg">${perB}</span></div>${warn}<div class="mdk">${kp}</div>${comp}</section>`;
+  const bar = `<div class="mdbar"><div class="mdbt"><b>PERPUTARAN MODAL</b><span class="muted">${esc(M.srcs.join(' + '))} · data per ${made} · aliran uang ${esc(pL)}</span></div><div class="mdctl"><span class="mdseg">${srcB}</span><span class="mdseg">${perB}</span><button class="btn sm" type="button" data-act="md-load">Muat ulang</button></div></div>`;
+  const head = `${bar}<section class="card"><div class="cardhead"><div><h2>Posisi modal sekarang</h2><p class="cap">Posisi dan perputaran modal server OtomaX ${esc(M.srcs.join(' + '))} · data per ${made} (sinkron otomatis tiap jam) · aliran uang ${esc(pL)}.</p></div></div>
+    ${warn}<div class="mdk">${kp}</div>${comp}</section>`;
   // ---- siklus uang
   const rr = M.R, perTxt = M.per >= 7 ? `rata-rata ${M.rn} hari` : 'rata-rata 7 hari terakhir';
   const node = (t, v, sub, cls) => `<div class="mdnode${cls ? ' ' + cls : ''}"><div class="l">${t}</div><div class="v">${v}</div><div class="d">${sub}</div></div>`;
@@ -5500,14 +5596,30 @@ VIEWS.modal = () => {
   let modS = '';
   if (!M.hasMod) modS = dcard('Monitor modul (deposit supplier)', '', mdNo('Data saldo modul'));
   else {
-    const srt = { habis: (x, y) => x.habis === y.habis ? 0 : x.habis - y.habis, saldo: (x, y) => y.s - x.s, pakai: (x, y) => y.today - x.today, nama: (x, y) => (x.l || x.k).localeCompare(y.l || y.k) }[MDL.ms] || ((x, y) => x.habis === y.habis ? 0 : x.habis - y.habis);
-    const ms = M.mods.slice().sort(srt), tot = k => ms.reduce((t, m) => t + (m[k] || 0), 0), sAll = M.srcs.length > 1;
-    const chip = [['habis', 'Paling cepat habis'], ['saldo', 'Saldo terbesar'], ['pakai', 'Pemakaian hari ini'], ['nama', 'Nama']].map(([k, l]) => `<button class="chip" type="button" data-act="md-ms" data-v="${k}" aria-pressed="${MDL.ms === k}">${l}</button>`).join('');
-    const rows = ms.map(m => `<tr${m.s < 0 ? ' class="mdbad"' : ''}><td><b>${esc(m.l || m.k)}</b><div class="muted">${sAll ? esc(m.src) + ' · ' : ''}${esc(m.k)}${m.tp ? ' · ' + esc(m.tp) : ''}${mdAktif(m.a) === 'Nonaktif' ? ' · <span class="warn">Nonaktif</span>' : mdAktif(m.a) && mdAktif(m.a) !== 'Aktif' ? ' · ' + esc(mdAktif(m.a)) : ''}</div></td><td class="n${m.s < 0 ? ' neg' : ''}">${f0(Math.round(m.s))}</td><td class="n">${m.today ? f0(Math.round(m.today)) : '–'}</td><td class="n">${m.yday ? f0(Math.round(m.yday)) : '–'}</td><td class="n">${m.rate ? f0(Math.round(m.rate)) : '–'}</td>
-      <td class="n${m.s <= 0 ? ' neg' : m.habis < 3 ? ' warn' : ''}">${m.s <= 0 ? 'minus / habis' : m.rate > 0 ? mdLama(m.habis) : 'tidak terpakai'}</td><td class="n">${m.tuToday ? f0(Math.round(m.tuToday)) : '–'}</td><td class="mdspc">${mdSpark(m.spark)}</td></tr>`).join('');
-    const tbl = `<div class="mdsort"><span class="muted">Urutkan:</span>${chip}<button class="btn sm" type="button" data-act="md-x" data-v="mod">Unduh Excel</button></div><div class="tblwrap" style="max-height:none"><table class="pentbl mdmt"><thead><tr><th>MODUL</th><th class="n">SALDO</th><th class="n">PAKAI HARI INI</th><th class="n">PAKAI KEMARIN</th><th class="n">PAKAI / JAM</th><th class="n">PERKIRAAN HABIS</th><th class="n">TOP-UP HARI INI*</th><th>SALDO 48 JAM</th></tr></thead><tbody>${rows}
-      <tr class="tot"><td>Total ${f0(ms.length)} modul</td><td class="n">${f0(Math.round(tot('s')))}</td><td class="n">${f0(Math.round(tot('today')))}</td><td class="n">${f0(Math.round(tot('yday')))}</td><td class="n">${f0(Math.round(tot('rate')))}</td><td class="n">${tot('rate') > 0 ? mdLama(tot('s') / tot('rate')) : '–'}</td><td class="n">${f0(Math.round(tot('tuToday')))}</td><td></td></tr></tbody></table></div>
-      <p class="cap" style="margin-top:8px">Pakai = harga beli transaksi sukses lewat modul itu; pakai / jam = rata-rata 24 jam terakhir. Perkiraan habis = saldo ÷ pemakaian rata-rata per jam 24 jam terakhir, kalau tidak ada top-up. *Top-up = kenaikan saldo antar foto per jam + pemakaian di antaranya (perkiraan, ≥ Rp 50.000).${M.hasHist ? '' : ' Riwayat saldo per jam baru terkumpul setelah skrip baru berjalan beberapa jam.'}</p>`;
+    // saring server & status, urutkan per kolom (klik judul kolom atau tombol Urutkan)
+    const stOf = m => { const t = mdAktif(m.a); return t === 'Nonaktif' ? 'off' : 'on'; }, hasSt = M.mods.some(m => mdAktif(m.a) !== ''), sAll = M.srcs.length > 1;
+    const mKey = m => m.src + '|' + m.k, base = M.mods.filter(m => (!sAll || MDL.msrc === 'all' || m.src === MDL.msrc) && (!MDL.mSel || MDL.mSel.has(mKey(m))));
+    MDL._mods = M.mods;
+    const cnt = { all: base.length, on: base.filter(m => stOf(m) === 'on').length, off: base.filter(m => stOf(m) === 'off').length };
+    const list = base.filter(m => !hasSt || MDL.mst === 'all' || stOf(m) === MDL.mst);
+    const hk2 = m => stOf(m) === 'off' ? 1e16 : m.s <= 0 ? -1 + m.s / 1e15 : m.rate > 0 ? m.habis : 1e15;   // nonaktif selalu paling bawah saat diurutkan "paling cepat habis"
+    const key = { nama: m => (m.l || m.k).toUpperCase(), s: m => m.s, today: m => m.today, yday: m => m.yday, rate: m => m.rate, habis: hk2, tu: m => m.tuToday }[MDL.ms] || hk2, dir = MDL.md || 1;
+    const ms = list.slice().sort((x, y) => { const p = key(x), q = key(y); return (p < q ? -1 : p > q ? 1 : 0) * dir || (x.l || x.k).localeCompare(y.l || y.k); });
+    MDL._ml = ms;
+    const tot = k => ms.reduce((t, m) => t + (m[k] || 0), 0), totOn = k => ms.filter(m => stOf(m) === 'on').reduce((t, m) => t + (m[k] || 0), 0);
+    const arw = k => MDL.ms === k ? (dir > 0 ? ' ▲' : ' ▼') : '';
+    const th = MD_MCOL.map(([k, l, c]) => `<th class="mdth${c ? ' n' : ''}${MDL.ms === k ? ' on' : ''}" data-act="md-ms" data-v="${k}" title="Klik untuk mengurutkan">${l}${arw(k)}</th>`).join('') + '<th>SALDO 48 JAM</th>';
+    const chipS = sAll ? `<span class="muted">Server:</span>${[['all', 'Semua'], ...M.srcs.map(x => [x, x])].map(([k, l]) => `<button class="chip" type="button" data-act="md-msrc" data-v="${k}" aria-pressed="${MDL.msrc === k}">${l}${k === 'all' ? '' : ` (${f0(M.mods.filter(m => m.src === k).length)})`}</button>`).join('')}` : '';
+    const chipT = hasSt ? `<span class="muted mdgap">Status:</span>${[['all', 'Semua', cnt.all], ['on', 'Aktif', cnt.on], ['off', 'Nonaktif', cnt.off]].map(([k, l, n]) => `<button class="chip" type="button" data-act="md-mst" data-v="${k}" aria-pressed="${MDL.mst === k}">${l} (${f0(n)})</button>`).join('')}` : '';
+    const dl = MDL.ms === 'nama' ? ['A → Z', 'Z → A'] : MDL.ms === 'habis' ? ['Paling cepat habis', 'Paling lama habis'] : ['Terkecil', 'Terbesar'];
+    const chipU = `<label class="mdsel"><span class="muted">Urutkan</span><select data-mdsort aria-label="Urutkan menurut">${MD_MCOL.map(([k, l]) => `<option value="${k}"${MDL.ms === k ? ' selected' : ''}>${esc((l.charAt(0) + l.slice(1).toLowerCase()).replace('*', ''))}</option>`).join('')}</select></label>${[[1, dl[0]], [-1, dl[1]]].map(([d, l]) => `<button class="chip" type="button" data-act="md-dir" data-v="${d}" aria-pressed="${dir === d}">${l}</button>`).join('')}
+      <button class="btn sm${MDL.mSel ? ' pri' : ''}" type="button" data-mdmodpop="1" title="Ceklis modul yang mau ditampilkan">Modul: ${MDL.mSel ? `${f0(M.mods.filter(m => MDL.mSel.has(mKey(m))).length)} dipilih` : 'Semua'} ▾</button>${MDL.mSel ? '<button class="btn sm ghost" type="button" data-act="md-mall">Semua modul</button>' : ''}`;
+    const habisTx = m => stOf(m) === 'off' ? '<span class="muted">nonaktif</span>' : m.s < 0 ? 'minus' : m.s === 0 ? 'habis (0)' : m.rate > 0 ? mdLama(m.habis) : '<span class="muted">tidak terpakai</span>';
+    const rows = ms.map(m => `<tr class="${[m.s < 0 ? 'mdbad' : '', stOf(m) === 'off' ? 'mdoff' : ''].filter(Boolean).join(' ')}"><td><b>${esc(m.l || m.k)}</b><div class="muted">${sAll ? esc(m.src) + ' · ' : ''}${esc(m.k)}${m.tp ? ' · ' + esc(m.tp) : ''}${stOf(m) === 'off' ? ' · <span class="warn">Nonaktif</span>' : mdAktif(m.a) && mdAktif(m.a) !== 'Aktif' ? ' · ' + esc(mdAktif(m.a)) : ''}</div></td><td class="n${m.s < 0 ? ' neg' : ''}">${f0(Math.round(m.s))}</td><td class="n">${m.today ? f0(Math.round(m.today)) : '–'}</td><td class="n">${m.yday ? f0(Math.round(m.yday)) : '–'}</td><td class="n">${m.rate ? f0(Math.round(m.rate)) : '–'}</td>
+      <td class="n${stOf(m) === 'on' && m.s <= 0 ? ' neg' : stOf(m) === 'on' && m.rate > 0 && m.habis < 3 ? ' warn' : ''}">${habisTx(m)}</td><td class="n">${m.tuToday ? f0(Math.round(m.tuToday)) : '–'}</td><td class="mdspc">${mdSpark(m.spark)}</td></tr>`).join('');
+    const tbl = `<div class="mdsort">${chipS}${chipT}<button class="btn sm" type="button" data-act="md-x" data-v="mod">Unduh Excel</button></div><div class="mdsort mdsortu">${chipU}</div><div class="tblwrap" style="max-height:none"><table class="pentbl mdmt"><thead><tr>${th}</tr></thead><tbody>${rows || `<tr><td colspan="8" class="muted">Tidak ada modul untuk pilihan ini.</td></tr>`}
+      <tr class="tot"><td>Total ${f0(ms.length)} modul</td><td class="n">${f0(Math.round(tot('s')))}</td><td class="n">${f0(Math.round(tot('today')))}</td><td class="n">${f0(Math.round(tot('yday')))}</td><td class="n">${f0(Math.round(tot('rate')))}</td><td class="n">${totOn('rate') > 0 ? mdLama(Math.max(0, totOn('s')) / totOn('rate')) : '–'}</td><td class="n">${f0(Math.round(tot('tuToday')))}</td><td></td></tr></tbody></table></div>
+      <p class="cap" style="margin-top:8px">Klik judul kolom untuk mengurutkan (klik lagi untuk membalik). Pakai = harga beli transaksi sukses lewat modul itu; pakai / jam = rata-rata 24 jam terakhir. Perkiraan habis = saldo ÷ pemakaian rata-rata per jam 24 jam terakhir, kalau tidak ada top-up. *Top-up = kenaikan saldo antar foto per jam + pemakaian di antaranya (perkiraan, ≥ Rp 50.000).${M.hasHist ? '' : ' Riwayat saldo per jam baru terkumpul setelah skrip baru berjalan beberapa jam.'}</p>`;
     const hk = [...new Set([...M.ht.keys(), ...M.hj.keys()])].sort().filter(j => j > mdJam(M.D[0].made || today + ' 00', -72));
     const hl = hk.map(j => ({ t: j.slice(11, 13) + '.00', y: fDmy(j.slice(0, 10)), full: `${fDmy(j.slice(0, 10))} jam ${j.slice(11, 13)}.00` }));
     const ch = hk.length > 1 ? mdChart(hl, [{ name: 'Pemakaian modal per jam', c: '--a2', kind: 'bar', vals: hk.map(j => M.hj.get(j) || 0) }, { name: 'Total saldo deposit supplier', c: '--a6', kind: 'line', vals: hk.map(j => M.ht.has(j) ? M.ht.get(j) : null) }], { label: 'Deposit supplier dan pemakaian per jam', ticks: 12 }) : '';
@@ -5563,7 +5675,7 @@ function mdlExport(kind) {
   const M = mdlModel();
   if (kind === 'mod') {
     const h = ['SERVER', 'KODE MODUL', 'NAMA MODUL', 'SALDO', 'PEMAKAIAN HARI INI', 'PEMAKAIAN KEMARIN', 'RATA-RATA 7 HARI', 'RATA-RATA PER JAM (24 JAM)', 'PERKIRAAN HABIS (JAM)', 'TOP-UP HARI INI (PERKIRAAN)', 'STATUS'];
-    X.writeXlsx([{ name: 'MODUL', header: h, rows: M.mods.map(m => [m.src, m.k, m.l, m.s, m.today, m.yday, Math.round(m.avg7), Math.round(m.rate), isFinite(m.habis) ? Math.round(m.habis * 10) / 10 : '', Math.round(m.tuToday), mdAktif(m.a)]), fmt: h.map((x, i) => i >= 3 && i <= 9 ? 'n' : ''), widths: h.map((x, i) => i === 2 ? 34 : 16) }])
+    X.writeXlsx([{ name: 'MODUL', header: h, rows: (MDL._ml || M.mods).map(m => [m.src, m.k, m.l, m.s, m.today, m.yday, Math.round(m.avg7), Math.round(m.rate), isFinite(m.habis) && m.s > 0 ? Math.round(m.habis * 10) / 10 : '', Math.round(m.tuToday), mdAktif(m.a) || 'Aktif']), fmt: h.map((x, i) => i >= 3 && i <= 9 ? 'n' : ''), widths: h.map((x, i) => i === 2 ? 34 : 16) }])
       .then(b => download(b, `${stamp()}_MONITOR_MODUL.xlsx`));
   } else {
     const L = MDL._bl || M.bank, h = ['SERVER', 'TANGGAL BANK', 'TANGGAL CEK', 'REKENING', 'KETERANGAN', 'CATATAN', 'MASUK', 'KELUAR', 'SALDO', 'KLAIM'];
@@ -8216,6 +8328,10 @@ function bind() {
     if (cfb) { const [id, i] = cfb.dataset.cf.split(':'); const key = `cf:${id}:${i}`; if (CL && CL.cfg.key === key) closePop(); else openColFilter(cfb, id, +i); return; }
     const isp = e.target.closest('[data-ivslpop]');
     if (isp) { e.stopPropagation(); if (CL && CL.cfg.key === 'ivsl') closePop(); else openIvSlPop(isp); return; }
+    const mdp = e.target.closest('[data-mdmodpop]');
+    if (mdp) { e.stopPropagation(); if (CL && CL.cfg.key === 'mdmod') closePop(); else openMdModPop(mdp); return; }
+    const pcmp = e.target.closest('[data-pcmonpop]');
+    if (pcmp) { e.stopPropagation(); if (CL && CL.cfg.key === 'pcmon') closePop(); else openPcMonPop(pcmp); return; }
     const pcc = e.target.closest('[data-pccols]');
     if (pcc) { e.stopPropagation(); if (CL && CL.cfg.key === 'pccol') closePop(); else openPcCols(pcc); return; }
     const ijp = e.target.closest('[data-ivjdpop]');
@@ -8377,13 +8493,17 @@ function bind() {
       case 'ms-clr': UI.tq.msq = ''; render(); break;
       case 'ms-load': MSL.err = ''; MSL.data = null; mslLoad(); break;
       case 'md-load': MDL.err = ''; for (const k in MDL_C) delete MDL_C[k]; MDL.data = null; mdlLoad(); break;
-      case 'md-src': MDL.src = v; MDL.rek = ''; render(); break;
+      case 'md-src': MDL.src = v; MDL.rek = ''; MDL.msrc = 'all'; render(); break;
       case 'md-per': MDL.per = v; render(); break;
       case 'md-bf': MDL.bf = v; MDL.bn = 40; render(); break;
       case 'md-rek': MDL.rek = MDL.rek === v ? '' : v; MDL.bn = 40; render(); break;
       case 'md-more': MDL.bn += 100; render(); break;
       case 'md-lv': MDL.lvAll = !MDL.lvAll; render(); break;
-      case 'md-ms': MDL.ms = v; render(); break;
+      case 'md-ms': if (MDL.ms === v) MDL.md = -(MDL.md || 1); else { MDL.ms = v; MDL.md = v === 'nama' || v === 'habis' ? 1 : -1; } render(); break;
+      case 'md-msrc': MDL.msrc = v; render(); break;
+      case 'md-dir': MDL.md = +v; render(); break;
+      case 'md-mall': MDL.mSel = null; try { localStorage.removeItem(MD_SELK); } catch (e) { } render(); break;
+      case 'md-mst': MDL.mst = v; render(); break;
       case 'md-x': mdlExport(v); break;
       case 'ms-x': mslExport(); break;
       case 'ms-open': { const [, sid] = v.split('|'), d = (PB._m && PB._m.d) || isoOf(E.todaySerial()); UI.tq.msq = sid; if (d === isoOf(E.todaySerial())) MSL.per = 'today'; else { MSL.per = 'c'; MSL.f = MSL.t = d; } MSL.open = new Set(); MSL.closed = new Set(); UI.tab = 'msales'; UI.fs = null; savePrefs(); render(); scrollTo({ top: 0 }); break; }
@@ -8404,7 +8524,9 @@ function bind() {
       case 'oxsync': oxSync(); break;
       case 'oxreload': OX.d = null; OX.err = ''; OX.kon = null; OX.konErr = ''; render(); break;
       case 'pctog': if (UI.pcClosed.has(v)) UI.pcClosed.delete(v); else UI.pcClosed.add(v); render(); break;
-      case 'pcmon': if (UI.pcMOpen.has(v)) UI.pcMOpen.delete(v); else UI.pcMOpen.add(v); render(); break;
+      case 'pcmon': if (a.dataset.o === '1') { UI.pcMOpen.delete(v); UI.pcMShut.add(v); } else { UI.pcMOpen.add(v); UI.pcMShut.delete(v); } render(); break;
+      case 'pc-clr': UI.pcMSel = null; UI.pcFrom = ''; UI.pcTo = ''; UI.pcMShut.clear(); render(); break;
+      case 'pc-q': pcQuick(v); break;
       case 'pc-mclose': UI.pcMOpen.clear(); render(); break;
       case 'pcday': pcDayOpen(v); break;
       case 'gosales': UI.tab = 'sales'; UI.open = new Set([v]); savePrefs(); render(); scrollTo({ top: 0 }); break;
@@ -8483,6 +8605,8 @@ function bind() {
     if (t.dataset.cmp) { UI.cmp[t.dataset.cmp] = t.value; savePrefs(); render(); return; }
     if (t.dataset.pul) { PUL.det[t.dataset.pul] = t.value; UI.page.pulid = 0; UI.page.pulprod = 0; render(); return; }
     if (t.dataset.ark) { const k = t.dataset.ark; ARK[k] = t.value; if (k === 'a') ARK.aUser = true; if (k === 'b') { ARK.bUser = true; if (ARK.per === 'w') ARK.aUser = false; } if (k === 'b' && ARK.a === ARK.b) ARK.a = ''; if (k === 'dcl') UI.page.arkmit = 0; render(); return; }
+    if (t.dataset.mdsort !== undefined) { MDL.ms = t.value; MDL.md = t.value === 'nama' || t.value === 'habis' ? 1 : -1; render(); return; }
+    if (t.dataset.pcd) { if (t.dataset.pcd === 'from') UI.pcFrom = t.value; else UI.pcTo = t.value; if (UI.pcFrom && UI.pcTo && UI.pcFrom > UI.pcTo) [UI.pcFrom, UI.pcTo] = [UI.pcTo, UI.pcFrom]; UI.pcMShut.clear(); render(); return; }
     if (t.dataset.ms) { const k = t.dataset.ms; if (k === 'add') { if (t.value) { const cur = mslIds(UI.tq.msq); if (!cur.includes(t.value)) UI.tq.msq = cur.concat(t.value).join(', '); } } else { MSL[k] = t.value; MSL.per = 'c'; if (k === 'f' && (!MSL.t || MSL.t < t.value)) MSL.t = t.value; if (k === 't' && (!MSL.f || MSL.f > t.value)) MSL.f = t.value; } render(); return; }
     if (t.dataset.pb) { PB[t.dataset.pb] = t.value; if (t.dataset.pb === 'cl' && PB.sales && PB.data) { const m = pbModel(); if (!m.all.some(x => x.sales === PB.sales && (!PB.cl || x.cl === PB.cl))) PB.sales = ''; } UI.page.pbdet = 0; render(); return; }
     if (t.dataset.hrjm) { UI.hr.jm = t.value; UI.page = {}; render(); return; }
