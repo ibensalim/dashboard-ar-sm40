@@ -1929,7 +1929,7 @@ p.nrhp{display:none}
 .pcm .kpis{margin:4px 0 8px}
 .pcmchart{margin:6px 0 10px}
 svg.pcmc .pcmb{fill:var(--a3)}
-svg.pcmc .pcmb.live{fill:var(--a3);opacity:.55}
+svg.pcmc .pcmb.live{fill:var(--a3);opacity:.72}
 svg.pcmc .pcmb.neg{fill:var(--ink2);opacity:.6}
 svg.pcmc .pcmpj{fill:color-mix(in srgb,var(--a3) 8%,transparent);stroke:var(--a3);stroke-width:1.5;stroke-dasharray:4 3}
 svg.pcmc .vl{fill:var(--ink);font-size:12px;font-weight:600}
@@ -1943,9 +1943,10 @@ tr.pcmlive td{background:color-mix(in srgb,var(--a3) 7%,transparent)}
 .smdf label{display:flex;flex-direction:column;gap:3px;font-size:12.5px}
 .smdt input[type=month]{font:inherit;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)}
 @media (max-width:700px){.pcm{padding:10px 10px 4px}.pcmhd .tbr{width:100%}}
+svg.pcmc .vin{fill:#fff;font-weight:700;paint-order:stroke;stroke:rgba(0,0,0,.18);stroke-width:2px}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="22 Des 2026 \u00b7 15.10";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="22 Des 2026 \u00b7 23.45";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -5815,7 +5816,7 @@ function nrList(R, hit, o) {
 }
 const NR_BLN = { JANUARI: 1, FEBRUARI: 2, MARET: 3, APRIL: 4, MEI: 5, JUNI: 6, JULI: 7, AGUSTUS: 8, SEPTEMBER: 9, OKTOBER: 10, NOVEMBER: 11, DESEMBER: 12 };
 function nrDate(s) {
-  s = nrU(s); let m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) return `${m[3]}-${String(m[2]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
+  s = nrU(s); let m = s.match(/(\d{1,2})\/(\d{1,2})\/(\d{4})/); if (m) { let d = +m[1], mo = +m[2]; if (mo > 12 && d <= 12) [d, mo] = [mo, d]; return `${m[3]}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
   m = s.match(/(\d{1,2})\s+([A-Z]+)\s+(\d{4})/); if (m && NR_BLN[m[2]]) return `${m[3]}-${String(NR_BLN[m[2]]).padStart(2, '0')}-${String(m[1]).padStart(2, '0')}`;
   m = s.match(/([A-Z]+)\s+(\d{1,2}),\s*(\d{4})/); if (m && NR_BLN[m[1]]) return `${m[3]}-${String(NR_BLN[m[1]]).padStart(2, '0')}-${String(m[2]).padStart(2, '0')}`;
   return '';
@@ -5878,16 +5879,34 @@ function nrParse(t) {
    Satu berkas per server per bulan, satu tab per tanggal ("1" … "31"). Link berkas: bawaan Desember 2026 + daftar di cloud (neraca_src.json). */
 const NR = { busy: false, err: '', at: 0, src: 'all', ym: '', day: 0, cmp: 'prev', files: null, data: {}, prog: '', rsAll: false };
 const NR_C = {};
-const NR_DEF = [{ src: 'MR1', ym: '2026-12', id: '1UWFQ6MH9aHfPVoJTzkRBDo-o1JpRiDbY' }, { src: 'MR2', ym: '2026-12', id: '1ebPOXJLSYMuslUliGJAGEXnJWUVg9Myw' }];
+const NR_DEF = [];   // link berkas TIDAK ditulis di halaman (halaman bisa dibaca siapa saja); daftar dari cloud: neraca_drive.json (skrip server membaca folder Drive) + neraca_src.json (tambahan manual)
 const nrUrl = id => `https://docs.google.com/spreadsheets/d/${id}/edit`;
 const nrGet = (id, sh) => fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&headers=0&sheet=${encodeURIComponent(sh)}`, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('Google Sheet tidak bisa dibaca (' + r.status + '). Pastikan akses berbagi: "Siapa saja yang memiliki link".'); return r.text(); });
 async function nrPool(n, k, fn) { const out = new Array(n); let i = 0; await Promise.all(Array.from({ length: Math.min(k, n) }, async () => { while (i < n) { const j = i++; out[j] = await fn(j); } })); return out; }
+async function nrCloudJson(name) { if (!CLD) return null; try { const u8 = await cDownload(name); return u8 ? JSON.parse(new TextDecoder().decode(u8)) : null; } catch (e) { return null; } }
 async function nrFiles() {
-  let cl = [];
-  if (CLD) { try { const u8 = await cDownload('neraca_src.json'); if (u8) cl = JSON.parse(new TextDecoder().decode(u8)).files || []; } catch (e) { /* belum ada: pakai bawaan */ } }
-  const m = new Map(); for (const f of NR_DEF.concat(cl)) if (f && f.src && f.ym) m.set(f.src + '|' + f.ym, f);
-  return [...m.values()].filter(f => f.id).sort((a, b) => a.ym.localeCompare(b.ym) || a.src.localeCompare(b.src));
+  const dj = await nrCloudJson('neraca_drive.json'), mj = await nrCloudJson('neraca_src.json');
+  const dr = ((dj && dj.files) || []).map(f => Object.assign({}, f, { from: 'drive' })), cl = ((mj && mj.files) || []).map(f => Object.assign({}, f, { from: 'manual' }));
+  NR.drAt = (dj && dj.dibuat) || ''; NR.drN = dr.length;
+  const m = new Map(); for (const f of dr.concat(cl)) if (f && /^MR[12]$/.test(f.src) && /^\d{4}-\d{2}$/.test(f.ym) && f.id) m.set(f.src + '|' + f.ym, f);   // tambahan manual menang atas hasil baca folder
+  return [...m.values()].sort((a, b) => a.ym.localeCompare(b.ym) || a.src.localeCompare(b.src));
 }
+/* daftar tab (nama + gid) dari tampilan htmlview Google; tab tanggal = angka depan nama tab ("21", "1.12", "01,2"); akhiran bulan lain dilewati */
+async function nrTabs(id) {
+  const r = await fetch(`https://docs.google.com/spreadsheets/d/${id}/htmlview`, { cache: 'no-store' }); if (!r.ok) throw new Error('htmlview ' + r.status);
+  const t = await r.text();
+  return [...t.matchAll(/items\.push\(\{name: "((?:[^"\\]|\\.)*)", pageUrl: "[^"]*", gid: "(\d+)"/g)].map(m => { let n = m[1]; try { n = JSON.parse('"' + m[1].replace(/\\x([0-9a-f]{2})/gi, '\\u00$1') + '"'); } catch (e) { /* biarkan */ } return { name: n, gid: m[2] }; });
+}
+function nrDayTabs(tabs, ym) {
+  const mo = +ym.slice(5, 7), seen = new Set(), out = [];
+  for (const t of tabs) {
+    const m = String(t.name).trim().match(/^(\d{1,2})(?:\s*[.,\/-]\s*(\d{1,2})(?!\d))?/); if (!m) continue;
+    const d = +m[1]; if (d < 1 || d > 31 || (m[2] && +m[2] !== mo) || seen.has(d)) continue;
+    seen.add(d); out.push({ n: d, gid: t.gid, name: t.name });
+  }
+  return out.sort((a, b) => a.n - b.n);
+}
+const nrGetGid = (id, gid) => fetch(`https://docs.google.com/spreadsheets/d/${id}/gviz/tq?tqx=out:csv&headers=0&gid=${gid}`, { cache: 'no-store' }).then(r => { if (!r.ok) throw new Error('Google Sheet tidak bisa dibaca (' + r.status + ').'); return r.text(); });
 async function nrLoad(force) {
   if (NR.busy) return; NR.busy = true; NR.err = ''; NR.prog = 'Membaca daftar sumber…'; if (UI.tab === 'neraca') render();
   try {
@@ -5898,21 +5917,32 @@ async function nrLoad(force) {
       const c = NR_C[f.id];
       if (!force && c && Date.now() - c.at < 10 * 60000) { data[f.src] = c.d; continue; }
       NR.prog = `Membaca neraca ${f.src} ${ymLong(f.ym)} dari Google Sheet…`; if (UI.tab === 'neraca') render();
-      const fb = await nrGet(f.id, '__nr_tidak_ada__');
-      const texts = await nrPool(31, 6, i => nrGet(f.id, String(i + 1)).catch(() => null));
       const days = new Map();
-      texts.forEach((t, i) => {
-        const n = i + 1; if (!t) return;
-        const P = nrParse(t); if (!P.ok) return;
-        if (t === fb && +String(P.date).slice(8, 10) !== n) return;   // tab belum ada: Google mengembalikan tab pertama
-        P.n = n; if (!P.date) P.date = `${f.ym}-${String(n).padStart(2, '0')}`;
-        days.set(n, P);
-      });
+      let tabs = null; try { tabs = nrDayTabs(await nrTabs(f.id), f.ym); } catch (e) { tabs = null; }
+      if (tabs && tabs.length) {   // nama tab diketahui: baca per gid, tanggal = angka di nama tab (sel tanggal di sheet kadang belum diganti)
+        const texts = await nrPool(tabs.length, 6, j => nrGetGid(f.id, tabs[j].gid).catch(() => null));
+        texts.forEach((t, j) => {
+          if (!t) return; const P = nrParse(t); if (!P.ok) return;
+          const n = tabs[j].n, iso = `${f.ym}-${String(n).padStart(2, '0')}`; if (P.date && P.date !== iso) P.dsheet = P.date;
+          P.n = n; P.tab = tabs[j].name; P.date = iso; days.set(n, P);
+        });
+      } else {   // cadangan: tab bernama 1 … 31
+        const fb = await nrGet(f.id, '__nr_tidak_ada__');
+        const texts = await nrPool(31, 6, i => nrGet(f.id, String(i + 1)).catch(() => null));
+        texts.forEach((t, i) => {
+          const n = i + 1; if (!t) return;
+          const P = nrParse(t); if (!P.ok) return;
+          if (t === fb && +String(P.date).slice(8, 10) !== n) return;   // tab belum ada: Google mengembalikan tab pertama
+          P.n = n; if (!P.date) P.date = `${f.ym}-${String(n).padStart(2, '0')}`;
+          days.set(n, P);
+        });
+      }
       const d = { src: f.src, id: f.id, ym: f.ym, days };
       NR_C[f.id] = { at: Date.now(), d }; data[f.src] = d;
     }
     NR.data = data;
-    if (!Object.keys(data).length) NR.err = 'Belum ada berkas neraca untuk bulan ini.';
+    if (!NR.files.length) NR.err = 'Daftar berkas neraca belum ada di cloud. Skrip sinkron terbaru di server (otomax_sync.ps1) membaca folder Google Drive neraca tiap jam dan mengirim daftarnya; setelah skrip itu terpasang, neraca tampil sendiri. Admin juga bisa menambah link manual lewat "Atur link".';
+    else if (!Object.keys(data).length) NR.err = 'Belum ada berkas neraca untuk bulan ini.';
     else if (![...Object.values(data)].some(d => d.days.size)) NR.err = 'Tab neraca tidak terbaca. Pastikan berkas dibagikan "Siapa saja yang memiliki link" dan berisi tab tanggal (1, 2, 3, …) dengan blok AKTIVA / PASSIVA.';
   } catch (e) { console.error(e); NR.err = e.message; }
   NR.busy = false; NR.at = Date.now(); NR.prog = ''; if (UI.tab === 'neraca') render();
@@ -5990,9 +6020,10 @@ function nrListTbl(M, key, o) {
 }
 VIEWS.neraca = () => {
   if (!NR.files && !NR.busy && !NR.err) nrLoad(); else if (NR.files && !NR.busy && Date.now() - NR.at > 600000) nrLoad();
+  if (NR.files && NR.files.length && !NR.busy && !NRB.busy && !NRB.started) { NRB.started = true; setTimeout(() => nrMonthLoad(), 300); }
   const adm = CROLE === 'admin' || (typeof CLEVEL !== 'undefined' && CLEVEL === 'super');
   if (NR.busy && !Object.keys(NR.data).length) return `<div class="card empty">${esc(NR.prog || 'Memuat neraca…')}</div>`;
-  if (NR.err && !Object.keys(NR.data).length) return `<div class="card empty">${esc(NR.err)}<div style="margin-top:10px;display:flex;gap:8px;justify-content:center"><button class="btn sm" type="button" data-act="nr-load">Coba lagi</button>${adm ? '<button class="btn sm" type="button" data-act="nr-src">Atur link Google Sheet</button>' : ''}</div></div>`;
+  if (NR.err && !Object.keys(NR.data).length) return `<div class="card empty">${esc(NR.err)}<div style="margin-top:10px;display:flex;gap:8px;justify-content:center"><button class="btn sm" type="button" data-act="nr-load">Coba lagi</button>${adm ? '<button class="btn sm" type="button" data-act="nr-src">Atur link</button>' : ''}</div></div>`;
   const M = nrModel(), f0 = nf0.format, S = M.S, B = M.B;
   if (!M.day) return `<div class="card empty">Belum ada tab neraca yang terbaca untuk ${esc(ymLong(NR.ym))}.<div style="margin-top:10px"><button class="btn sm" type="button" data-act="nr-load">Muat ulang</button></div></div>`;
   const yms = [...new Set((NR.files || []).map(f => f.ym))].sort().reverse();
@@ -6054,8 +6085,68 @@ VIEWS.neraca = () => {
   </div>
   ${dcard(`RS belum ditembak (${f0(rsN)} transfer · ${fRp(rsT)})`, 'Uang masuk ke rekening yang belum dijadikan saldo mitra. Makin lama tanggalnya, makin perlu dicek.', nrListTbl(M, 'rs', { h: 'TANGGAL · PENGIRIM', date: true, keep: true, noDelta: true, limit: 15, all: NR.rsAll, more: 'nr-rsall' }))}`;
   let ox = ''; try { ox = nrOx(M); } catch (e) { console.error(e); }
-  return `${head}${noteS ? `<div style="margin:14px 0">${noteS}</div>` : '<div style="height:14px"></div>'}<div style="margin-bottom:14px">${sheet}</div>${perf ? `<div style="margin-bottom:14px">${perf}</div>` : ''}${ox ? `<div style="margin-bottom:14px">${ox}</div>` : ''}${trend ? `<div style="margin-bottom:14px">${trend}</div>` : ''}${det}`;
+  return `${head}${noteS ? `<div style="margin:14px 0">${noteS}</div>` : '<div style="height:14px"></div>'}<div style="margin-bottom:14px">${sheet}</div>${perf ? `<div style="margin-bottom:14px">${perf}</div>` : ''}${ox ? `<div style="margin-bottom:14px">${ox}</div>` : ''}<div style="margin-bottom:14px">${nrMonthView()}</div>${trend ? `<div style="margin-bottom:14px">${trend}</div>` : ''}${det}`;
 };
+/* ---- TREN PER BULAN: posisi akhir bulan (tab tanggal terakhir tiap berkas) + kinerja sebulan dari tabel harian; ringkasannya disimpan di browser ---- */
+const NRB = { busy: false, prog: '', cache: null, started: false, at: 0 };
+const NRB_KEY = 'nr-bulan-v1';
+function nrSumList(L) {
+  const tot = f => L.reduce((t, x) => t + (x ? f(x) || 0 : 0), 0);
+  const grpTot = (x, side, re) => { const S = x && x[side]; if (!S) return 0; return S.groups.filter(g => re.test(nrKey(g.l))).reduce((t, g) => t + (g.total || 0), 0); };
+  const itemTot = (x, side, re) => { const S = x && x[side]; if (!S) return 0; let t = 0; for (const g of S.groups) for (const i of g.items) if (re.test(nrKey(i.l))) t += i.v || 0; return t; };
+  return { A: tot(x => x.aktiva.total), P: tot(x => x.pasiva.total), H: tot(x => grpTot(x, 'pasiva', /^HUTANG$/)), E: tot(x => grpTot(x, 'pasiva', /^MODAL/)),
+    M: tot(x => itemTot(x, 'pasiva', /^MODAL$/)), L: tot(x => itemTot(x, 'pasiva', /^LABA BERJALAN$/)), BK: tot(x => grpTot(x, 'aktiva', /^SALDO REKENING/)), CH: tot(x => grpTot(x, 'aktiva', /^PROVIDER/)),
+    H2: tot(x => grpTot(x, 'aktiva', /^SUPPLIER/)), PI: tot(x => grpTot(x, 'aktiva', /^PIUTANG$/)), PMS: tot(x => itemTot(x, 'aktiva', /^PIUTANG MSOLUTION$/)), PRL: tot(x => itemTot(x, 'aktiva', /^PIUTANG PULSA RELOAD$/)),
+    PDU: tot(x => itemTot(x, 'aktiva', /^PIUTANG DILUAR USAHA$/)), RS: tot(x => itemTot(x, 'pasiva', /^RS BELUM DITEMBAK$/)), HK: tot(x => itemTot(x, 'pasiva', /^HUTANG, KOMISI/)) };
+}
+function nrbCache() { if (!NRB.cache) { try { NRB.cache = JSON.parse(localStorage.getItem(NRB_KEY) || '{}') || {}; } catch (e) { NRB.cache = {}; } } return NRB.cache; }
+async function nrMonthLoad(force) {
+  if (NRB.busy || !NR.files || !NR.files.length) return; NRB.busy = true; NRB.started = true;
+  const C = nrbCache(), cur = isoOf(E.todaySerial()).slice(0, 7), list = NR.files.slice(), ids = new Set(list.map(f => f.id));
+  for (const k in C) if (!ids.has(k)) delete C[k];
+  let done = 0; const paint = () => { const el = document.getElementById('nrbProg'); if (el) el.textContent = NRB.prog; };
+  NRB.prog = `Memuat posisi akhir bulan 0 dari ${list.length} berkas…`; paint();
+  await nrPool(list.length, 3, async j => {
+    const f = list[j], c = C[f.id], age = c ? Date.now() - c.at : Infinity;
+    if (!force && c && c.v === 1 && (f.ym < cur ? age < 7 * 864e5 : age < 3600e3)) { done++; return; }
+    try {
+      const D = NR_C[f.id] && NR_C[f.id].d && NR_C[f.id].d.days, last = D && D.size ? D.get(Math.max(...D.keys())) : null;
+      let P = last && f.ym < cur ? last : null, n = P ? P.n : 0;
+      if (!P) {
+        const tabs = nrDayTabs(await nrTabs(f.id), f.ym);
+        for (let k = tabs.length - 1; k >= Math.max(0, tabs.length - 4) && !P; k--) { const t = await nrGetGid(f.id, tabs[k].gid).catch(() => null); if (!t) continue; const Q = nrParse(t); if (Q.ok) { P = Q; n = tabs[k].n; } }
+      }
+      if (P) { const dl = P.daily.days.filter(o => o.d <= n), sm = k => dl.reduce((t, o) => t + (o[k] || 0), 0), lb = dl.length ? dl[dl.length - 1].lb : null;
+        C[f.id] = { v: 1, at: Date.now(), src: f.src, ym: f.ym, n, s: nrSumList([P]), om: sm('om'), lh: sm('lh'), hpp: sm('hpp'), trx: sm('trx'), nd: dl.length, lb }; }
+    } catch (e) { console.error(e); }
+    done++; NRB.prog = `Memuat posisi akhir bulan ${done} dari ${list.length} berkas…`; paint();
+  });
+  try { localStorage.setItem(NRB_KEY, JSON.stringify(C)); } catch (e) { /* abaikan */ }
+  NRB.busy = false; NRB.prog = ''; NRB.at = Date.now(); if (UI.tab === 'neraca') render();
+}
+function nrMonthRows() {
+  const C = nrbCache(), files = NR.files || [], srcs = NR.src === 'all' ? ['MR1', 'MR2'] : [NR.src], by = new Map();
+  for (const f of files) { if (!srcs.includes(f.src)) continue; const c = C[f.id]; let x = by.get(f.ym); if (!x) by.set(f.ym, x = { ym: f.ym, parts: [], want: files.filter(g => g.ym === f.ym && srcs.includes(g.src)).length }); if (c) x.parts.push(c); }
+  const K = ['A', 'P', 'H', 'E', 'M', 'L', 'BK', 'CH', 'H2', 'PI', 'PMS', 'PRL', 'PDU', 'RS', 'HK'];
+  return [...by.values()].filter(x => x.parts.length).map(x => { const o = { ym: x.ym, part: x.parts.length < Math.max(x.want, srcs.length), n: Math.min(...x.parts.map(c => c.n)), src: x.parts.map(c => c.src).sort().join(' + ') };
+    for (const k of K) o[k] = x.parts.reduce((t, c) => t + (c.s[k] || 0), 0); for (const k of ['om', 'lh', 'hpp', 'trx']) o[k] = x.parts.reduce((t, c) => t + (c[k] || 0), 0); o.nd = Math.max(...x.parts.map(c => c.nd || 0)); return o; })
+    .sort((a, b) => a.ym.localeCompare(b.ym));
+}
+function nrMonthView() {
+  const R = nrMonthRows(), f0 = nf0.format, nF = (NR.files || []).length;
+  const tools = `<span class="tbr"><span class="muted" id="nrbProg">${esc(NRB.prog)}</span><button class="btn sm" type="button" data-act="nr-bload"${NRB.busy ? ' disabled' : ''}>${NRB.busy ? 'Memuat…' : 'Muat ulang tren bulanan'}</button></span>`;
+  const head = `<div class="cardhead"><div><h2>Tren per bulan</h2><p class="cap">Posisi neraca di tab tanggal terakhir tiap bulan, ditambah omzet, laba dan transaksi sebulan dari tabel harian di tab itu. ${R.length ? `${esc(ymLong(R[0].ym))} – ${esc(ymLong(R[R.length - 1].ym))}` : ''} · ${f0(nF)} berkas. Ringkasan disimpan di browser ini supaya bulan lama tidak dibaca ulang tiap kali. Klik baris untuk membuka bulan itu.</p></div>${tools}</div>`;
+  if (!R.length) return `<section class="card">${head}<p class="muted" style="margin:6px 0 4px">${NRB.busy ? 'Sedang memuat…' : 'Belum ada ringkasan bulanan.'}</p></section>`;
+  const labs = R.map(r => ({ t: MON[+r.ym.slice(5) - 1], y: r.ym.slice(0, 4), full: ymLong(r.ym) + (r.part ? ' (sebagian server)' : '') }));
+  const c1 = R.length > 1 ? mdChart(labs, [{ name: 'Total aktiva', c: '#2F6FDF', kind: 'line', vals: R.map(r => r.A) }, { name: 'Piutang', c: '#D9822B', kind: 'line', vals: R.map(r => r.PI) }, { name: 'Total hutang', c: '#C0392B', kind: 'line', vals: R.map(r => r.H) }, { name: 'Modal + laba', c: '#1E8A55', kind: 'line', vals: R.map(r => r.E) }], { label: 'Posisi neraca akhir bulan', h: 240, half: true }) : '';
+  const c2 = mdChart(labs, [{ name: 'Laba sebulan', c: '--a5', kind: 'bar', vals: R.map(r => r.lh) }], { label: 'Laba per bulan', h: 240, half: true });
+  const cur = isoOf(E.todaySerial()).slice(0, 7);
+  const rows = R.slice().reverse().map((r, i, a) => { const q = a[i + 1], dl = q && q.lh ? r.lh / q.lh - 1 : null, run = r.ym === cur;
+    return `<tr class="${r.ym === NR.ym ? 'nrsel' : ''}" data-act="nr-ymgo" data-v="${r.ym}" title="Klik untuk membuka neraca ${esc(ymLong(r.ym))}"><td><b>${esc(ymLong(r.ym))}</b>${r.part ? ' <span class="muted">*</span>' : ''}<br><small class="muted">posisi tgl ${r.n}${run ? ' (berjalan)' : ''}</small></td><td class="n">${f0(Math.round(r.A))}</td><td class="n">${f0(Math.round(r.BK))}</td><td class="n${r.H2 < 0 ? ' neg' : ''}">${f0(Math.round(r.H2))}</td><td class="n">${f0(Math.round(r.PI))}</td><td class="n">${f0(Math.round(r.H))}</td><td class="n">${f0(Math.round(r.M))}</td><td class="n${r.L < 0 ? ' neg' : ''}">${f0(Math.round(r.L))}</td><td class="n">${f0(Math.round(r.om))}</td><td class="n${r.lh < 0 ? ' neg' : ''}">${f0(Math.round(r.lh))}${dl != null && !run ? `<br><small class="${dl >= 0 ? 'pcmup' : 'pcmdn'}">${pcmPct(dl)}</small>` : ''}</td><td class="n">${r.om ? pctS(r.lh, r.om) : '–'}</td><td class="n">${f0(Math.round(r.trx))}</td></tr>`; }).join('');
+  const tb = `<div class="tblwrap" style="max-height:none"><table class="pentbl nrtt2 nrbt"><thead><tr><th>BULAN</th><th class="n">TOTAL AKTIVA</th><th class="n">BANK</th><th class="n">H2H</th><th class="n">PIUTANG</th><th class="n">TOTAL HUTANG</th><th class="n">MODAL</th><th class="n">LABA BERJALAN</th><th class="n">OMZET SEBULAN</th><th class="n">LABA SEBULAN</th><th class="n">MARGIN</th><th class="n">TRX</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+  const note = R.some(r => r.part) ? '<p class="cap" style="margin:8px 0 0">* hanya sebagian server (berkas server lain belum ada / belum terbaca untuk bulan itu).</p>' : '';
+  return `<section class="card">${head}<div class="grid2" style="margin-bottom:12px"><div>${c1}</div><div>${c2}</div></div>${tb}${note}</section>`;
+}
 /* komposisi aktiva & pasiva (batang bertumpuk; nilai minus disebut terpisah) */
 function nrComp(M) {
   const S = M.S, A = [['Bank', S.BK, '#2F6FDF'], ['Chip / provider', S.CH, '#8A4FD6'], ['Supplier H2H', S.H2, '#138EAE'], ['Piutang MSolution', S.PMS, '#D9822B'], ['Piutang pulsa reload', S.PRL, '#C0392B'], ['Piutang di luar usaha', S.PDU, '#9A6A1C']];
@@ -6126,18 +6217,22 @@ function nrExport() {
   sheets.push({ name: 'KINERJA_HARIAN', header: hd, rows: M.daily.map(o => [`${NR.ym}-${String(o.d).padStart(2, '0')}`, o.om, o.hpp, o.lh, o.trx, o.lbN ? o.lb : '']), fmt: hd.map((x, i) => i ? 'n' : ''), widths: hd.map(() => 16) });
   const th = ['TANGGAL', 'TOTAL AKTIVA', 'BANK', 'CHIP', 'H2H', 'PIUTANG', 'TOTAL HUTANG', 'LABA BERJALAN', 'MODAL + LABA'];
   sheets.push({ name: 'TREN_NERACA', header: th, rows: M.trend.filter(t => t.full).map(t => [t.date, t.A, t.BK, t.CH, t.H2, t.PI, t.H, t.L, t.E]), fmt: th.map((x, i) => i ? 'n' : ''), widths: th.map(() => 16) });
+  const BR = nrMonthRows();
+  if (BR.length) { const bh = ['BULAN', 'POSISI TGL', 'TOTAL AKTIVA', 'BANK', 'CHIP', 'H2H', 'PIUTANG', 'TOTAL HUTANG', 'MODAL', 'LABA BERJALAN', 'OMZET SEBULAN', 'HPP SEBULAN', 'LABA SEBULAN', 'TRX', 'SERVER'];
+    sheets.push({ name: 'TREN_BULANAN', header: bh, rows: BR.map(r => [r.ym, r.n, r.A, r.BK, r.CH, r.H2, r.PI, r.H, r.M, r.L, r.om, r.hpp, r.lh, r.trx, r.src]), fmt: bh.map((x, i) => i > 1 && i < 14 ? 'n' : ''), widths: bh.map(() => 16) }); }
   X.writeXlsx(sheets).then(b => download(b, `${stamp()}_NERACA_${M.srcs.join('_')}_${M.date}.xlsx`));
 }
 /* pengaturan link Google Sheet per server per bulan (disimpan di cloud: neraca_src.json) */
 function nrSrcDlg() {
-  const fs = (NR.files || NR_DEF).slice().sort((a, b) => b.ym.localeCompare(a.ym) || a.src.localeCompare(b.src));
-  dlg(`${dlgHead('Link Google Sheet neraca')}<div class="db"><p class="cap" style="margin:0 0 10px">Satu berkas per server per bulan, berisi tab tanggal 1, 2, 3, … dengan blok AKTIVA / PASSIVA seperti sekarang. Bagikan berkas dengan akses <b>"Siapa saja yang memiliki link: Pelihat"</b>, lalu tempel linknya di sini. Bulan baru cukup ditambahkan; bulan lama tetap bisa dipilih.</p>
-    <div class="tblwrap" style="max-height:260px"><table class="pentbl"><thead><tr><th>BULAN</th><th>SERVER</th><th>BERKAS</th><th></th></tr></thead><tbody>${fs.map(f => `<tr><td>${esc(ymLong(f.ym))}</td><td>${esc(f.src)}</td><td><a href="${nrUrl(f.id)}" target="_blank" rel="noopener">${esc(f.id.slice(0, 12))}… ↗</a></td><td>${NR_DEF.some(x => x.src === f.src && x.ym === f.ym && x.id === f.id) ? '<span class="muted">bawaan</span>' : `<button class="btn sm ghost" type="button" data-act="nr-srcdel" data-v="${esc(f.src + '|' + f.ym)}">Hapus</button>`}</td></tr>`).join('')}</tbody></table></div>
+  const fs = (NR.files || []).slice().sort((a, b) => b.ym.localeCompare(a.ym) || a.src.localeCompare(b.src));
+  const drv = NR.drAt ? `Daftar berkas dibaca otomatis dari folder Google Drive neraca oleh skrip sinkron di server (tiap jam; terakhir ${esc(NR.drAt)}, ${nf0.format(NR.drN || 0)} berkas). Berkas baru di folder <b>TAHUN › BULAN</b> dengan nama berisi MR1 / MR2 (atau Server 1 / Server 2) otomatis masuk.` : '<b>Daftar otomatis dari folder Google Drive belum ada.</b> Pasang skrip sinkron terbaru di server (otomax_sync.ps1); skrip membaca folder neraca tiap jam. Sementara itu link bisa ditambahkan manual di bawah.';
+  dlg(`${dlgHead('Berkas neraca')}<div class="db"><p class="cap" style="margin:0 0 10px">${drv} Satu berkas per server per bulan, berisi tab tanggal (1, 2, 3 … atau 1.12, 2.12 …) dengan blok AKTIVA / PASSIVA. Akses berbagi: <b>"Siapa saja yang memiliki link: Pelihat"</b>. Link manual dipakai bila ada berkas lain untuk bulan & server yang sama.</p>
+    <div class="tblwrap" style="max-height:300px"><table class="pentbl nrkeep"><thead><tr><th>BULAN</th><th>SERVER</th><th>BERKAS</th><th>SUMBER</th><th></th></tr></thead><tbody>${fs.map(f => `<tr><td>${esc(ymLong(f.ym))}</td><td>${esc(f.src)}</td><td><a href="${nrUrl(f.id)}" target="_blank" rel="noopener">${esc(f.nama || f.id.slice(0, 12) + '…')} ↗</a></td><td>${f.from === 'drive' ? 'folder Drive' : 'manual'}</td><td>${f.from === 'manual' ? `<button class="btn sm ghost" type="button" data-act="nr-srcdel" data-v="${esc(f.src + '|' + f.ym)}">Hapus</button>` : ''}</td></tr>`).join('') || '<tr><td colspan="5" class="muted">Belum ada berkas.</td></tr>'}</tbody></table></div>
     <div class="nrsrcf"><label>Server <select id="nrSrcS"><option>MR1</option><option>MR2</option></select></label><label>Bulan <input type="month" id="nrSrcM" value="${esc(NR.ym || '')}"></label><label class="nrsrcl">Link Google Sheet <input type="url" id="nrSrcU" placeholder="https://docs.google.com/spreadsheets/d/…"></label><button class="btn sm pri" type="button" data-act="nr-srcadd">Simpan</button></div>
     <p class="cap" id="nrSrcMsg" style="margin:8px 0 0"></p></div>`);
 }
 async function nrSrcSave(files) {
-  const own = files.filter(f => !NR_DEF.some(x => x.src === f.src && x.ym === f.ym && x.id === f.id));
+  const own = files.filter(f => f.from !== 'drive').map(f => ({ src: f.src, ym: f.ym, id: f.id }));
   await cUpload('neraca_src.json', new TextEncoder().encode(JSON.stringify({ v: 1, diubah: new Date().toISOString(), files: own })));
 }
 async function nrSrcAdd() {
@@ -6145,16 +6240,18 @@ async function nrSrcAdd() {
   if (!ym || !m) { msg.innerHTML = '<span class="neg">Isi bulan dan tempel link Google Sheet yang benar.</span>'; return; }
   msg.textContent = 'Memeriksa berkas…';
   try {
-    const t = await nrGet(m[1], '1'); const P = nrParse(t);
-    if (!P.ok) { msg.innerHTML = '<span class="neg">Berkas terbaca, tapi blok AKTIVA / PASSIVA tidak ditemukan di tab 1. Periksa susunan sheet.</span>'; return; }
-    const files = (NR.files || NR_DEF).filter(f => !(f.src === s && f.ym === ym)).concat([{ src: s, ym, id: m[1] }]);
+    let t = null; try { const tb = nrDayTabs(await nrTabs(m[1]), ym); if (tb.length) t = await nrGetGid(m[1], tb[0].gid); } catch (e) { t = null; }
+    if (!t) t = await nrGet(m[1], '1');
+    const P = nrParse(t);
+    if (!P.ok) { msg.innerHTML = '<span class="neg">Berkas terbaca, tapi blok AKTIVA / PASSIVA tidak ditemukan di tab tanggal pertama. Periksa susunan sheet dan bulannya.</span>'; return; }
+    const files = (NR.files || []).filter(f => !(f.src === s && f.ym === ym && f.from !== 'drive')).concat([{ src: s, ym, id: m[1], from: 'manual' }]);
     await nrSrcSave(files); NR.files = null; NR.ym = ym; for (const k in NR_C) delete NR_C[k];
     $('#dlg').close(); toast(`Link neraca ${s} ${ymLong(ym)} tersimpan.`, 5000); nrLoad(true);
   } catch (e) { msg.innerHTML = `<span class="neg">${esc(e.message)}</span>`; }
 }
 async function nrSrcDel(v) {
-  const [s, ym] = v.split('|'); const files = (NR.files || []).filter(f => !(f.src === s && f.ym === ym));
-  try { await nrSrcSave(files); NR.files = files; nrSrcDlg(); toast('Link dihapus.', 3000); } catch (e) { toast('Gagal menghapus: ' + e.message, 6000); }
+  const [s, ym] = v.split('|'); const files = (NR.files || []).filter(f => !(f.src === s && f.ym === ym && f.from === 'manual'));
+  try { await nrSrcSave(files); NR.files = await nrFiles(); for (const k in NR_C) delete NR_C[k]; nrSrcDlg(); toast('Link manual dihapus.', 3000); } catch (e) { toast('Gagal menghapus: ' + e.message, 6000); }
 }
 
 const MSL = { busy: false, err: '', data: null, miss: [], at: 0, per: 'today', f: '', t: '', mode: 'tf', open: new Set(), closed: new Set(), keys: [] };
@@ -8974,6 +9071,8 @@ function bind() {
       case 'nr-load': for (const k in NR_C) delete NR_C[k]; NR.files = null; NR.err = ''; nrLoad(true); break;
       case 'nr-sv': NR.src = v; render(); break;
       case 'nr-day': NR.day = +v; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+      case 'nr-ymgo': if (v && v !== NR.ym) { NR.ym = v; NR.day = 0; nrLoad(); } window.scrollTo({ top: 0, behavior: 'smooth' }); break;
+      case 'nr-bload': nrMonthLoad(true); render(); break;
       case 'nr-rsall': NR.rsAll = true; render(); break;
       case 'nr-x': nrExport(); break;
       case 'nr-src': nrSrcDlg(); break;
@@ -9971,7 +10070,7 @@ const PCM_ND = [[14, '14 hari'], [31, '31 hari'], [60, '60 hari'], [100, '100 ha
 const PCM = Object.assign({ g: 's', m: 'pl', v: 't', cl: '', nd: 31 }, (() => { try { const o = JSON.parse(localStorage.getItem('pcm') || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } })());
 const pcmSave = () => { try { localStorage.setItem('pcm', JSON.stringify({ g: PCM.g, m: PCM.m, v: PCM.v, cl: PCM.cl, nd: PCM.nd })); } catch (e) { /* abaikan */ } };
 const RWY = { busy: false, err: '', data: null, miss: [], at: 0, ver: 0 };
-const SMD_DEF = { no: 40, a: '2026-09', b: '2026-12', len: 3, ov: {} };
+const SMD_DEF = { no: 40, a: '2026-10', b: '2026-12', len: 3, ov: {} };   // pengguna 22 Des malam: SM40 = Okt–Des 2026, SM39 = Jul–Sep 2026 (3 bulan)
 let SMD = null, PCM_C = null;
 const ymAdd = (ym, n) => { const [y, m] = ym.split('-').map(Number), t = y * 12 + (m - 1) + n; return `${Math.floor(t / 12)}-${p2(t % 12 + 1)}`; };
 const ymEnd = ym => { const [y, m] = ym.split('-').map(Number); return `${ym}-${p2(new Date(Date.UTC(y, m, 0)).getUTCDate())}`; };
@@ -10004,7 +10103,7 @@ async function rwyLoad() {
   } catch (e) { console.error(e); RWY.err = 'Gagal memuat riwayat transaksi: ' + e.message; }
   RWY.busy = false; RWY.at = Date.now(); if (UI.tab === 'pulsa') render();
 }
-const smdNorm = o => { o = o && typeof o === 'object' ? o : {}; const ok = v => typeof v === 'string' && /^\d{4}-\d{2}$/.test(v);
+const smdNorm = o => { o = o && typeof o === 'object' ? o : {}; if (Number(o.no) === 40 && o.a === '2026-09' && o.b === '2026-12') o = Object.assign({}, o, { a: '2026-10' }); const ok = v => typeof v === 'string' && /^\d{4}-\d{2}$/.test(v);
   return { no: Math.max(1, Math.round(Number(o.no)) || SMD_DEF.no), a: ok(o.a) ? o.a : SMD_DEF.a, b: ok(o.b) && (!ok(o.a) || o.b >= o.a) ? o.b : ok(o.a) ? o.a : SMD_DEF.b, len: Math.min(12, Math.max(1, Math.round(Number(o.len)) || SMD_DEF.len)), ov: o.ov && typeof o.ov === 'object' ? o.ov : {} }; };
 function smdLoad() {
   if (SMD) return;
@@ -10012,7 +10111,7 @@ function smdLoad() {
   try { const l = localStorage.getItem('pc-samurai'); if (l) SMD = smdNorm(JSON.parse(l)); } catch (e) { /* abaikan */ }
   if (CLD) (async () => { try { const u8 = await cDownload('samurai.json'); if (u8) { SMD = smdNorm(JSON.parse(new TextDecoder().decode(u8))); try { localStorage.setItem('pc-samurai', JSON.stringify(SMD)); } catch (e) { /* abaikan */ } if (UI.tab === 'pulsa') render(); } } catch (e) { /* belum ada: pakai bawaan */ } })();
 }
-/* daftar Samurai dari patokan (mis. SM40 = Sep–Des 2026), mundur & maju sepanjang C.len bulan; C.ov = pengecualian per nomor */
+/* daftar Samurai dari patokan (mis. SM40 = Okt–Des 2026), mundur & maju sepanjang C.len bulan; C.ov = pengecualian per nomor */
 function pcmSamurai(fromYm, toYm, C) {
   C = C || SMD || SMD_DEF;
   const ov = no => { const o = C.ov && C.ov[no]; return o && /^\d{4}-\d{2}$/.test(o.a) && /^\d{4}-\d{2}$/.test(o.b) && o.a <= o.b ? o : null; };
@@ -10123,13 +10222,14 @@ const pcmPctH = (v, tip) => v == null || !isFinite(v) ? '<span class="muted">–
 /* grafik batang satu ukuran: batang periode berjalan lebih pucat + garis putus-putus = proyeksi sampai akhir periode */
 function pcmBars(items, o) {
   o = o || {};
+  const sh = v => o.rp === false ? fShort(v).replace('Rp ', '') : fShort(v), shIn = v => fShort(v).replace('Rp ', '');
   const hp = document.documentElement.clientWidth <= 700, W = hp ? 460 : 1000, H = o.h || (hp ? 230 : 250), L = hp ? 58 : 78, R = 12, Tp = 18, B = 40, iw = W - L - R, ih = H - Tp - B, n = items.length;
   if (!n) return '<p class="muted">Belum ada data untuk grafik.</p>';
   const vals = items.flatMap(x => [x.v, x.pj]).filter(v => v != null && isFinite(v)), mn0 = Math.min(0, ...vals), mx0 = Math.max(1, ...vals);
-  const mx = niceMax(mx0), mn = mn0 < 0 ? -niceMax(-mn0) : 0, Y = v => Tp + ih * (1 - (v - mn) / (mx - mn)), gw = iw / n, bw = Math.max(3, Math.min(44, gw * .64)), y0 = Y(0);
+  const mx = niceMax(mx0), mn = mn0 < 0 ? -niceMax(-mn0) : 0, Y = v => Tp + ih * (1 - (v - mn) / (mx - mn)), gw = iw / n, bw = Math.max(3, Math.min(48, gw * .72)), y0 = Y(0);
   const topBar = (x, y, w, h) => { const r = Math.min(4, w / 2, h); return `M${x.toFixed(1)},${(y + h).toFixed(1)}V${(y + r).toFixed(1)}Q${x.toFixed(1)},${y.toFixed(1)} ${(x + r).toFixed(1)},${y.toFixed(1)}H${(x + w - r).toFixed(1)}Q${(x + w).toFixed(1)},${y.toFixed(1)} ${(x + w).toFixed(1)},${(y + r).toFixed(1)}V${(y + h).toFixed(1)}Z`; };
   let g = '';
-  for (let i = 0; i <= 4; i++) { const v = mn + (mx - mn) * i / 4, y = Y(v); g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text class="tk" x="${L - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end">${v ? fShort(v) : '0'}</text>`; }
+  for (let i = 0; i <= 4; i++) { const v = mn + (mx - mn) * i / 4, y = Y(v); g += `<line class="gl" x1="${L}" x2="${W - R}" y1="${y.toFixed(1)}" y2="${y.toFixed(1)}"/><text class="tk" x="${L - 8}" y="${(y + 4).toFixed(1)}" text-anchor="end">${v ? sh(v) : '0'}</text>`; }
   const step = Math.max(1, Math.ceil(n / (hp ? 7 : 16)));
   let best = -1; items.forEach((x, i) => { if (!x.live && x.v != null && (best < 0 || x.v > items[best].v)) best = i; });
   items.forEach((x, i) => {
@@ -10137,13 +10237,27 @@ function pcmBars(items, o) {
     if (x.pj != null && x.pj > (x.v || 0)) { const y1 = Y(x.pj); g += `<rect class="pcmpj" x="${bx.toFixed(1)}" y="${y1.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, y0 - y1).toFixed(1)}" rx="4"/>`; }
     if (x.v != null && x.v > 0) { const y1 = Y(x.v); g += `<path class="pcmb${x.live ? ' live' : ''}" d="${topBar(bx, y1, bw, Math.max(1, y0 - y1))}"/>`; }
     else if (x.v != null && x.v < 0) { const y1 = Y(x.v); g += `<rect class="pcmb neg" x="${bx.toFixed(1)}" y="${y0.toFixed(1)}" width="${bw.toFixed(1)}" height="${Math.max(1, y1 - y0).toFixed(1)}" rx="2"/>`; }
-    if ((i === n - 1 || i === best) && x.v != null) { const top = Math.min(Y(Math.max(0, x.v)), x.pj != null ? Y(x.pj) : 1e9); g += `<text class="vl" x="${cx.toFixed(1)}" y="${(top - 5).toFixed(1)}" text-anchor="middle">${esc(fShort(x.v))}</text>`; }
+    // angka pencapaian di dalam batang (mendatar bila muat, tegak bila batang sempit tapi tinggi); proyeksi di atas kotak putus-putus
+    let inside = false;
+    if (x.v != null && x.v > 0) {
+      const t = shIn(x.v), y1 = Y(x.v), bh = y0 - y1, tw = fs => t.length * fs * .58 + 4;
+      const fs = tw(12) <= bw ? 12 : tw(11) <= bw ? 11 : tw(10) <= bw ? 10 : 0;
+      if (fs && bh >= fs + 8) { g += `<text class="vin" x="${cx.toFixed(1)}" y="${(y1 + fs + 4).toFixed(1)}" text-anchor="middle" font-size="${fs}">${esc(t)}</text>`; inside = true; }
+      else if (bw >= 10 && bh >= tw(11) + 6) { g += `<text class="vin" transform="translate(${(cx + 4).toFixed(1)},${(y1 + 6).toFixed(1)}) rotate(90)" text-anchor="start" font-size="11">${esc(t)}</text>`; inside = true; }
+      else if (!(x.pj != null && x.pj > x.v)) {   // batang pendek: angka di atas batang
+        if (tw(10) <= gw - 2) { g += `<text class="vl" x="${cx.toFixed(1)}" y="${(y1 - 4).toFixed(1)}" text-anchor="middle" font-size="10">${esc(t)}</text>`; inside = true; }
+        else if (y1 - Tp >= tw(10)) { g += `<text class="vl" transform="translate(${(cx + 4).toFixed(1)},${(y1 - 4).toFixed(1)}) rotate(-90)" text-anchor="start" font-size="10">${esc(t)}</text>`; inside = true; }
+      }
+    }
+    const lbl = (txt, y) => { const w = txt.length * 7 + 4, lx = Math.min(W - R - w / 2, Math.max(L + w / 2, cx)); return `<text class="vl" x="${lx.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="middle">${esc(txt)}</text>`; };
+    if (x.pj != null && x.pj > (x.v || 0)) g += lbl('≈ ' + sh(x.pj), Y(x.pj) - 5);
+    else if (!inside && (i === n - 1 || i === best) && x.v != null) g += lbl(sh(x.v), Y(Math.max(0, x.v)) - 5);
     if (i % step === 0 || i === n - 1) g += `<text class="tk" x="${cx.toFixed(1)}" y="${H - 22}" text-anchor="middle">${esc(x.t)}</text>` + (x.y && (i === 0 || x.y !== items[Math.max(0, i - step)].y) ? `<text class="tk yr" x="${cx.toFixed(1)}" y="${H - 6}" text-anchor="middle">${esc(x.y)}</text>` : '');
   });
   if (mn < 0) g += `<line x1="${L}" x2="${W - R}" y1="${y0}" y2="${y0}" stroke="var(--ink2)" stroke-width="1"/>`;
   items.forEach((x, i) => { g += `<rect class="hit" x="${(L + gw * i).toFixed(1)}" y="${Tp}" width="${gw.toFixed(1)}" height="${ih}" data-tip="${esc(x.tip || '')}"/>`; });
   const hasPj = items.some(x => x.pj != null && x.pj > (x.v || 0));
-  const leg = hasPj ? `<div class="legend pcmleg"><span><i style="background:var(--a3)"></i>${esc(o.name || 'Nilai')}</span><span><i class="pjk"></i>Proyeksi sampai akhir periode</span></div>` : '';
+  const leg = hasPj ? `<div class="legend pcmleg"><span><i style="background:var(--a3)"></i>${esc(o.name || 'Nilai')}</span><span><i class="pjk"></i>Proyeksi sampai akhir periode (≈)</span></div>` : '';
   return leg + `<svg class="bc pcmc" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(o.label || 'Grafik')}">${g}</svg>`;
 }
 function pcmView(sel) {
@@ -10179,7 +10293,7 @@ function pcmView(sel) {
   const show = g === 'm' ? L.slice(-24) : L;
   const items = show.map(x => { const v = vm === 'a' ? x.avg[m] : x.v[m], pj = vm === 't' && x.live ? x.pj[m] : null;
     return { t: x.t, y: x.y, v, pj, live: x.live, tip: `${x.lab}${x.sub && g !== 'd' ? ' · ' + x.sub : ''}${x.live ? ' (berjalan)' : ''}${x.part ? ' *data belum penuh' : ''}\n${ML}: ${pcmF(m, x.v[m])}${x.avg[m] != null && g !== 'd' ? `\nRata-rata/hari: ${pcmF(m, x.avg[m])}` : ''}${pj != null ? `\nProyeksi: ${pcmF(m, pj)}` : ''}${x.dl != null ? `\nvs ${x.prev.lab}: ${pcmPct(x.dl)}${x.dlb === 'avg' ? ' (rata-rata/hari)' : ''}` : ''}` }; });
-  const chart = pcmBars(items, { name: (vm === 'a' ? 'Rata-rata per hari ' : 'Total ') + ML.toLowerCase(), label: `${ML} per ${gl}` });
+  const chart = pcmBars(items, { name: (vm === 'a' ? 'Rata-rata per hari ' : 'Total ') + ML.toLowerCase(), label: `${ML} per ${gl}`, rp: m !== 'n' });
   // ---- tabel
   const cols = [{ l: 'PERIODE', get: x => x.key, d: (v, x) => pLab(x) + (x.live ? ' (berjalan)' : ''), html: (v, x, f) => `<b>${esc(f)}</b>` }];
   if (g !== 'd') cols.push({ l: 'RENTANG', get: x => x.sub, d: (v, x) => `${v || ''}${x.ptxt ? ` (${x.ptxt})` : ''}` }, { l: 'HARI', get: x => x.E, n: 1, d: (v, x) => x.E < x.T ? `${f0(x.E)} / ${f0(x.T)}` : f0(x.E) });
@@ -10285,7 +10399,7 @@ function pulOmzet(sel) {
   const tbl = table('plo', cols, rows, { foot, title: `Laporan ${ML.toLowerCase()} ${ml}`, pageSize: 100, tools: dlBtns('plo', `Laporan ${ML.toLowerCase()} per tanggal ${ml}`), rowCls: x => x.d === today ? 'pcmlive' : '' });
   const items = rows.map(x => ({ t: String(+x.d.slice(8, 10)), y: '', v: x.t[m], live: x.d === today, tip: `${HARI_L[isoWd(x.d)]}, ${fLong(serOfIso(x.d))}${x.d === today ? ' (berjalan)' : ''}\n${ML}: ${pcmF(m, x.t[m])}` }));
   return `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>LAPORAN OMZET · ${esc(ml.toUpperCase())}</h2><p class="cap">Per tanggal × cluster, data OtomaX ${sel ? 'server ' + esc(sel) : 'gabungan MR1 + MR2'}. Omzet = harga jual transaksi sukses; TRX = jumlah transaksi sukses; poin = harga jual − harga beli − komisi. Regional = 9 cluster + Mitra Digital (MD) per server, semua level kecuali MS &amp; MSL; akun internal 99 hanya poinnya (masuk kolom MD).${part ? ` * data baru mulai ${esc(fLong(serOfIso(first)))}.` : ''}</p></div></div>
-  <div class="pulctl">${pulMonSel(ms, PLO.ym, 'plo')}${pulChips('plo-m', m, PLO_M, 'Tampilkan')}</div>${kp}<div class="pcmchart">${pcmBars(items, { name: 'Total ' + ML.toLowerCase(), label: `${ML} per tanggal ${ml}` })}</div>${tbl}</section>`;
+  <div class="pulctl">${pulMonSel(ms, PLO.ym, 'plo')}${pulChips('plo-m', m, PLO_M, 'Tampilkan')}</div>${kp}<div class="pcmchart">${pcmBars(items, { name: 'Total ' + ML.toLowerCase(), label: `${ML} per tanggal ${ml}`, rp: m !== 'n' })}</div>${tbl}</section>`;
 }
 
 /* ===== Pencapaian Profit: 3 slide (geser ke kanan) —
