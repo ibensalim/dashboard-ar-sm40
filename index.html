@@ -2013,9 +2013,11 @@ tr.btksold td{color:var(--ink2)}
 thead th .sl .sa{font-style:normal;font-size:11px;opacity:.45;margin-left:2px}
 thead th .sl:hover{text-decoration:underline}
 thead th .sl:hover .sa{opacity:.9}
+/* PEMBAYARAN MITRA HARIAN: penanda akun milik sales sendiri */
+.pbown{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:600;line-height:17px;border:1px solid var(--line);background:var(--hi);color:var(--accInk);white-space:nowrap;vertical-align:1px}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 18.34";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 18.58";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -4351,6 +4353,12 @@ function pbModel() {
   };
   const arM = new Map(); for (const r of R.ar) { const k = r[A.SUMBER] + '|' + oxn(r[A['ID CICILAN']]); if (!arM.has(k)) arM.set(k, r); }
   const seen = new Set(), sm = pclSalesMap();
+  /* pengguna 23 Des ("ini ko cuma 2, kan harusnya ada 3"): akun sales sendiri (mis. MT0809 09 SC NURDIANSYAH CJR, MT103859 09 SC SUNARDIN
+     (FIELD-COLLECTION)) langsung di bawah ID admin cluster, jadi "sales"-nya terbaca 09 ADMIN BANDUNG dan akunnya dulu dibuang. Padahal akun
+     sales punya limit saldo & saldo tagihan sendiri → kini akun sales masuk ke kelompoknya sendiri. Nama sales juga dicocokkan tanpa beda
+     spasi (nama di Database impor bisa berisi spasi khusus, mis. "NURDIANSYAH \u00a0CJR"). */
+  const pbNk = v => txt(v).replace(/[\s\u00a0]+/g, ' ').trim().toUpperCase(), smN = new Map();
+  for (const v of sm.values()) { const q = v.src + '|' + pbNk(v.nama); if (!smN.has(q)) smN.set(q, v); }
   // nama, jadwal & level mitra diambil dari OtomaX terbaru (nama di Database impor bisa sudah lama, mis. "05 SN …" yang di OtomaX sudah "05 SL …")
   const lvFull = new Map(); for (const m of sdList()) { const c = oxn(String(m.lvl || '').split(' - ')[0]); if (c && !lvFull.has(c)) lvFull.set(c, m.lvl); }
   for (const m of sdList()) {
@@ -4363,17 +4371,24 @@ function pbModel() {
     const lmOpt = PB.lv === '__lm' || PB.lv === '__lmneg';
     if (PB.lv === '__all' || lmOpt) { } else if (PB.lv === '__no') { if (/LIMIT/i.test(lvl)) continue; } else if (PB.lv ? lvl !== PB.lv : !/LIMIT/i.test(lvl)) continue;
     if (lmOpt) { const lv0 = PB.data && PB.data[src] && PB.data[src].lm ? PB.data[src].lm.get(oxn(id)) : undefined; if (!(lv0 != null && Number(lv0) !== 0)) continue; if (PB.lv === '__lmneg' && !((rs ? N(rs.s) : (arM.get(k) ? N(arM.get(k)[A.SALDO]) : 0)) < 0)) continue; }
-    const nmS = pbSalesName(m), sq = sm.get(src + '|' + nmS); if (!sq) continue; seen.add(k);
-    const r = arM.get(k), tk = /(?:^|[\s(\-_.\/])(SN|SL|RB|SH)(?=$|[\s)\-_.\/])/.exec(String(nama || '').toUpperCase()), kj = tk ? tk[1] : String((r && r[A['KODE JADWAL']]) || '').trim().toUpperCase(), tt = r ? r[A['TGL TRX']] : null;
+    let nmS = pbSalesName(m), sq = sm.get(src + '|' + nmS) || smN.get(src + '|' + pbNk(nmS)), own = false;
+    if (!sq) { const w = sm.get(src + '|' + txt(nama)) || smN.get(src + '|' + pbNk(nama)); if (w && oxn(w.id) === oxn(id)) { sq = w; own = true; } }
+    if (!sq) continue; nmS = sq.nama; seen.add(k);
+    const r = arM.get(k), tk = /(?:^|[\s(\-_.\/])(SN|SL|RB|SH)(?=$|[\s)\-_.\/])/.exec(String(nama || '').toUpperCase()) || /^\s*\d+\s*(SN|SL|RB|SH)(?=TOKO|WR|WARUNG|CT|KIOS|CELL|CEL)/.exec(String(nama || '').toUpperCase()), kj = tk ? tk[1] : String((r && r[A['KODE JADWAL']]) || '').trim().toUpperCase(), tt = r ? r[A['TGL TRX']] : null;
     const py = pay.get(k), bayar = py ? py.s : 0, saldo = rs ? N(rs.s) : (r ? N(r[A.SALDO]) : 0);
     const lmv = PB.data && PB.data[src] && PB.data[src].lm ? PB.data[src].lm.get(oxn(id)) : undefined;
     const s0 = PB.data && PB.data[src] && PB.data[src].sa0 ? PB.data[src].sa0.get(d + '|' + oxn(id)) : undefined, tagAr = r ? N(r[A['CICILAN PERTAGIHAN']]) : 0;
     const lp = lastOf(src, id);
-    const x = { lastPay: lp, akhir: lp ? lp.tgl : '', sid: sq.id, sa0: s0 == null ? null : s0, lmt: lmv == null ? null : -Math.abs(lmv), src, id, nama, namaDb: m.name, lv: lvl, akun: rs ? (N(rs.a) && !N(rs.sp) ? 'AKTIF' : 'TERBLOKIR') : '-', sales: nmS, lim: /LIMIT/i.test(lvl), cl: sq.cl, kj: kj || '-', saldo, tag: tagAr > 0 ? tagAr : (s0 != null && s0 < 0 ? -s0 : 0), bayar, last: py ? py.last : '', pays: py ? py.it.sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0) : [] };
+    const x = { own, lastPay: lp, akhir: lp ? lp.tgl : '', sid: sq.id, sa0: s0 == null ? null : s0, lmt: lmv == null ? null : -Math.abs(lmv), src, id, nama, namaDb: m.name, lv: lvl, akun: rs ? (N(rs.a) && !N(rs.sp) ? 'AKTIF' : 'TERBLOKIR') : '-', sales: nmS, lim: /LIMIT/i.test(lvl), cl: sq.cl, kj: kj || '-', saldo, tag: tagAr > 0 ? tagAr : (s0 != null && s0 < 0 ? -s0 : 0), bayar, last: py ? py.last : '', pays: py ? py.it.sort((a, b) => a.t < b.t ? -1 : a.t > b.t ? 1 : 0) : [] };
     x.sel = x.bayar - x.tag;
     x.st = x.bayar <= 0 ? 'Belum bayar' : !(x.tag > 0) ? 'Sudah bayar' : Math.abs(x.sel) <= PB_TOL ? 'Pas' : x.sel < 0 ? 'Kurang' : 'Lebih';
     x.due = jd.has(kj) && !(isNum(tt) && dser !== null && Math.floor(tt) >= dser) && (saldo < 0 || (s0 != null && s0 < 0) || bayar > 0);
     if (!x.due) x.st = x.bayar > 0 ? 'Tdk terjadwal (bayar)' : 'Tidak terjadwal';
+    /* alasan tidak terjadwal, untuk keterangan kartu Total mitra (pengguna 23 Des: "Total mitra 62 sedangkan yang terjadwal cuma 52") */
+    if (!x.due) x.ndr = x.own ? 'akun sales sendiri' : !jd.has(kj) ? (kj && !/BELUM/i.test(kj) ? 'jadwal ' + kj + ' (tidak dipilih)' : 'belum dijadwal') : (isNum(tt) && dser !== null && Math.floor(tt) >= dser) ? 'akad hari ini' : 'saldo tidak minus';
+    /* pengguna 23 Des: "disini kan ada jadwalnya kenapa keterangan belum terjadwal" — mitra berjadwal SN/SL/RB/SH yang saldonya tidak minus
+       dulu berstatus "Tidak terjadwal". Status kini menyebut alasannya. */
+    if (!x.due) { const rs2 = x.ndr === 'saldo tidak minus' ? ['Tidak ada tagihan', 'saldo tidak minus'] : x.ndr === 'akad hari ini' ? ['Akad hari ini', 'akad hari ini'] : x.ndr === 'akun sales sendiri' ? ['Akun sales', 'akun sales'] : x.ndr === 'belum dijadwal' ? ['Belum dijadwal', 'belum dijadwal'] : ['Jadwal ' + kj + ' tidak dipilih', 'tidak dipilih']; x.stL = rs2[0] + (x.bayar > 0 ? ' (ada bayar)' : ''); x.ndS = rs2[1]; }
     all.push(x); if ((!PB.sales || x.sales === PB.sales) && (!PB.cl || x.cl === PB.cl)) { rowsAll.push(x); if (x.due) rows.push(x); }
   }
   const res = { d, jd, cut, cutF, all, rows, rowsAll }; PB._m = res; return res;
@@ -4543,22 +4558,27 @@ function pbSumTable(sumRows, rows, M) {
   const isS = x => x.kind === 's';
   const cols = [
     { l: 'ID', get: x => isS(x) ? [...x.sids].map(k => k.split('|')[1]).join(', ') : x.id, html: (v, x) => isS(x) ? [...x.sids].map(k => `<button class="sidchip" type="button" data-act="ms-open" data-v="${esc(k)}" title="Lihat mutasi sales ini (jam mulai &amp; akhir menembak mitra)">${esc(k.split('|')[1])}</button>`).join('') : pbMark(x.id, TQ) },
-    { l: 'NAMA', get: x => isS(x) ? x.sales : txt(x.nama), w: 1, html: (v, x) => isS(x) ? `<b>${esc(x.sales)}</b>${TQ.length ? ` <span class="pbqn">${f0(hitN.get(x.sales) || 0)} cocok</span>` : ''}` : pbMark(x.nama, TQ) },
+    { l: 'NAMA', get: x => isS(x) ? x.sales : txt(x.nama), w: 1, html: (v, x) => isS(x) ? `<b>${esc(x.sales)}</b>${TQ.length ? ` <span class="pbqn">${f0(hitN.get(x.sales) || 0)} cocok</span>` : ''}` : pbMark(x.nama, TQ) + (x.own ? ' <span class="pbown" title="Akun milik sales ini sendiri (limit saldo &amp; saldo tagihan sales)">akun sales</span>' : '') },
     { l: 'SALDO TAGIHAN', get: x => x.saldo, f: 'm', n: 1, cls: v => v < 0 ? 'selneg' : '' },
     { l: 'LIMIT MITRA', get: x => x.lmt, f: 'm', n: 1 },
     { l: 'TAGIHAN', get: x => isS(x) || x.due ? x.tag : null, f: 'm', n: 1 },
     { l: 'JUMLAH BAYAR', get: x => isS(x) ? x.by : x.bayar, f: 'm', n: 1, html: (v, x, f) => !isS(x) && x.pays.length ? pbPayBtn(x) : esc(f) },
     { l: 'BAYAR TERAKHIR', get: x => x.akhir, d: v => fOx(v), html: (v, x, f) => !isS(x) && x.lastPay ? pbLastBtn(x, M.d) : esc(f) },
     { l: 'SELISIH', get: x => isS(x) || x.due ? x.sel : null, f: 'm', n: 1, cls: selCls },
-    { l: 'STATUS', get: x => isS(x) ? '' : x.st, cls: pbStCls },
+    { l: 'STATUS', get: x => isS(x) ? '' : x.stL || x.st, cls: pbStCls },
     { l: 'CLUSTER', get: x => x.cl },
     { l: 'LEVEL', get: x => isS(x) ? '' : sdShort(x.lv), html: (v, x, f) => esc(f) + (!isS(x) && x.akun === 'TERBLOKIR' ? ' <span class="selneg">BLOKIR</span>' : '') },
     { l: 'STATUS AKUN', get: x => isS(x) ? '' : x.akun, cls: v => v === 'TERBLOKIR' ? 'selneg' : '' },
-    { l: 'JADWAL', get: x => isS(x) ? '' : x.kj === '-' ? 'BELUM DIJADWAL' : x.kj, html: (v, x, f) => esc(f) + (!isS(x) && !x.due ? ' <span class="muted">(tdk terjadwal)</span>' : '') }
+    { l: 'JADWAL', get: x => isS(x) ? '' : x.kj === '-' ? 'BELUM DIJADWAL' : x.kj, html: (v, x, f) => esc(f) + (!isS(x) && !x.due && x.ndS !== 'belum dijadwal' ? ` <span class="muted">(tidak ditagih: ${esc(x.ndS || '')})</span>` : '') }
   ].concat(PB_STAT.map(([l, k, cls]) => ({ l, get: x => isS(x) ? x[k] : null, f: 'i', n: 1, cls })));
   if (!UI.sort.pbsales) UI.sort.pbsales = { c: cols.findIndex(c => c.l === 'BELUM BAYAR'), d: -1 };
   const mk = PB.msort.c, md = PB.msort.d, mv = (x, k) => k === 'tag' || k === 'sel' ? (x.due ? x[k] : 0) : k === 'lmt' ? (x.lmt == null ? 0 : x.lmt) : x[k];
-  const kids = s => (by.get(s.sales) || []).filter(x => pbHit(x, TQ)).sort((p, q) => !mk ? (q.due - p.due) || p.sel - q.sel || txt(p.nama).localeCompare(txt(q.nama), 'id')
+  /* pengguna 23 Des: "ini harusnya bisa disortir" — klik judul kolom (mis. SALDO TAGIHAN) kini juga mengurutkan MITRA di dalam tiap sales
+     (dulu hanya baris sales; mitra ikut tombol "Urutkan mitra"). Tombol "Urutkan mitra" yang diklik terakhir menang. */
+  const hs = PB.kHdr && UI.sort.pbsales && cols[UI.sort.pbsales.c] ? UI.sort.pbsales : null, hg = hs ? cols[hs.c].get : null;
+  const hCmp = (p, q) => { const x = hg(p), y = hg(q), bx = x === null || x === undefined || x === '', by2 = y === null || y === undefined || y === ''; if (bx || by2) return bx - by2; return (isNum(x) && isNum(y) ? x - y : String(x).localeCompare(String(y), 'id', { numeric: true })) * hs.d; };
+  const hUse = hs && (by.size ? [...by.values()].some(L => L.some(x => { const v = hg(x); return v !== null && v !== undefined && v !== ''; })) : false);
+  const kids = s => (by.get(s.sales) || []).filter(x => pbHit(x, TQ)).sort((p, q) => hUse ? hCmp(p, q) || txt(p.nama).localeCompare(txt(q.nama), 'id') : !mk ? (q.due - p.due) || p.sel - q.sel || txt(p.nama).localeCompare(txt(q.nama), 'id')
     : (['id', 'nama', 'lv', 'kj', 'akhir'].includes(mk) ? md * txt(p[mk]).localeCompare(txt(q[mk]), 'id') : md * (mv(p, mk) - mv(q, mk))) || txt(p.nama).localeCompare(txt(q.nama), 'id'));
   const list = sumRows.filter(s => !TQ.length || hitN.has(s.sales));
   const tbl = table('pbsales', cols, list, { all: true, title: 'Ringkasan per sales', foot: pbSumFoot(cols, fr => `Total ${f0(fr.length)} sales`),
@@ -4572,14 +4592,14 @@ function pbSumTable(sumRows, rows, M) {
     else {
       const inAll = M ? M.rowsAll.filter(x => pbHit(x, TQ)) : [], inAny = M ? M.all.filter(x => pbHit(x, TQ)) : [];
       info = `<div class="pbqinfo none">`
-        + (!PB.nd && inAll.length ? `<b>${esc(txt(inAll[0].id))} ${esc(txt(inAll[0].nama))}</b>${inAll.length > 1 ? ` dan ${f0(inAll.length - 1)} lainnya` : ''} tidak terjadwal di tanggal ini. <button class="btn sm" type="button" data-act="pb-nd">Tampilkan yang tidak terjadwal</button>`
+        + (!PB.nd && inAll.length ? `<b>${esc(txt(inAll[0].id))} ${esc(txt(inAll[0].nama))}</b>${inAll.length > 1 ? ` dan ${f0(inAll.length - 1)} lainnya` : ''} tidak ditagih di tanggal ini. <button class="btn sm" type="button" data-act="pb-nd">Tampilkan yang tidak ditagih</button>`
           : inAny.length ? `<b>${esc(txt(inAny[0].id))} ${esc(txt(inAny[0].nama))}</b> ada di sales ${esc(inAny[0].sales)} (${esc(inAny[0].cl)}), tapi tersaring oleh filter Sales/Cluster. <button class="btn sm" type="button" data-act="pb-clrf">Hapus filter Sales &amp; Cluster</button>`
           : `Tidak ada mitra dengan ID atau nama "${esc(qv)}" di level yang dipilih.${PB.lv !== '__all' ? ' <button class="btn sm" type="button" data-act="pb-lvall">Cari di semua level</button>' : ''}`)
         + `</div>`;
     }
   }
   return `<div class="pbqbar"><label class="pbq"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><span class="sr">Cari mitra</span><input type="search" data-tq="pbq" value="${esc(qv)}" placeholder="Cari ID atau nama mitra, mis. MT8971 (beberapa: pisahkan koma)" autocomplete="off"></label>${info}</div>
-  <div class="hrctl" style="margin-bottom:8px"><button class="btn sm" type="button" data-act="pb-open-all">Buka semua</button><button class="btn sm" type="button" data-act="pb-close-all">Tutup semua</button><span class="muted">Klik baris sales untuk melihat mitranya.</span><span class="muted" style="margin-left:8px">Urutkan mitra:</span><button class="btn sm${PB.msort.c === 'bayar' && PB.msort.d < 0 ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="bayar|-1">Terbayar terbesar</button><button class="btn sm${PB.msort.c === 'bayar' && PB.msort.d > 0 ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="bayar|1">Terbayar terkecil</button><button class="btn sm${PB.msort.c === 'akhir' && PB.msort.d < 0 ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="akhir|-1">Bayar terakhir</button><button class="btn sm${!PB.msort.c ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="|-1">Bawaan (selisih paling minus)</button></div>${tbl}`;
+  <div class="hrctl" style="margin-bottom:8px"><button class="btn sm" type="button" data-act="pb-open-all">Buka semua</button><button class="btn sm" type="button" data-act="pb-close-all">Tutup semua</button><span class="muted">Klik baris sales untuk melihat mitranya.</span><span class="muted" style="margin-left:8px">Urutkan mitra:</span>${hUse ? `<span class="chip" aria-pressed="true">ikut kolom ${esc(cols[hs.c].l)} ${hs.d > 0 ? '▲' : '▼'}</span>` : ''}<button class="btn sm${!hUse && PB.msort.c === 'bayar' && PB.msort.d < 0 ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="bayar|-1">Terbayar terbesar</button><button class="btn sm${!hUse && PB.msort.c === 'bayar' && PB.msort.d > 0 ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="bayar|1">Terbayar terkecil</button><button class="btn sm${!hUse && PB.msort.c === 'akhir' && PB.msort.d < 0 ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="akhir|-1">Bayar terakhir</button><button class="btn sm${!hUse && !PB.msort.c ? ' pri' : ''}" type="button" data-act="pb-msort-set" data-v="|-1">Bawaan (selisih paling minus)</button></div>${tbl}`;
 }
 VIEWS.bayar = () => {
   if (!CLD) return '<div class="card empty">Menu ini memakai data OtomaX dan hanya tersedia di versi online (setelah login).</div>';
@@ -4588,13 +4608,13 @@ VIEWS.bayar = () => {
   const M = pbModel(), rows = M.rows, f0 = nf0.format, N0 = (a, p) => a.filter(p).length;
   const sudah = rows.filter(x => x.bayar > 0), belum = rows.filter(x => x.bayar <= 0), tag = rows.reduce((t, x) => t + x.tag, 0), by = rows.reduce((t, x) => t + x.bayar, 0);
   const cnt = s => N0(rows, x => x.st === s), tot = M.all.filter(x => (!PB.sales || x.sales === PB.sales) && (!PB.cl || x.cl === PB.cl)).length;
-  const base = PB.nd ? M.rowsAll : rows, list = PB.st ? base.filter(x => PB.st === 'Sudah' ? x.bayar > 0 : PB.st === 'Belum' ? x.bayar <= 0 : x.st === PB.st) : base;
+  const base = PB.nd || PB.st === 'Tidak terjadwal' ? M.rowsAll : rows, list = PB.st ? base.filter(x => PB.st === 'Sudah' ? x.bayar > 0 : PB.st === 'Belum' ? x.bayar <= 0 : PB.st === 'Tidak terjadwal' ? !x.due : x.st === PB.st) : base;
   const T2 = pbTerms(UI.tq && UI.tq.pbdet), list2 = T2.length ? list.filter(x => pbHit(x, T2)) : list;
   PB.last = list2;
   const sls = [...new Set(M.all.filter(x => !PB.cl || x.cl === PB.cl).map(x => x.sales))].sort((a, b) => a.localeCompare(b, 'id')), cls = [...new Set(PCL_CL.map(c => c[1]).concat(M.all.map(x => x.cl), PB.cl ? [PB.cl] : []))].sort((a, b) => a.localeCompare(b, 'id'));
   const lvs = [...new Set(sdList().map(m => m.lvl))].sort((a, b) => a.localeCompare(b, 'id')), opt = (vals, cur) => `<option value="">Semua</option>${vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('')}`;
   const chips = PB_JD.map(j => `<button class="btn sm${M.jd.has(j) ? ' pri' : ''}" type="button" data-act="pb-jd" data-v="${j}">${j}</button>`).join('');
-  const stb = [['', 'Semua'], ['Sudah', 'Sudah bayar'], ['Belum', 'Belum bayar'], ['Pas', 'Pas'], ['Kurang', 'Kurang'], ['Lebih', 'Lebih'], ['Tidak terjadwal', 'Tidak terjadwal']].map(([k, l]) => `<button class="btn sm${PB.st === k ? ' pri' : ''}" type="button" data-act="pb-st" data-v="${k}">${l}</button>`).join('');
+  const stb = [['', 'Semua'], ['Sudah', 'Sudah bayar'], ['Belum', 'Belum bayar'], ['Pas', 'Pas'], ['Kurang', 'Kurang'], ['Lebih', 'Lebih'], ['Tidak terjadwal', 'Tidak ditagih']].map(([k, l]) => `<button class="btn sm${PB.st === k ? ' pri' : ''}" type="button" data-act="pb-st" data-v="${k}">${l}</button>`).join('');
   const today = isoOf(E.todaySerial()), made = Object.entries(PB.data).map(([s, x]) => `${s} ${String(x.made).slice(0, 10) === today ? '' : esc(fLong(serOfIso(String(x.made).slice(0, 10)))) + ' '}${esc(String(x.made).slice(11, 16))}`).join(' · ');
   const stale = Object.entries(PB.data).filter(([s, x]) => String(x.made).slice(0, 10) < today).map(([s]) => s), noLim = Object.entries(PB.data).filter(([s, x]) => !x.hasLim).map(([s]) => s);
   const excl = Object.values(PB.data).reduce((t, x) => t + (x.excl || 0), 0);
@@ -4606,21 +4626,23 @@ VIEWS.bayar = () => {
   const warn = (limW.length ? `<div class="histbar" style="margin:0 0 10px"><span><b>Limit saldo belum terbaca dari OtomaX</b>, jadi kolom LIMIT tampil "-" (ini bukan soal sudah bayar atau belum). ${limW.join(' ')} ${CROLE === 'admin' ? 'Pasang otomax_sync.ps1 terbaru di server lalu klik Refresh; jendela sinkron akan menulis baris "kolom limit".' : 'Hubungi administrator.'}</span></div>` : '') + (noLim.length ? `<div class="histbar" style="margin:0 0 10px"><span><b>Uang masuk mitra pulsa belum tersinkron (${esc(noLim.join(', '))}).</b> Ganti otomax_sync.ps1 di server dengan versi terbaru lalu klik Refresh — sebelum itu, mitra ber-limit akan selalu terbaca belum bayar.</span></div>` : '')
     + (stale.length ? `<div class="histbar" style="margin:0 0 10px"><span><b>Data OtomaX ${esc(stale.join(', '))} belum diperbarui hari ini.</b> Klik Refresh untuk meminta server menyinkronkan.</span></div>` : '')
     + (lama.length ? `<div class="histbar" style="margin:0 0 10px"><span><b>Sinkron terakhir ${esc(lama.join(', '))} WIB, sudah lebih dari 2 jam.</b> Server seharusnya menyinkronkan otomatis tiap 1 jam. ${CROLE === 'admin' ? 'Pastikan otomax_watch.ps1 terbaru terpasang di server itu dan tugas "OtomaX Watch" aktif.' : 'Hubungi administrator.'}</span></div>` : '');
-  const ctl = `<div class="hrctl" style="margin-bottom:8px"><label>Tanggal <input type="date" data-pb="d" value="${esc(M.d)}"></label><label>Sampai jam <input type="time" data-pb="t" value="${esc(PB.t)}"></label><span class="muted">Jadwal:</span>${chips}<button class="btn sm" type="button" data-act="pb-jd-all">Semua jadwal</button><button class="btn sm" type="button" data-act="pb-jd-today">Jadwal hari ini</button><label>Sales <select data-pb="sales">${opt(sls, PB.sales)}</select></label><label>Cluster <select data-pb="cl">${opt(cls, PB.cl)}</select></label><label>Level <select data-pb="lv"><option value="">Level berlimit (bawaan)</option><option value="__lm"${PB.lv === '__lm' ? ' selected' : ''}>Punya limit saldo (semua level)</option><option value="__lmneg"${PB.lv === '__lmneg' ? ' selected' : ''}>Punya limit saldo &amp; saldo tagihan di bawah 0</option><option value="__no"${PB.lv === '__no' ? ' selected' : ''}>Tanpa limit</option><option value="__all"${PB.lv === '__all' ? ' selected' : ''}>Semua mitra</option>${lvs.map(v => `<option${v === PB.lv ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label><button class="btn sm${PB.nd ? ' pri' : ''}" type="button" data-act="pb-nd">Tampilkan yang tidak terjadwal</button><button class="btn sm pri" type="button" data-act="pb-refresh"${PB.busy || (OX.sync && OX.sync.on) ? ' disabled' : ''} title="${CLD && CROLE === 'admin' ? 'Minta server MR1 &amp; MR2 menyinkronkan OtomaX, lalu muat ulang' : 'Muat ulang data OtomaX terbaru dari cloud'}">${OX.sync && OX.sync.on ? 'Menyinkronkan OtomaX…' : PB.busy ? 'Memuat…' : '⟳ Refresh'}</button></div>`;
-  const kp = kgrid([kcard('Total mitra', f0(tot), PB.sales ? esc(PB.sales) : 'semua jadwal'), kcard('Terjadwal', f0(rows.length), `jadwal ${[...M.jd].join(', ') || '–'}`), kcard('Sudah bayar', f0(sudah.length) + ' akun', `Rp ${f0(by)} dari tagihan Rp ${f0(tag)}`), kcard('Belum bayar', f0(belum.length) + ' akun', `tagihan Rp ${f0(belum.reduce((t, x) => t + x.tag, 0))}`, belum.length ? 'neg' : ''), kcard('Tingkat bayar', rows.length ? nf2.format(sudah.length / rows.length * 100) + '%' : '–', `pas ${f0(cnt('Pas'))} · kurang ${f0(cnt('Kurang'))} · lebih ${f0(cnt('Lebih'))}`)]);
+  const ctl = `<div class="hrctl" style="margin-bottom:8px"><label>Tanggal <input type="date" data-pb="d" value="${esc(M.d)}"></label><label>Sampai jam <input type="time" data-pb="t" value="${esc(PB.t)}"></label><span class="muted">Jadwal:</span>${chips}<button class="btn sm" type="button" data-act="pb-jd-all">Semua jadwal</button><button class="btn sm" type="button" data-act="pb-jd-today">Jadwal hari ini</button><label>Sales <select data-pb="sales">${opt(sls, PB.sales)}</select></label><label>Cluster <select data-pb="cl">${opt(cls, PB.cl)}</select></label><label>Level <select data-pb="lv"><option value="">Level berlimit (bawaan)</option><option value="__lm"${PB.lv === '__lm' ? ' selected' : ''}>Punya limit saldo (semua level)</option><option value="__lmneg"${PB.lv === '__lmneg' ? ' selected' : ''}>Punya limit saldo &amp; saldo tagihan di bawah 0</option><option value="__no"${PB.lv === '__no' ? ' selected' : ''}>Tanpa limit</option><option value="__all"${PB.lv === '__all' ? ' selected' : ''}>Semua mitra</option>${lvs.map(v => `<option${v === PB.lv ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select></label><button class="btn sm${PB.nd ? ' pri' : ''}" type="button" data-act="pb-nd">Tampilkan yang tidak ditagih</button><button class="btn sm pri" type="button" data-act="pb-refresh"${PB.busy || (OX.sync && OX.sync.on) ? ' disabled' : ''} title="${CLD && CROLE === 'admin' ? 'Minta server MR1 &amp; MR2 menyinkronkan OtomaX, lalu muat ulang' : 'Muat ulang data OtomaX terbaru dari cloud'}">${OX.sync && OX.sync.on ? 'Menyinkronkan OtomaX…' : PB.busy ? 'Memuat…' : '⟳ Refresh'}</button></div>`;
+  const ndL = M.all.filter(x => !x.due && (!PB.sales || x.sales === PB.sales) && (!PB.cl || x.cl === PB.cl)), ndC = new Map(); for (const x of ndL) ndC.set(x.ndr, (ndC.get(x.ndr) || 0) + 1);
+  const ndTxt = [...ndC.entries()].sort((p, q) => q[1] - p[1]).map(([k, n]) => `${esc(k)} ${f0(n)}`).join(' · ');
+  const kp = kgrid([kcard('Total mitra', f0(tot), `${PB.sales ? esc(PB.sales) + '<br>' : ''}${f0(tot - ndL.length)} ditagih (terjadwal) + ${f0(ndL.length)} tidak ditagih${ndTxt ? `<br><span class="muted">tidak ditagih: ${ndTxt}</span>` : ''}`), kcard('Terjadwal', f0(rows.length), `jadwal ${[...M.jd].join(', ') || '–'}`), kcard('Sudah bayar', f0(sudah.length) + ' akun', `Rp ${f0(by)} dari tagihan Rp ${f0(tag)}`), kcard('Belum bayar', f0(belum.length) + ' akun', `tagihan Rp ${f0(belum.reduce((t, x) => t + x.tag, 0))}`, belum.length ? 'neg' : ''), kcard('Tingkat bayar', rows.length ? nf2.format(sudah.length / rows.length * 100) + '%' : '–', `pas ${f0(cnt('Pas'))} · kurang ${f0(cnt('Kurang'))} · lebih ${f0(cnt('Lebih'))}`)]);
   const inCl = x => !PB.cl || x.cl === PB.cl, g = new Map();
   for (const x of M.all.filter(inCl)) { let s = g.get(x.sales); if (!s) g.set(x.sales, s = pbAgg({ kind: 's', sales: x.sales, sids: new Set(), cl: x.cl })); if (x.sid) s.sids.add(x.src + '|' + x.sid); pbAddAgg(s, x); }
   const sumRows = [...g.values()].filter(s => !PB.sales || s.sales === PB.sales);
   const stCls = v => v === 'Belum bayar' || v === 'Kurang' ? 'selneg' : v === 'Pas' || v === 'Sudah bayar' ? 'selpos' : 'cbblue';
   const dc = [{ l: 'ID MITRA', get: x => x.id }, { l: 'NAMA MITRA', get: x => x.nama, w: 1 }, { l: 'SALDO TAGIHAN', get: x => x.saldo, f: 'm', n: 1, cls: v => v < 0 ? 'selneg' : '' }, { l: 'LIMIT MITRA', get: x => x.lmt, f: 'm', n: 1 }, { l: 'TAGIHAN', get: x => x.tag, f: 'm', n: 1 }, { l: 'JUMLAH BAYAR', get: x => x.bayar, f: 'm', n: 1 },
-    { l: 'BAYAR TERAKHIR', get: x => x.akhir, d: v => fOx(v) }, { l: 'SELISIH', get: x => x.sel, f: 'm', n: 1, cls: selCls }, { l: 'STATUS', get: x => x.st, cls: stCls },
+    { l: 'BAYAR TERAKHIR', get: x => x.akhir, d: v => fOx(v) }, { l: 'SELISIH', get: x => x.sel, f: 'm', n: 1, cls: selCls }, { l: 'STATUS', get: x => x.stL || x.st, cls: stCls },
     { l: 'SALES', get: x => x.sales, w: 1 }, { l: 'CLUSTER', get: x => x.cl }, { l: 'LEVEL', get: x => x.lv }, { l: 'STATUS AKUN', get: x => x.akun, cls: v => v === 'TERBLOKIR' ? 'selneg' : '' }, { l: 'JADWAL', get: x => x.kj === '-' ? 'BELUM DIJADWAL' : x.kj }];
   if (!UI.sort.pbdet) UI.sort.pbdet = { c: 8, d: -1 };
   const dfoot = fr => dc.map((c, i) => i === 0 ? `Total ${f0(fr.length)} mitra` : c.l === 'SALDO TAGIHAN' ? f0(fr.reduce((t, x) => t + x.saldo, 0)) : c.l === 'LIMIT MITRA' ? f0(fr.reduce((t, x) => t + (x.lmt || 0), 0)) : c.l === 'TAGIHAN' ? f0(fr.reduce((t, x) => t + x.tag, 0)) : c.l === 'JUMLAH BAYAR' ? f0(fr.reduce((t, x) => t + x.bayar, 0)) : c.l === 'SELISIH' ? f0(fr.reduce((t, x) => t + x.sel, 0)) : '');
   return `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>PEMBAYARAN MITRA HARIAN</h2><p class="cap">Data OtomaX per ${esc(made)} · pembayaran = uang masuk (mutasi) mitra pada ${esc(fLong(serOfIso(M.d)))} sampai jam ${esc(M.cut)} · tagihan = cicilan per tagihan (M-Solution) atau saldo minus pukul 00:00 (mitra pulsa ber-limit) · pas = selisih dalam ±Rp ${f0(PB_TOL)} dari tagihan${excl ? ` · ${f0(excl)} uang masuk berupa refund/komisi/bonus tidak dihitung sebagai bayar` : ''}${limSrc ? ` · limit dari kolom ${esc(limSrc)}` : ''} · server menyinkronkan OtomaX otomatis tiap 1 jam, halaman ini memuat ulang tiap 5 menit.</p></div><span class="tbr"><button class="btn sm pri" type="button" data-act="pb-x">Ekspor Excel</button></span></div>${warn}
   ${ctl}${kp}</section>
   <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan per cluster</h2><p class="cap">Urutan: jadwal → cluster → sales → mitra. Klik baris cluster untuk menyaring sales di bawahnya; klik lagi untuk kembali ke semua cluster. Kolom bisa dipilih &amp; digeser seperti Daftar mitra.</p></div><span class="tbr">${dlBtns('pbcl', 'Ringkasan per cluster')}</span></div>${pbClTable(M)}</section>
-  <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan per sales</h2><p class="cap">Kolomnya sama dengan Daftar mitra: baris sales berisi jumlah dari mitranya, klik baris sales untuk membuka mitranya. Atur lewat "Pilih kolom", geser dengan ◂ ▸ atau tarik judul kolom.</p></div><span class="tbr">${dlBtns('pbsales', 'Ringkasan per sales')}</span></div>${pbSumTable(sumRows, PB.nd ? M.rowsAll : rows, M)}</section>
+  <section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Ringkasan per sales</h2><p class="cap">Kolomnya sama dengan Daftar mitra: baris sales berisi jumlah dari mitranya, klik baris sales untuk membuka mitranya. SALDO TAGIHAN &amp; LIMIT MITRA di baris sales menjumlah <b>semua</b> mitra, termasuk yang tidak ditagih; TAGIHAN, JUMLAH BAYAR &amp; SELISIH hanya mitra yang ditagih. Saat dibuka, yang tampil mitra yang ditagih ditambah akun milik sales itu sendiri (tanda <span class="pbown">akun sales</span>); mitra yang tidak ditagih (belum dijadwal, jadwalnya tidak dipilih, saldo tidak minus, atau akad hari ini) ikut tampil bila "Tampilkan yang tidak ditagih" aktif. Atur lewat "Pilih kolom", geser dengan ◂ ▸ atau tarik judul kolom.</p></div><span class="tbr">${dlBtns('pbsales', 'Ringkasan per sales')}</span></div>${pbSumTable(sumRows, PB.nd ? M.rowsAll : rows.concat(M.rowsAll.filter(x => x.own && !x.due)), M)}</section>
   <section class="card"><div class="cardhead"><div><h2>Daftar mitra (${f0(list2.length)}${T2.length ? ' dari ' + f0(list.length) : ''})</h2></div><span class="tbr">${dlBtns('pbdet', 'Daftar mitra')}</span></div><div class="hrctl" style="margin-bottom:8px">${stb}</div>${table('pbdet', dc, list2, { foot: dfoot, title: 'Pembayaran mitra', pageSize: 100, tools: `<input class="search" type="search" data-tq="pbdet" placeholder="Cari ID atau nama mitra…" value="${esc((UI.tq && UI.tq.pbdet) || '')}" autocomplete="off">` })}</section>`;
 };
 
@@ -9214,7 +9236,7 @@ function bind() {
     const pva = e.target.closest('[data-pv]');
     if (pva) { pvAction(pva.dataset.pv, pva); return; }
     const th = e.target.closest('[data-sort]');
-    if (th) { const [id, c] = th.dataset.sort.split(':'); const s = UI.sort[id]; UI.sort[id] = s && s.c === +c ? (s.d > 0 ? { c: +c, d: -1 } : undefined) : { c: +c, d: 1 }; UI.page[id] = 0; render(); return; }
+    if (th) { const [id, c] = th.dataset.sort.split(':'); const s = UI.sort[id]; UI.sort[id] = s && s.c === +c ? (s.d > 0 ? { c: +c, d: -1 } : undefined) : { c: +c, d: 1 }; UI.page[id] = 0; if (id === 'pbsales') PB.kHdr = !!UI.sort[id]; render(); return; }
     const pg = e.target.closest('[data-pg]');
     if (pg && !pg.disabled) { const [id, p] = pg.dataset.pg.split(':'); UI.page[id] = +p; render(); const w = $('#view .tblwrap'); if (w) w.scrollTop = 0; return; }
     const ed = e.target.closest('td.edit');
@@ -9296,8 +9318,8 @@ function bind() {
       case 'pb-load': PB.err = ''; PB.at = 0; pbLoad(); break;
       case 'pb-sort': PB.sort = PB.sort.c === v ? { c: v, d: -PB.sort.d } : { c: v, d: v === 'sales' ? 1 : -1 }; render(); break;
       case 'pb-cl': PB.cl = PB.cl === v ? '' : v; PB.sales = ''; UI.page.pbdet = 0; render(); break;
-      case 'pb-msort': PB.msort = PB.msort.c === v ? { c: v, d: -PB.msort.d } : { c: v, d: ['id', 'nama', 'lv', 'kj'].includes(v) ? 1 : -1 }; render(); break;
-      case 'pb-msort-set': { const [c, d] = v.split('|'); PB.msort = { c, d: +d }; render(); break; }
+      case 'pb-msort': PB.kHdr = false; PB.msort = PB.msort.c === v ? { c: v, d: -PB.msort.d } : { c: v, d: ['id', 'nama', 'lv', 'kj'].includes(v) ? 1 : -1 }; render(); break;
+      case 'pb-msort-set': { const [c, d] = v.split('|'); PB.kHdr = false; PB.msort = { c, d: +d }; render(); break; }
       case 'pb-refresh': if (CLD && CROLE === 'admin') { oxSync(); OX.after = () => pbLoad(); } pbLoad(); break;
       case 'pb-nd': PB.nd = !PB.nd; UI.page.pbdet = 0; render(); break;
       case 'pb-st': PB.st = v; UI.page.pbdet = 0; render(); break;
