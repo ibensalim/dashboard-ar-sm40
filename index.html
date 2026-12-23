@@ -1974,7 +1974,7 @@ table.rgt tr.rgsm td:first-child b{color:var(--a3)}
 @media (max-width:700px){.rgfrow .rgfl[style]{margin-left:0!important;width:100%}}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 08.57";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 09.05";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -4036,12 +4036,12 @@ function rgView(trx, cbRows) {
   const rng = (a, b) => a === b ? `${+a.slice(8)} ${MON[+a.slice(5, 7) - 1]}` : a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)}–${+b.slice(8)} ${MON[+b.slice(5, 7) - 1]}` : `${+a.slice(8)} ${MON[+a.slice(5, 7) - 1]} – ${+b.slice(8)} ${MON[+b.slice(5, 7) - 1]}`;
   // filter paling atas: ceklis Samurai (langsung terlihat) + daftar ceklis cluster
   const smSel = optSm.filter(s => !RGP.sm || RGP.sm.has(s.no)), smAll = !RGP.sm;
-  const smChips = optSm.slice().reverse().map(s => { const on = smAll || RGP.sm.has(s.no); return `<label class="oscl${on ? ' on' : ''}" title="${esc(rgSmRng(s))}${s.n ? ' · ' + nf0.format(s.n) + ' TRX' : ''}"><input type="checkbox" data-rgsm="${s.no}"${on ? ' checked' : ''}>SAMURAI ${s.no} <small>${esc(rgSmRng(s))}${curSm && s.no === curSm.no ? ' · berjalan' : ''}</small></label>`; }).join('');
+  const smT = smAll ? 'Semua' : !smSel.length ? 'Tidak ada' : smSel.length === 1 ? 'SAMURAI ' + smSel[0].no : `${smSel.length} dari ${optSm.length}`;
   const clKeys = optCl.map(o => o[0]), clSel = clKeys.filter(c => !RGP.cl || RGP.cl.has(c)), clAll = clSel.length === clKeys.length;
   const clT = clAll ? 'Semua' : !clSel.length ? 'Tidak ada' : clSel.length === 1 ? rgClLab(clSel[0]) : `${clSel.length} dari ${clKeys.length}`;
   const flt = `<div class="rgflt">
     <div class="rgfrow"><span class="rgfl">SERVER</span><span class="rgseg" role="group" aria-label="Server">${[['', `Gabungan ${srvs.join(' + ')}`]].concat(srvs.map(x => [x, x])).map(([k, l]) => `<button class="btn sm${srv === k ? ' pri' : ''}" type="button" data-act="rg-srv" data-v="${k}" aria-pressed="${srv === k}">${esc(l)}</button>`).join('')}</span>${srv ? `<span class="muted">hanya transaksi, pembayaran &amp; CB server ${esc(srv)}</span>` : ''}</div>
-    <div class="rgfrow"><span class="rgfl">SAMURAI</span>${smChips}<span class="rgfb"><button class="btn sm" type="button" data-act="rg-sm" data-v="all"${smAll ? ' disabled' : ''}>Semua</button>${curSm ? `<button class="btn sm" type="button" data-act="rg-sm" data-v="cur">Hanya SAMURAI ${curSm.no}</button>` : ''}</span></div>
+    <div class="rgfrow"><span class="rgfl">SAMURAI</span><button class="fbtn${smAll ? '' : ' on'}" type="button" data-rgsmpop="1" data-opens-pop title="Klik untuk mencentang satu atau beberapa Samurai">Samurai: <b>${esc(smT)}</b> ▾</button>${smAll ? `<span class="muted">${nf0.format(optSm.length)} Samurai</span>` : `${smSel.length > 1 ? `<span class="muted">${esc(smSel.slice().reverse().map(x => 'SAMURAI ' + x.no).join(', '))}</span>` : smSel.length === 1 ? `<span class="muted">${esc(rgSmRng(smSel[0]))}</span>` : ''}<button class="btn sm" type="button" data-act="rg-sm" data-v="all">Semua Samurai</button>`}</div>
     <div class="rgfrow"><span class="rgfl">CLUSTER</span><button class="fbtn${clAll ? '' : ' on'}" type="button" data-rgclpop="1" data-opens-pop title="Klik untuk mencentang satu atau beberapa cluster">Cluster: <b>${esc(clT)}</b> ▾</button>${clAll ? `<span class="muted">${nf0.format(clKeys.length)} cluster</span>` : `${clSel.length > 1 ? `<span class="muted">${esc(clSel.map(rgClLab).join(', '))}</span>` : ''}<button class="btn sm" type="button" data-act="rg-cl" data-v="all">Semua cluster</button>`}
       <span class="rgfl" style="margin-left:auto">SUSUN</span><span class="rgseg"><button class="btn sm${by === 'y' ? ' pri' : ''}" type="button" data-act="rg-by" data-v="y" aria-pressed="${by === 'y'}">Tahun › Bulan</button><button class="btn sm${by === 's' ? ' pri' : ''}" type="button" data-act="rg-by" data-v="s" aria-pressed="${by === 's'}">Samurai › Bulan</button></span></div></div>`;
   const smTxt = smAll || !smSel.length ? '' : ' · ' + (smSel.length <= 3 ? smSel.map(s => 'SAMURAI ' + s.no).join(', ') : `${smSel.length} Samurai`);
@@ -4068,10 +4068,16 @@ function rgView(trx, cbRows) {
   const head1 = by === 's' ? 'SAMURAI / BULAN / PEKAN / TANGGAL' : 'TAHUN / BULAN / PEKAN / TANGGAL';
   const tbl = Y.size ? `<div class="tblwrap" style="max-height:none"><table class="pentbl pcdt rgt"><thead><tr><th>${head1}</th>${vis.map(c => `<th class="n${c[2] ? ' ' + c[2] : ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${body}<tr class="tot"><td>Grand Total</td>${cells(R0.grand)}</tr></tbody></table></div>`
     : `<div class="empty" style="padding:22px 8px">${!smSel.length ? 'Belum ada Samurai yang dicentang — centang minimal satu SAMURAI di atas.' : !clSel.length ? 'Belum ada cluster yang dicentang — pilih minimal satu cluster.' : 'Tidak ada transaksi maupun pembayaran untuk pilihan ini.'}</div>`;
-  return `<section class="card fsbox${fsCls('rg')}"><div class="cardhead"><div><h2>PENCAPAIAN REGIONAL <span class="h2per">— ${esc(srvLab)}${esc(smTxt)}${esc(clTxt)}${per}</span></h2><p class="cap" style="margin:2px 0 0">Pilih SERVER (gabungan / MR1 / MR2), centang SAMURAI dan pilih CLUSTER di bawah ini, lalu klik ${by === 's' ? 'Samurai' : 'tahun'} → bulan → pekan → tanggal.</p></div>${btns}</div>
+  return `<section class="card fsbox${fsCls('rg')}"><div class="cardhead"><div><h2>PENCAPAIAN REGIONAL <span class="h2per">— ${esc(srvLab)}${esc(smTxt)}${esc(clTxt)}${per}</span></h2><p class="cap" style="margin:2px 0 0">Pilih SERVER (gabungan / MR1 / MR2), SAMURAI dan CLUSTER di bawah ini, lalu klik ${by === 's' ? 'Samurai' : 'tahun'} → bulan → pekan → tanggal.</p></div>${btns}</div>
   ${flt}
   ${tbl}
   <p class="cap" style="margin-top:10px">TRX, DP, HPP, omset &amp; laba akrual menurut tanggal transaksi; <b>pembayaran &amp; CB menurut tanggal uang masuk</b>, jadi hari tanpa transaksi baru tetap tercatat bila ada pembayaran. Pekan = per 7 hari (Kamis–Rabu) dinomori dari awal tiap Samurai, seperti sheet % SERVER MANAJER; sisa 1 hari di awal / akhir Samurai digabung ke pekan sebelahnya. RATA2 LABA AKRUAL = rata-rata dari (laba akrual ÷ TRX) tiap hari yang ada transaksinya, sama dengan "Average of RATA2 LABA AKRUAL" di pivot Excel. PERSENTASE = laba akrual ÷ HPP. Pembayaran &amp; CB tersedia untuk ${esc(cov)} (data mutasi M-Solution). Pilihan SERVER, SAMURAI &amp; CLUSTER di sini berlaku untuk tabel ini saja dan ikut filter di bar atas. ${nf0.format(R0.days.length)} tanggal · ${nf0.format(nW)} pekan.</p></section>`;
+}
+function openRgSmPop(btn) {
+  const R0 = RG_LAST; if (!R0) return;
+  const cur = R0.cur, opts = R0.optSm.slice().reverse(), keys = opts.map(s => s.no);
+  openChecklist(btn, { key: 'rgsm', title: 'Samurai · PENCAPAIAN REGIONAL', items: opts.map(s => [s.no, s.n, `SAMURAI ${s.no} · ${rgSmRng(s)}${cur && s.no === cur.no ? ' · berjalan' : ''}`]), excluded: new Set(keys.filter(n => RGP.sm && !RGP.sm.has(n))),
+    onChange: ex => { RGP.sm = ex.size ? new Set(keys.filter(n => !ex.has(n))) : null; rgSave(); render(); } });
 }
 function openRgClPop(btn) {
   const R0 = RG_LAST; if (!R0) return;
@@ -9085,6 +9091,8 @@ function bind() {
     if (mdp) { e.stopPropagation(); if (CL && CL.cfg.key === 'mdmod') closePop(); else openMdModPop(mdp); return; }
     const pcmp = e.target.closest('[data-pcmonpop]');
     if (pcmp) { e.stopPropagation(); if (CL && CL.cfg.key === 'pcmon') closePop(); else openPcMonPop(pcmp); return; }
+    const rgs = e.target.closest('[data-rgsmpop]');
+    if (rgs) { e.stopPropagation(); if (CL && CL.cfg.key === 'rgsm') closePop(); else openRgSmPop(rgs); return; }
     const rgc = e.target.closest('[data-rgclpop]');
     if (rgc) { e.stopPropagation(); if (CL && CL.cfg.key === 'rgcl') closePop(); else openRgClPop(rgc); return; }
     const pcc = e.target.closest('[data-pccols]');
@@ -9387,7 +9395,6 @@ function bind() {
     if (t.dataset.ms) { const k = t.dataset.ms; if (k === 'add') { if (t.value) { const cur = mslIds(UI.tq.msq); if (!cur.includes(t.value)) UI.tq.msq = cur.concat(t.value).join(', '); } } else { MSL[k] = t.value; MSL.per = 'c'; if (k === 'f' && (!MSL.t || MSL.t < t.value)) MSL.t = t.value; if (k === 't' && (!MSL.f || MSL.f > t.value)) MSL.f = t.value; } render(); return; }
     if (t.dataset.pb) { PB[t.dataset.pb] = t.value; if (t.dataset.pb === 'cl' && PB.sales && PB.data) { const m = pbModel(); if (!m.all.some(x => x.sales === PB.sales && (!PB.cl || x.cl === PB.cl))) PB.sales = ''; } UI.page.pbdet = 0; render(); return; }
     if (t.dataset.hrjm) { UI.hr.jm = t.value; UI.page = {}; render(); return; }
-    if (t.dataset.rgsm) { const all = RG_LAST ? RG_LAST.optSm.map(x => x.no) : [], no = +t.dataset.rgsm; if (!RGP.sm) RGP.sm = new Set(all); if (t.checked) RGP.sm.add(no); else RGP.sm.delete(no); if (all.length && all.every(n => RGP.sm.has(n))) RGP.sm = null; rgSave(); render(); return; }
     if (t.dataset.oscl) { const st = osSt(t.dataset.oscl); if (!st.cl) st.cl = new Set(OS_CL); if (t.checked) st.cl.add(t.value); else st.cl.delete(t.value); if (OS_CL.every(c => st.cl.has(c))) st.cl = null; render(); return; }
     if (t.dataset.pcs) { PCS[t.dataset.pcs] = t.value; render(); return; }
     if (t.dataset.ossort) { const st = osSt(t.dataset.ossort), [i, d] = t.value.split('|').map(Number); st.sort = t.value ? { i, d } : null; render(); return; }
