@@ -2011,7 +2011,7 @@ h2.btksep{margin:22px 0 10px;font-size:17px}
 tr.btksold td{color:var(--ink2)}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 14.54";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 15.07";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -8272,6 +8272,18 @@ function arDay(d) {
 const HR_JD = { SN: [1, 4], SL: [2, 5], RB: [3, 6] };   // 0=Minggu … 6=Sabtu
 const hrSched = (kj, wd) => { const k = String(kj || '').trim().toUpperCase(); return k === 'SH' || (HR_JD[k] ? HR_JD[k].includes(wd) : false); };
 const DAYN = ['Minggu', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+/* SELISIH di Laporan harian (pengguna 23 Des: "selisih = uang masuk seharusnya − total uang masuk; seharusnya = berapa kali cicilan × …,
+   kalau ada yang salah diperbaiki"). UANG MASUK SEHARUSNYA = DP + CICILAN PER TAGIHAN × TAGIHAN KE, TAGIHAN KE = jumlah cicilan yang sudah jatuh
+   tempo pada tanggal itu, maks. TENOR. Jumlahnya pakai aturan Data AR / Excel (FINAL JUMLAH CICILAN SEHARUSNYA): hari sejak akad − pekan,
+   dibagi pembagi tenor (1 = harian, 3 = tiap 3 hari) — tetapi DIBULATKAN KE BAWAH (Excel memakai pecahan, mis. 10,67 kali cicilan, sehingga
+   seharusnya ikut pecahan rupiah), dan dihitung per tanggal baris, bukan per tanggal Data AR. */
+function arDue(ar, d) {
+  if (!ar) return null;
+  const L = ar[A['TGL TRX']], U = N(ar[A.TEMPO]), tag = N(ar[A['CICILAN PERTAGIHAN']]), dp = N(ar[A.DP]);
+  if (!isNum(L) || !(U > 0) || !(tag > 0)) return null;
+  const X = Math.max(0, Math.trunc(d - L)), z = N(ar[A['3 HARI']]) || 1, n = Math.max(0, Math.min(U, Math.floor((X - Math.trunc(X / 7)) / z + 1e-9)));
+  return { n, U, tag, harus: dp + n * tag };
+}
 async function oxSalEnsure() {
   if (!CLD || OX.salBusy || (OX.sal && Date.now() - OX.salAt < 30 * 60000)) return;
   OX.salBusy = true;
@@ -8410,11 +8422,23 @@ function harianBayar(last, rg) {
       non.push({ d, src: r[A.SUMBER], id: r[A['ID CICILAN']], nama: r[A.NAMA], sales: txt(r[A['NAMA UPLINE SALES']]) || '(tanpa sales)', up: r[A['NAMA UPLINE']], hb: N(r[A['HARGA BELI']]), hj: N(r[A['HARGA JUAL']]), laba: N(r[A.LABA]), tag: N(r[A['CICILAN PERTAGIHAN']]), sel: N(r[A.SELISIH]), s0: N(r[A.SALDO]), kj: txt(r[A['JADWAL TAGIHAN']]) });
     }
   }
+  // total uang masuk per tanggal baris = H.JUAL + saldo OtomaX sekarang − uang masuk sesudah tanggal itu (DATA MUTASI)
+  const aft = new Map(); if (RCUR.cov) for (const r of cbIn([lo + 1, Math.max(lo + 1, RCUR.cov[1])])) { const m = N(r[CBX.MUTASI]); if (!m) continue; const k = r[CBX.SUMBER] + '|' + oxn(r[CBX['ID MITRA']]); let L = aft.get(k); if (!L) aft.set(k, L = []); L.push([Math.floor(r[CBX.TANGGAL]), m]); }
+  const addDue = x => {
+    const key = x.src + '|' + oxn(x.id), ar = arAll.get(key), du = arDue(ar, x.d); x.due = du;
+    if (!du) { x.harus = x.masuk = x.selH = null; return; }
+    const s = sal(x.src, x.id), sNow = s == null ? N(ar[A.SALDO]) : s, after = (aft.get(key) || []).reduce((t, [dd, m]) => t + (dd > x.d ? m : 0), 0);
+    x.harus = du.harus; x.masuk = N(ar[A['HARGA JUAL']]) + sNow - after; x.selH = x.harus - x.masuk;
+  };
+  payRows.forEach(addDue); non.forEach(addDue);
   const sum = (a, k) => a.reduce((t, x) => t + (x[k] || 0), 0), tagN = sum(non, 'tag'), bayarT = sum(payRows, 'bayar'), dpT = sum(payRows, 'dp'), nBayar = payRows.filter(x => x.bayar > 0).length, nDp = payRows.filter(x => x.dp > 0).length;
   const mk = (extra, tail) => [{ l: 'TANGGAL', get: x => fLong(x.d) }, { l: 'NAMA SALES', get: x => x.sales, w: 1 }, { l: 'ID MITRA', get: x => x.id }, { l: 'NAMA MITRA', get: x => x.nama, w: 1 }, { l: 'NAMA UPLINE', get: x => x.up, w: 1 }, { l: 'H.BELI', get: x => x.hb, f: 'm', n: 1 }, { l: 'H.JUAL', get: x => x.hj, f: 'm', n: 1 }, { l: 'LABA', get: x => x.laba, f: 'm', n: 1 }]
-    .concat(extra, [tail || { l: 'SELISIH', get: x => x.sel, f: 'm', n: 1 }, { l: 'SALDO MINUS DI OTOMAX', get: x => sal(x.src, x.id), f: 'm', n: 1, cls: () => 'selneg', fcls: 'selneg' }]);
+    .concat(extra, tail ? [tail] : [], [{ l: 'SALDO MINUS DI OTOMAX', get: x => sal(x.src, x.id), f: 'm', n: 1, cls: () => 'selneg', fcls: 'selneg' },
+      { l: 'CICILAN / TAGIHAN', get: x => x.due ? x.due.tag : null, f: 'm', n: 1 }, { l: 'TAGIHAN KE', get: x => x.due ? x.due.n : null, n: 1, d: (v, x) => x.due ? `${nf0.format(x.due.n)} / ${nf0.format(x.due.U)}` : '' },
+      { l: 'UANG MASUK SEHARUSNYA', get: x => x.harus, f: 'm', n: 1 }, { l: 'TOTAL UANG MASUK', get: x => x.masuk, f: 'm', n: 1 },
+      { l: 'SELISIH', get: x => x.selH, f: 'm', n: 1, cls: v => v > 0 ? 'selneg' : v < 0 ? 'pos' : '' }]);
   const cp = mk([{ l: 'BAYAR', get: x => x.bayar, f: 'm', n: 1 }, { l: 'DP HARI ITU', get: x => x.dp, f: 'm', n: 1 }], { l: 'CB', get: x => x.cb, f: 'm', n: 1, cls: () => 'cbblue', fcls: 'cbblue' }), cn = mk([{ l: 'JADWAL', get: x => x.kj }, { l: 'SALDO JAM 00:00', get: x => x.s0, f: 'm', n: 1, cls: () => 'selneg' }, { l: 'TAGIHAN JADWAL', get: x => x.tag, f: 'm', n: 1 }]);
-  const mkFoot = (cols, key) => fr => cols.map((c, i) => i === 0 ? `Total ${nf0.format(fr.length)} akun` : c.l === 'H.BELI' ? nf0.format(fr.reduce((t, x) => t + x.hb, 0)) : c.l === 'H.JUAL' ? nf0.format(fr.reduce((t, x) => t + x.hj, 0)) : c.l === 'LABA' ? nf0.format(fr.reduce((t, x) => t + x.laba, 0)) : c.l === 'BAYAR' ? nf0.format(fr.reduce((t, x) => t + x.bayar, 0)) : c.l === 'CB' ? nf0.format(fr.reduce((t, x) => t + x.cb, 0)) : c.l === 'TAGIHAN JADWAL' ? nf0.format(fr.reduce((t, x) => t + (x.tag || 0), 0)) : c.l === 'SALDO JAM 00:00' ? nf0.format(fr.reduce((t, x) => t + (x.s0 || 0), 0)) : c.l === 'DP HARI ITU' ? nf0.format(fr.reduce((t, x) => t + x.dp, 0)) : c.l === 'SALDO MINUS DI OTOMAX' ? nf0.format(fr.reduce((t, x) => t + N(sal(x.src, x.id)), 0)) : '');
+  const mkFoot = (cols, key) => fr => cols.map((c, i) => i === 0 ? `Total ${nf0.format(fr.length)} akun` : c.l === 'H.BELI' ? nf0.format(fr.reduce((t, x) => t + x.hb, 0)) : c.l === 'H.JUAL' ? nf0.format(fr.reduce((t, x) => t + x.hj, 0)) : c.l === 'LABA' ? nf0.format(fr.reduce((t, x) => t + x.laba, 0)) : c.l === 'BAYAR' ? nf0.format(fr.reduce((t, x) => t + x.bayar, 0)) : c.l === 'CB' ? nf0.format(fr.reduce((t, x) => t + x.cb, 0)) : c.l === 'TAGIHAN JADWAL' ? nf0.format(fr.reduce((t, x) => t + (x.tag || 0), 0)) : c.l === 'SALDO JAM 00:00' ? nf0.format(fr.reduce((t, x) => t + (x.s0 || 0), 0)) : c.l === 'DP HARI ITU' ? nf0.format(fr.reduce((t, x) => t + x.dp, 0)) : c.l === 'SALDO MINUS DI OTOMAX' ? nf0.format(fr.reduce((t, x) => t + N(sal(x.src, x.id)), 0)) : c.l === 'UANG MASUK SEHARUSNYA' ? nf0.format(fr.reduce((t, x) => t + (x.harus || 0), 0)) : c.l === 'TOTAL UANG MASUK' ? nf0.format(fr.reduce((t, x) => t + (x.masuk || 0), 0)) : c.l === 'SELISIH' ? nf0.format(fr.reduce((t, x) => t + (x.selH || 0), 0)) : '');
   if (!UI.sort.hbyr) UI.sort.hbyr = { c: 1, d: 1 };
   if (!UI.sort.htdk) UI.sort.htdk = { c: 1, d: 1 };
   const chips = days.map(d => `<span class="chip" style="display:inline-flex;gap:6px;align-items:center" aria-pressed="true">${DAYN[sDate(d).getUTCDay()]} ${fLong(d)}${UI.hr.days.length ? `<button type="button" data-act="hrdayx" data-v="${d}" title="Hapus tanggal" style="border:0;background:none;cursor:pointer;color:inherit;font-weight:700">×</button>` : ''}</span>`).join('');
@@ -8423,7 +8447,7 @@ function harianBayar(last, rg) {
   const srcTxt = Object.keys(nSrc).sort().map(k => `${k} ${nf0.format(nSrc[k])}`).join(' · ');
   const kp2 = kgrid([kcard('Terjadwal bayar', nf0.format(nJ) + ' akun', `${srcTxt ? srcTxt + ' · ' : ''}saldo minus ${fShort(-salJ)}${tagJ ? ` · estimasi tagihan ${fShort(tagJ)}` : ''}`), kcard('Sudah bayar', nf0.format(nBayar) + ' akun', `bayar ${fShort(bayarT)}${dpT ? ` · + DP ${fShort(dpT)} (${nf0.format(nDp)} akad)` : ''}`), kcard('Tidak bayar', nf0.format(non.length) + ' akun', `tagihan jadwal ${fShort(tagN)}`, non.length ? 'neg' : ''), kcard('Tingkat bayar', nJ ? nf2.format((nJ - non.length) / nJ * 100) + '%' : '–', 'dari akun yang terjadwal')]);
   return `<section class="card" style="margin-bottom:14px"><div class="cardhead"><div><h2>Akun bayar &amp; tidak bayar</h2></div><span class="tbr">${hrmToggle()}</span></div>${ctl}${kp2}
-  <h3 style="margin:14px 0 6px">Yang bayar (${nf0.format(payRows.length)} akun · bayar ${fRp(bayarT)}${dpT ? ` · DP ${fRp(dpT)}` : ''} · CB ${fRp(sum(payRows, 'cb'))})</h3><p class="cap" style="margin:0 0 6px">BAYAR = uang masuk − DP (cicilan saja). DP HARI ITU = DP akad baru hari itu dari data transaksi — tetap tampil walau uang DP-nya sudah masuk beberapa hari sebelum akad. CB = LABA ÷ H.JUAL × BAYAR (DP tidak menghasilkan CB). Akun yang hari itu hanya DP ikut di daftar dengan BAYAR 0.</p>${payRows.length ? table('hbyr', cp, payRows, { foot: mkFoot(cp), title: 'Akun yang bayar', pageSize: 50 }) : '<p class="note">Belum ada pembayaran pada tanggal ini.</p>'}
+  <h3 style="margin:14px 0 6px">Yang bayar (${nf0.format(payRows.length)} akun · bayar ${fRp(bayarT)}${dpT ? ` · DP ${fRp(dpT)}` : ''} · CB ${fRp(sum(payRows, 'cb'))})</h3><p class="cap" style="margin:0 0 6px">BAYAR = uang masuk − DP (cicilan saja). DP HARI ITU = DP akad baru hari itu dari data transaksi — tetap tampil walau uang DP-nya sudah masuk beberapa hari sebelum akad. CB = LABA ÷ H.JUAL × BAYAR (DP tidak menghasilkan CB). Akun yang hari itu hanya DP ikut di daftar dengan BAYAR 0. <b>SELISIH = UANG MASUK SEHARUSNYA − TOTAL UANG MASUK</b> (merah = kurang bayar, hijau = lebih bayar): seharusnya = DP + CICILAN / TAGIHAN × TAGIHAN KE (jumlah cicilan yang sudah jatuh tempo pada tanggal itu menurut aturan Data AR, dibulatkan ke bawah, maks. tenor); total uang masuk = H.JUAL + saldo OtomaX sekarang − uang masuk sesudah tanggal itu.</p>${payRows.length ? table('hbyr', cp, payRows, { foot: mkFoot(cp), title: 'Akun yang bayar', pageSize: 50 }) : '<p class="note">Belum ada pembayaran pada tanggal ini.</p>'}
   <h3 style="margin:18px 0 6px">Yang tidak bayar (${nf0.format(non.length)} akun · tagihan jadwal ${fRp(tagN)})</h3>${non.length ? table('htdk', cn, non, { foot: mkFoot(cn), title: 'Akun jadwal tapi tidak bayar', pageSize: 50 }) : '<p class="note">Semua akun terjadwal sudah bayar.</p>'}</section>`;
 }
 VIEWS.harian = () => {
