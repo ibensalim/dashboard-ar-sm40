@@ -1965,9 +1965,16 @@ table.rgt tr.rgd td.dd{padding-left:52px}
 @media (max-width:700px){table.rgt tr.rgw td.wk,table.rgt tr.rgd td.dd{padding-left:10px}}
 table.rgt tr.rgsm td{background:color-mix(in srgb,#2F6FDF 5%,var(--panel))}
 table.rgt tr.rgsm td:first-child b{color:var(--a3)}
+/* PENCAPAIAN REGIONAL: ceklis SAMURAI + cluster di paling atas tabel */
+.rgflt{display:flex;flex-direction:column;gap:8px;margin:2px 0 12px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--panel2,var(--panel))}
+.rgfrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.rgfl{font-size:11.5px;font-weight:700;letter-spacing:.06em;color:var(--ink2);min-width:64px}
+.rgfb{display:inline-flex;gap:6px;flex-wrap:wrap}
+.rgseg{display:inline-flex;gap:4px}
+@media (max-width:700px){.rgfrow .rgfl[style]{margin-left:0!important;width:100%}}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 08.45";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 08.57";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -3952,7 +3959,12 @@ function pcDayExport() {
    jadi hari tanpa transaksi baru tetap tampil bila ada pembayaran / CB. Pekan = blok 7 hari mulai tanggal 1 Samurai, sisa hari di akhir
    Samurai masuk pekan terakhir (pengguna 23 Des); pekan yang terbelah dua bulan tampil di kedua bulan dengan nomor yang sama, seperti Excel. RATA2 LABA AKRUAL = rata-rata dari
    (laba ÷ TRX) per hari yang ada transaksinya (sama dengan "Average of RATA2 LABA AKRUAL"); PERSENTASE = laba ÷ HPP. */
-const RGP = { open: null };
+const RGP = { open: null, sm: null, cl: null, by: 'y', srv: '' };   // sm / cl: null = semua, Set = yang dicentang; by: 'y' Tahun › Bulan, 's' Samurai › Bulan; srv: '' gabungan / 'MR1' / 'MR2'
+try { const o = JSON.parse(localStorage.getItem('rg-filter') || 'null'); if (o) { RGP.sm = Array.isArray(o.sm) ? new Set(o.sm) : null; RGP.cl = Array.isArray(o.cl) ? new Set(o.cl) : null; RGP.by = o.by === 's' ? 's' : 'y'; RGP.srv = o.srv === 'MR1' || o.srv === 'MR2' ? o.srv : ''; } } catch (e) { /* abaikan */ }
+const rgSave = () => { try { localStorage.setItem('rg-filter', JSON.stringify({ sm: RGP.sm ? [...RGP.sm] : null, cl: RGP.cl ? [...RGP.cl] : null, by: RGP.by, srv: RGP.srv })); } catch (e) { /* abaikan */ } };
+const rgClK = v => txt(v).toUpperCase() || '(TANPA CLUSTER)';
+const rgClLab = c => (OS_CLK[c] ? OS_CLK[c] + ' ' : '') + c;
+const rgSmRng = s => s.a.slice(0, 4) === s.b.slice(0, 4) ? `${MON[+s.a.slice(5) - 1]}–${MON[+s.b.slice(5) - 1]} ${s.a.slice(0, 4)}` : `${ymLab(s.a)} – ${ymLab(s.b)}`;
 const RG_COLS = [['TOTAL TRX', x => pcN0(x.n)], ['TOTAL DP', x => pcN0(x.dp)], ['TOTAL HPP', x => pcN0(x.hpp)], ['TOTAL OMSET', x => pcN0(x.om)], ['TOTAL LABA AKRUAL', x => pcN0(x.pr)],
   ['TOTAL PEMBAYARAN', x => pcN0(x.pay), 'rgpay'], ['TOTAL CB', x => pcN0(x.cb), 'rgpay'], ['RATA2 LABA AKRUAL', x => x.rn ? pcN0(x.rs / x.rn) : '–'], ['PERSENTASE', x => pcPc(x.pr, x.hpp) || '–']];
 const rgZ = () => ({ n: 0, dp: 0, hpp: 0, om: 0, pr: 0, pay: 0, cb: 0, rs: 0, rn: 0 });
@@ -3973,40 +3985,75 @@ function rgChunks(sm) {
 let RG_LAST = null;
 function rgModel(trx, cbRows) {
   const D = new Map(), g = d => { let x = D.get(d); if (!x) D.set(d, x = rgZ()); return x; }, t0 = '2025-01-01', today = isoOf(E.todaySerial());
-  for (const r of trx) { const v = r[T['TGL DAFTAR']]; if (!isNum(v)) continue; const d = isoOf(Math.floor(v)); if (d < t0 || d > today) continue; const x = g(d); x.n++; x.dp += N(r[T.DP]); x.hpp += N(r[T['H.BELI']]); x.om += N(r[T['H.JUAL']]); x.pr += N(r[T.LABA]); }
-  for (const r of cbRows) { const v = r[CBX.TANGGAL]; if (!isNum(v)) continue; const d = isoOf(Math.floor(v)); if (d < t0 || d > today) continue; const x = g(d); x.pay += N(r[CBX.MUTASI]); x.cb += N(r[CBX.CB]); }
-  for (const x of D.values()) if (x.n) { x.rs = x.pr / x.n; x.rn = 1; }
-  const days = [...D.keys()].sort(); if (!days.length) return null;
   smdLoad();
-  const SM = pcmSamurai(days[0] < '2025-01-01' ? days[0].slice(0, 7) : '2025-01', today.slice(0, 7)), smOf = d => SM.find(s => d >= s.a + '-01' && d <= ymEnd(s.b)) || null;
-  const Y = new Map();
+  const SM = pcmSamurai('2025-01', today.slice(0, 7)), SMC = new Map(), smOf = d => { let s = SMC.get(d); if (s === undefined) SMC.set(d, s = SM.find(x => d >= x.a + '-01' && d <= ymEnd(x.b)) || null); return s; };
+  const CLN = new Map(), SMN = new Map(), clOk = c => !RGP.cl || RGP.cl.has(c), smOk = s => !RGP.sm || (!!s && RGP.sm.has(s.no));
+  const srvs = (S && S.order ? S.order : ['MR1', 'MR2']).filter(x => trx.some(r => r[T.SUMBER] === x) || cbRows.some(r => r[CBX.SUMBER] === x));
+  const srv = RGP.srv && srvs.includes(RGP.srv) ? RGP.srv : '';
+  for (const r of trx) {
+    if (srv && r[T.SUMBER] !== srv) continue;
+    const v = r[T['TGL DAFTAR']]; if (!isNum(v)) continue; const d = isoOf(Math.floor(v)); if (d < t0 || d > today) continue;
+    const c = rgClK(r[T.CLUSTER]); CLN.set(c, (CLN.get(c) || 0) + 1); if (!clOk(c)) continue;
+    const sm = smOf(d); if (sm) SMN.set(sm.no, (SMN.get(sm.no) || 0) + 1); if (!smOk(sm)) continue;
+    const x = g(d); x.n++; x.dp += N(r[T.DP]); x.hpp += N(r[T['H.BELI']]); x.om += N(r[T['H.JUAL']]); x.pr += N(r[T.LABA]);
+  }
+  for (const r of cbRows) {
+    if (srv && r[CBX.SUMBER] !== srv) continue;
+    const v = r[CBX.TANGGAL]; if (!isNum(v)) continue; const d = isoOf(Math.floor(v)); if (d < t0 || d > today) continue;
+    const c = rgClK(r[CBX.CLUSTER]); if (!CLN.has(c)) CLN.set(c, 0); if (!clOk(c)) continue;
+    const sm = smOf(d); if (sm && !SMN.has(sm.no)) SMN.set(sm.no, 0); if (!smOk(sm)) continue;
+    const x = g(d); x.pay += N(r[CBX.MUTASI]); x.cb += N(r[CBX.CB]);
+  }
+  if (!CLN.size && !srv) return null;
+  for (const x of D.values()) if (x.n) { x.rs = x.pr / x.n; x.rn = 1; }
+  const days = [...D.keys()].sort(), cur = smOf(today);
+  const optSm = SM.filter(s => SMN.has(s.no) || (cur && s.no === cur.no)).map(s => ({ ...s, n: SMN.get(s.no) || 0 }));
+  const optCl = [...CLN.entries()].sort((a, b) => { const i = OS_CL.indexOf(a[0]), j = OS_CL.indexOf(b[0]); return (i < 0 ? 99 : i) - (j < 0 ? 99 : j) || a[0].localeCompare(b[0], 'id'); }).map(([c, n]) => [c, n, rgClLab(c)]);
+  const by = RGP.by, Y = new Map();
   for (const d of days) {
     const x = D.get(d), y = d.slice(0, 4), m = d.slice(0, 7), sm = smOf(d);
     let no, w0, w1;
     if (sm) { const C = rgChunks(sm), i = C.findIndex(c => d >= c[0] && d <= c[1]); no = i + 1; w0 = C[i][0]; w1 = C[i][1]; }
     else { w0 = rgWk(d); w1 = oxAdd(w0, 6); no = isoWeekNo(d); }
-    let yy = Y.get(y); if (!yy) Y.set(y, yy = { k: 'y:' + y, x: rgZ(), M: new Map() });
+    const tk = by === 's' && sm ? 's:' + sm.no : 'y:' + y;
+    let yy = Y.get(tk); if (!yy) Y.set(tk, yy = { k: tk, o: by === 's' && sm ? sm.no : +y, sm: by === 's' ? sm : null, y, x: rgZ(), M: new Map() });
     let mm = yy.M.get(m); if (!mm) yy.M.set(m, mm = { k: 'm:' + m, ym: m, sm, x: rgZ(), W: new Map() });
     let ww = mm.W.get(w0); if (!ww) mm.W.set(w0, ww = { k: 'w:' + m + '|' + w0, no, sm, w0, w1, a: d, b: d, x: rgZ(), days: [] });
     ww.b = d; ww.days.push(d); rgAdd(ww.x, x); rgAdd(mm.x, x); rgAdd(yy.x, x);
   }
-  const cur = smOf(today);
   const grand = rgZ(); for (const yy of Y.values()) rgAdd(grand, yy.x);
-  return { D, days, today, Y, grand, cur };
+  return { D, days, today, Y, grand, cur, by, optSm, optCl, srv, srvs };
 }
 function rgView(trx, cbRows) {
   const R0 = rgModel(trx, cbRows); RG_LAST = R0;
   if (!R0) return '';
-  const { Y, today } = R0;
-  if (!RGP.open) { RGP.open = new Set(['y:' + today.slice(0, 4), 'm:' + today.slice(0, 7)]); const mm = (Y.get(today.slice(0, 4)) || { M: new Map() }).M.get(today.slice(0, 7)); if (mm) { const ws = [...mm.W.values()]; if (ws.length) RGP.open.add(ws[ws.length - 1].k); } }
+  const { Y, today, by, optSm, optCl, srv, srvs } = R0, curSm = R0.cur, srvLab = srv || srvs.join(' + ');
+  if (!RGP.open) {
+    RGP.open = new Set([by === 's' && curSm ? 's:' + curSm.no : 'y:' + today.slice(0, 4), 'm:' + today.slice(0, 7)]);
+    for (const yy of Y.values()) { const mm = yy.M.get(today.slice(0, 7)); if (mm) { const ws = [...mm.W.values()]; if (ws.length) RGP.open.add(ws[ws.length - 1].k); } }
+  }
   const vis = RG_COLS, cells = x => vis.map(c => `<td class="n${c[2] ? ' ' + c[2] : ''}">${c[1](x)}</td>`).join(''), op = k => RGP.open.has(k);
   const rng = (a, b) => a === b ? `${+a.slice(8)} ${MON[+a.slice(5, 7) - 1]}` : a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)}–${+b.slice(8)} ${MON[+b.slice(5, 7) - 1]}` : `${+a.slice(8)} ${MON[+a.slice(5, 7) - 1]} – ${+b.slice(8)} ${MON[+b.slice(5, 7) - 1]}`;
+  // filter paling atas: ceklis Samurai (langsung terlihat) + daftar ceklis cluster
+  const smSel = optSm.filter(s => !RGP.sm || RGP.sm.has(s.no)), smAll = !RGP.sm;
+  const smChips = optSm.slice().reverse().map(s => { const on = smAll || RGP.sm.has(s.no); return `<label class="oscl${on ? ' on' : ''}" title="${esc(rgSmRng(s))}${s.n ? ' · ' + nf0.format(s.n) + ' TRX' : ''}"><input type="checkbox" data-rgsm="${s.no}"${on ? ' checked' : ''}>SAMURAI ${s.no} <small>${esc(rgSmRng(s))}${curSm && s.no === curSm.no ? ' · berjalan' : ''}</small></label>`; }).join('');
+  const clKeys = optCl.map(o => o[0]), clSel = clKeys.filter(c => !RGP.cl || RGP.cl.has(c)), clAll = clSel.length === clKeys.length;
+  const clT = clAll ? 'Semua' : !clSel.length ? 'Tidak ada' : clSel.length === 1 ? rgClLab(clSel[0]) : `${clSel.length} dari ${clKeys.length}`;
+  const flt = `<div class="rgflt">
+    <div class="rgfrow"><span class="rgfl">SERVER</span><span class="rgseg" role="group" aria-label="Server">${[['', `Gabungan ${srvs.join(' + ')}`]].concat(srvs.map(x => [x, x])).map(([k, l]) => `<button class="btn sm${srv === k ? ' pri' : ''}" type="button" data-act="rg-srv" data-v="${k}" aria-pressed="${srv === k}">${esc(l)}</button>`).join('')}</span>${srv ? `<span class="muted">hanya transaksi, pembayaran &amp; CB server ${esc(srv)}</span>` : ''}</div>
+    <div class="rgfrow"><span class="rgfl">SAMURAI</span>${smChips}<span class="rgfb"><button class="btn sm" type="button" data-act="rg-sm" data-v="all"${smAll ? ' disabled' : ''}>Semua</button>${curSm ? `<button class="btn sm" type="button" data-act="rg-sm" data-v="cur">Hanya SAMURAI ${curSm.no}</button>` : ''}</span></div>
+    <div class="rgfrow"><span class="rgfl">CLUSTER</span><button class="fbtn${clAll ? '' : ' on'}" type="button" data-rgclpop="1" data-opens-pop title="Klik untuk mencentang satu atau beberapa cluster">Cluster: <b>${esc(clT)}</b> ▾</button>${clAll ? `<span class="muted">${nf0.format(clKeys.length)} cluster</span>` : `${clSel.length > 1 ? `<span class="muted">${esc(clSel.map(rgClLab).join(', '))}</span>` : ''}<button class="btn sm" type="button" data-act="rg-cl" data-v="all">Semua cluster</button>`}
+      <span class="rgfl" style="margin-left:auto">SUSUN</span><span class="rgseg"><button class="btn sm${by === 'y' ? ' pri' : ''}" type="button" data-act="rg-by" data-v="y" aria-pressed="${by === 'y'}">Tahun › Bulan</button><button class="btn sm${by === 's' ? ' pri' : ''}" type="button" data-act="rg-by" data-v="s" aria-pressed="${by === 's'}">Samurai › Bulan</button></span></div></div>`;
+  const smTxt = smAll || !smSel.length ? '' : ' · ' + (smSel.length <= 3 ? smSel.map(s => 'SAMURAI ' + s.no).join(', ') : `${smSel.length} Samurai`);
+  const clTxt = clAll || !clSel.length ? '' : ' · ' + (clSel.length <= 2 ? clSel.map(rgClLab).join(', ') : `${clSel.length} cluster`);
+  const per = R0.days.length ? ` · ${esc(fLong(serOfIso(R0.days[0])))} – ${esc(fLong(serOfIso(R0.days[R0.days.length - 1])))}` : '';
   let body = '';
-  for (const [y, yy] of [...Y.entries()].sort()) {
-    body += `<tr class="yr" data-act="rgtog" data-v="${yy.k}" title="Klik untuk membuka / menutup"><td>${op(yy.k) ? '▾' : '▸'} ${y}</td>${cells(yy.x)}</tr>`;
+  for (const yy of [...Y.values()].sort((a, b) => a.o - b.o)) {
+    const tl = yy.sm ? `SAMURAI ${yy.sm.no} <small class="muted">· ${esc(rgSmRng(yy.sm))}${curSm && yy.sm.no === curSm.no ? ' · berjalan' : ''}</small>` : esc(yy.y);
+    body += `<tr class="yr" data-act="rgtog" data-v="${yy.k}" title="Klik untuk membuka / menutup"><td>${op(yy.k) ? '▾' : '▸'} ${tl}</td>${cells(yy.x)}</tr>`;
     if (!op(yy.k)) continue;
     for (const [m, mm] of [...yy.M.entries()].sort()) {
-      body += `<tr class="pcm${op(mm.k) ? ' open' : ''}" data-act="rgtog" data-v="${mm.k}" title="Klik untuk melihat per pekan"><td class="mo">${op(mm.k) ? '▾' : '▸'} ${MON[+m.slice(5) - 1]} ${y}${mm.sm ? ` <small class="muted">· SAMURAI ${mm.sm.no}</small>` : ''}</td>${cells(mm.x)}</tr>`;
+      body += `<tr class="pcm${op(mm.k) ? ' open' : ''}" data-act="rgtog" data-v="${mm.k}" title="Klik untuk melihat per pekan"><td class="mo">${op(mm.k) ? '▾' : '▸'} ${MON[+m.slice(5) - 1]} ${m.slice(0, 4)}${mm.sm && !yy.sm ? ` <small class="muted">· SAMURAI ${mm.sm.no}</small>` : ''}</td>${cells(mm.x)}</tr>`;
       if (!op(mm.k)) continue;
       for (const ww of mm.W.values()) {
         body += `<tr class="rgw${op(ww.k) ? ' open' : ''}" data-act="rgtog" data-v="${esc(ww.k)}" title="Klik untuk melihat per tanggal"><td class="wk">${op(ww.k) ? '▾' : '▸'} Pekan ${ww.no} <small class="muted">· ${esc(rng(ww.w0 < m + '-01' ? m + '-01' : ww.w0, ww.w1 > ymEnd(m) ? ymEnd(m) : ww.w1))}</small></td>${cells(ww.x)}</tr>`;
@@ -4015,28 +4062,44 @@ function rgView(trx, cbRows) {
     }
   }
   const nW = [...Y.values()].reduce((t, yy) => t + [...yy.M.values()].reduce((u, mm) => u + mm.W.size, 0), 0);
-  const allOpen = [...Y.values()].every(yy => op(yy.k) && [...yy.M.values()].every(mm => op(mm.k)));
-  const tools = `<span class="tbr"><button class="btn sm" type="button" data-act="rg-open" data-v="${allOpen ? 0 : 1}">${allOpen ? 'Tutup semua' : 'Buka semua bulan'}</button><button class="btn sm" type="button" data-act="rg-x">Unduh Excel</button>${fsBtn('rg')}</span>`;
+  const allOpen = Y.size > 0 && [...Y.values()].every(yy => op(yy.k) && [...yy.M.values()].every(mm => op(mm.k)));
+  const btns = `<span class="tbr"><button class="btn sm" type="button" data-act="rg-open" data-v="${allOpen ? 0 : 1}"${Y.size ? '' : ' disabled'}>${allOpen ? 'Tutup semua' : 'Buka semua bulan'}</button><button class="btn sm" type="button" data-act="rg-x"${Y.size ? '' : ' disabled'}>Unduh Excel</button>${fsBtn('rg')}</span>`;
   const cov = RCUR.cov ? `${fLong(RCUR.cov[0])} – ${fLong(RCUR.cov[1])}` : 'belum ada';
-  return `<section class="card fsbox${fsCls('rg')}"><div class="cardhead"><div><h2>PENCAPAIAN REGIONAL <span class="h2per">— MR1 + MR2 · ${esc(fLong(serOfIso(R0.days[0])))} – ${esc(fLong(serOfIso(today)))}</span></h2><p class="cap" style="margin:2px 0 0">Klik tahun → bulan → pekan → tanggal. TRX, DP, HPP, omset &amp; laba akrual menurut tanggal transaksi; <b>pembayaran &amp; CB menurut tanggal uang masuk</b>, jadi hari tanpa transaksi baru tetap tercatat bila ada pembayaran. Pekan = per 7 hari (Kamis–Rabu) dinomori dari awal tiap Samurai, seperti sheet % SERVER MANAJER; sisa 1 hari di awal / akhir Samurai digabung ke pekan sebelahnya. Mengikuti filter di bar atas.</p></div>${tools}</div>
-  <div class="tblwrap" style="max-height:none"><table class="pentbl pcdt rgt"><thead><tr><th>TAHUN / BULAN / PEKAN / TANGGAL</th>${vis.map(c => `<th class="n${c[2] ? ' ' + c[2] : ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${body}<tr class="tot"><td>Grand Total</td>${cells(R0.grand)}</tr></tbody></table></div>
-  <p class="cap" style="margin-top:10px">RATA2 LABA AKRUAL = rata-rata dari (laba akrual ÷ TRX) tiap hari yang ada transaksinya, sama dengan "Average of RATA2 LABA AKRUAL" di pivot Excel. PERSENTASE = laba akrual ÷ HPP. Pembayaran &amp; CB tersedia untuk ${esc(cov)} (data mutasi M-Solution). ${nf0.format(R0.days.length)} tanggal · ${nf0.format(nW)} pekan.</p></section>`;
+  const head1 = by === 's' ? 'SAMURAI / BULAN / PEKAN / TANGGAL' : 'TAHUN / BULAN / PEKAN / TANGGAL';
+  const tbl = Y.size ? `<div class="tblwrap" style="max-height:none"><table class="pentbl pcdt rgt"><thead><tr><th>${head1}</th>${vis.map(c => `<th class="n${c[2] ? ' ' + c[2] : ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${body}<tr class="tot"><td>Grand Total</td>${cells(R0.grand)}</tr></tbody></table></div>`
+    : `<div class="empty" style="padding:22px 8px">${!smSel.length ? 'Belum ada Samurai yang dicentang — centang minimal satu SAMURAI di atas.' : !clSel.length ? 'Belum ada cluster yang dicentang — pilih minimal satu cluster.' : 'Tidak ada transaksi maupun pembayaran untuk pilihan ini.'}</div>`;
+  return `<section class="card fsbox${fsCls('rg')}"><div class="cardhead"><div><h2>PENCAPAIAN REGIONAL <span class="h2per">— ${esc(srvLab)}${esc(smTxt)}${esc(clTxt)}${per}</span></h2><p class="cap" style="margin:2px 0 0">Pilih SERVER (gabungan / MR1 / MR2), centang SAMURAI dan pilih CLUSTER di bawah ini, lalu klik ${by === 's' ? 'Samurai' : 'tahun'} → bulan → pekan → tanggal.</p></div>${btns}</div>
+  ${flt}
+  ${tbl}
+  <p class="cap" style="margin-top:10px">TRX, DP, HPP, omset &amp; laba akrual menurut tanggal transaksi; <b>pembayaran &amp; CB menurut tanggal uang masuk</b>, jadi hari tanpa transaksi baru tetap tercatat bila ada pembayaran. Pekan = per 7 hari (Kamis–Rabu) dinomori dari awal tiap Samurai, seperti sheet % SERVER MANAJER; sisa 1 hari di awal / akhir Samurai digabung ke pekan sebelahnya. RATA2 LABA AKRUAL = rata-rata dari (laba akrual ÷ TRX) tiap hari yang ada transaksinya, sama dengan "Average of RATA2 LABA AKRUAL" di pivot Excel. PERSENTASE = laba akrual ÷ HPP. Pembayaran &amp; CB tersedia untuk ${esc(cov)} (data mutasi M-Solution). Pilihan SERVER, SAMURAI &amp; CLUSTER di sini berlaku untuk tabel ini saja dan ikut filter di bar atas. ${nf0.format(R0.days.length)} tanggal · ${nf0.format(nW)} pekan.</p></section>`;
+}
+function openRgClPop(btn) {
+  const R0 = RG_LAST; if (!R0) return;
+  const it = R0.optCl, keys = it.map(o => o[0]);
+  openChecklist(btn, { key: 'rgcl', title: 'Cluster · PENCAPAIAN REGIONAL', items: it, excluded: new Set(keys.filter(c => RGP.cl && !RGP.cl.has(c))),
+    onChange: ex => { RGP.cl = ex.size ? new Set(keys.filter(c => !ex.has(c))) : null; rgSave(); render(); } });
 }
 function rgExport() {
   const R0 = RG_LAST; if (!R0) return;
+  if (!R0.Y.size) return;
   const h = ['BARIS', 'TAHUN', 'BULAN', 'SAMURAI', 'PEKAN', 'TANGGAL'].concat(RG_COLS.map(c => c[0]));
   const v = x => [x.n, x.dp, x.hpp, x.om, x.pr, x.pay, x.cb, x.rn ? Math.round(x.rs / x.rn) : null, x.hpp ? x.pr / x.hpp : null];
   const rows = [];
-  for (const [y, yy] of [...R0.Y.entries()].sort()) {
-    rows.push(['TAHUN', +y, '', '', '', ''].concat(v(yy.x)));
+  for (const yy of [...R0.Y.values()].sort((a, b) => a.o - b.o)) {
+    rows.push(yy.sm ? ['SAMURAI', '', '', yy.sm.no, '', rgSmRng(yy.sm)].concat(v(yy.x)) : ['TAHUN', +yy.y, '', '', '', ''].concat(v(yy.x)));
     for (const [m, mm] of [...yy.M.entries()].sort()) {
+      const y = m.slice(0, 4);
       rows.push(['BULAN', +y, +m.slice(5), mm.sm ? mm.sm.no : '', '', ''].concat(v(mm.x)));
       for (const ww of mm.W.values()) { rows.push(['PEKAN', +y, +m.slice(5), ww.sm ? ww.sm.no : '', ww.no, `${ww.w0} s/d ${ww.w1}`].concat(v(ww.x))); for (const d of ww.days) rows.push(['TANGGAL', +y, +m.slice(5), ww.sm ? ww.sm.no : '', ww.no, d].concat(v(R0.D.get(d)))); }
     }
   }
   rows.push(['GRAND TOTAL', '', '', '', '', ''].concat(v(R0.grand)));
-  X.writeXlsx([{ name: 'REGIONAL', header: h, rows, fmt: h.map((x, i) => i === h.length - 1 ? 'p' : i >= 6 ? 'n' : ''), widths: h.map((x, i) => i === 0 ? 16 : i < 5 ? 9 : i === 5 ? 24 : 17) }])
-    .then(b => download(b, `${stamp()}_PENCAPAIAN_REGIONAL_${R0.today}.xlsx`));
+  const smS = R0.optSm.filter(s => !RGP.sm || RGP.sm.has(s.no)), clS = R0.optCl.filter(o => !RGP.cl || RGP.cl.has(o[0]));
+  const info = [['SERVER', R0.srv || `Gabungan ${R0.srvs.join(' + ')}`], ['SAMURAI', !RGP.sm ? 'Semua' : smS.map(s => `SAMURAI ${s.no} (${rgSmRng(s)})`).join(', ')], ['CLUSTER', !RGP.cl ? 'Semua' : clS.map(o => o[2]).join(', ')],
+    ['SUSUN', R0.by === 's' ? 'Samurai › Bulan › Pekan › Tanggal' : 'Tahun › Bulan › Pekan › Tanggal'], ['PERIODE DATA', R0.days.length ? `${R0.days[0]} s/d ${R0.days[R0.days.length - 1]}` : '-'], ['DIBUAT', `${R0.today} (ikut filter di bar atas)`]];
+  X.writeXlsx([{ name: 'REGIONAL', header: h, rows, fmt: h.map((x, i) => i === h.length - 1 ? 'p' : i >= 6 ? 'n' : ''), widths: h.map((x, i) => i === 0 ? 16 : i < 5 ? 9 : i === 5 ? 24 : 17) },
+    { name: 'FILTER', header: ['PILIHAN', 'NILAI'], rows: info, fmt: ['', ''], widths: [16, 90] }])
+    .then(b => download(b, `${stamp()}_PENCAPAIAN_REGIONAL_${R0.srv || 'GABUNGAN'}_${R0.today}.xlsx`));
 }
 VIEWS.pencapaian = () => {
   const q = parseQ(UI.q);
@@ -9022,6 +9085,8 @@ function bind() {
     if (mdp) { e.stopPropagation(); if (CL && CL.cfg.key === 'mdmod') closePop(); else openMdModPop(mdp); return; }
     const pcmp = e.target.closest('[data-pcmonpop]');
     if (pcmp) { e.stopPropagation(); if (CL && CL.cfg.key === 'pcmon') closePop(); else openPcMonPop(pcmp); return; }
+    const rgc = e.target.closest('[data-rgclpop]');
+    if (rgc) { e.stopPropagation(); if (CL && CL.cfg.key === 'rgcl') closePop(); else openRgClPop(rgc); return; }
     const pcc = e.target.closest('[data-pccols]');
     if (pcc) { e.stopPropagation(); if (CL && CL.cfg.key === 'pccol') closePop(); else openPcCols(pcc); return; }
     const ijp = e.target.closest('[data-ivjdpop]');
@@ -9231,6 +9296,10 @@ function bind() {
       case 'rgtog': if (RGP.open && RGP.open.has(v)) RGP.open.delete(v); else (RGP.open || (RGP.open = new Set())).add(v); render(); break;
       case 'rg-open': if (RG_LAST) { if (v === '1') for (const yy of RG_LAST.Y.values()) { RGP.open.add(yy.k); for (const mm of yy.M.values()) RGP.open.add(mm.k); } else RGP.open.clear(); } render(); break;
       case 'rg-x': rgExport(); break;
+      case 'rg-sm': RGP.sm = v === 'cur' && RG_LAST && RG_LAST.cur ? new Set([RG_LAST.cur.no]) : null; rgSave(); render(); break;
+      case 'rg-cl': RGP.cl = null; rgSave(); render(); break;
+      case 'rg-srv': RGP.srv = v === 'MR1' || v === 'MR2' ? v : ''; rgSave(); render(); break;
+      case 'rg-by': if (RGP.by !== v) { RGP.by = v === 's' ? 's' : 'y'; RGP.open = null; rgSave(); } render(); break;
       case 'pcmon': if (a.dataset.o === '1') { UI.pcMOpen.delete(v); UI.pcMShut.add(v); } else { UI.pcMOpen.add(v); UI.pcMShut.delete(v); } render(); break;
       case 'pc-clr': UI.pcMSel = null; UI.pcFrom = ''; UI.pcTo = ''; UI.pcMShut.clear(); render(); break;
       case 'pc-q': pcQuick(v); break;
@@ -9318,6 +9387,7 @@ function bind() {
     if (t.dataset.ms) { const k = t.dataset.ms; if (k === 'add') { if (t.value) { const cur = mslIds(UI.tq.msq); if (!cur.includes(t.value)) UI.tq.msq = cur.concat(t.value).join(', '); } } else { MSL[k] = t.value; MSL.per = 'c'; if (k === 'f' && (!MSL.t || MSL.t < t.value)) MSL.t = t.value; if (k === 't' && (!MSL.f || MSL.f > t.value)) MSL.f = t.value; } render(); return; }
     if (t.dataset.pb) { PB[t.dataset.pb] = t.value; if (t.dataset.pb === 'cl' && PB.sales && PB.data) { const m = pbModel(); if (!m.all.some(x => x.sales === PB.sales && (!PB.cl || x.cl === PB.cl))) PB.sales = ''; } UI.page.pbdet = 0; render(); return; }
     if (t.dataset.hrjm) { UI.hr.jm = t.value; UI.page = {}; render(); return; }
+    if (t.dataset.rgsm) { const all = RG_LAST ? RG_LAST.optSm.map(x => x.no) : [], no = +t.dataset.rgsm; if (!RGP.sm) RGP.sm = new Set(all); if (t.checked) RGP.sm.add(no); else RGP.sm.delete(no); if (all.length && all.every(n => RGP.sm.has(n))) RGP.sm = null; rgSave(); render(); return; }
     if (t.dataset.oscl) { const st = osSt(t.dataset.oscl); if (!st.cl) st.cl = new Set(OS_CL); if (t.checked) st.cl.add(t.value); else st.cl.delete(t.value); if (OS_CL.every(c => st.cl.has(c))) st.cl = null; render(); return; }
     if (t.dataset.pcs) { PCS[t.dataset.pcs] = t.value; render(); return; }
     if (t.dataset.ossort) { const st = osSt(t.dataset.ossort), [i, d] = t.value.split('|').map(Number); st.sort = t.value ? { i, d } : null; render(); return; }
