@@ -2009,9 +2009,13 @@ body.colrzing,body.colrzing *{cursor:col-resize!important;user-select:none!impor
 h2.btksep{margin:22px 0 10px;font-size:17px}
 .cstag.wait{background:color-mix(in srgb,var(--a5) 16%,transparent);color:var(--ink)}
 tr.btksold td{color:var(--ink2)}
+/* ikon urutkan di judul kolom tabel biasa (pengguna 23 Des: "ini harusnya bisa disortir") */
+thead th .sl .sa{font-style:normal;font-size:11px;opacity:.45;margin-left:2px}
+thead th .sl:hover{text-decoration:underline}
+thead th .sl:hover .sa{opacity:.9}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 15.07";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 15.19";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -3527,7 +3531,7 @@ function table(id, cols, rows, opt) {
   let pg = Math.min(UI.page[id] || 0, pages - 1); UI.page[id] = pg;
   const slice = opt.all ? sorted : sorted.slice(pg * size, pg * size + size);
   const s = UI.sort[id];
-  const th = vis.map(i => { const c = cols[i], on = cf[i] && cf[i].size; return `<th class="${c.n ? 'n' : ''}" draggable="true" data-dcol="${id}:${i}"><button class="mvb" type="button" data-mv="${id}:${i}:-1" title="Geser kolom ke kiri" aria-label="Geser ${esc(c.l)} ke kiri">◂</button><span class="sl" data-sort="${id}:${i}" title="Klik untuk mengurutkan">${esc(c.l)}${s && s.c === i ? ` <span class="ar">${s.d > 0 ? '▲' : '▼'}</span>` : ''}</span><button class="cfb${on ? ' on' : ''}" type="button" data-cf="${id}:${i}" data-opens-pop aria-label="Filter kolom ${esc(c.l)}" title="Filter seperti Excel">▾</button><button class="mvb" type="button" data-mv="${id}:${i}:1" title="Geser kolom ke kanan" aria-label="Geser ${esc(c.l)} ke kanan">▸</button></th>`; }).join('');
+  const th = vis.map(i => { const c = cols[i], on = cf[i] && cf[i].size; return `<th class="${c.n ? 'n' : ''}" draggable="true" data-dcol="${id}:${i}"><button class="mvb" type="button" data-mv="${id}:${i}:-1" title="Geser kolom ke kiri" aria-label="Geser ${esc(c.l)} ke kiri">◂</button><span class="sl" data-sort="${id}:${i}" title="Klik untuk mengurutkan (klik lagi untuk membalik)">${esc(c.l)}${s && s.c === i ? ` <span class="ar">${s.d > 0 ? '▲' : '▼'}</span>` : ' <i class="sa">⇅</i>'}</span><button class="cfb${on ? ' on' : ''}" type="button" data-cf="${id}:${i}" data-opens-pop aria-label="Filter kolom ${esc(c.l)}" title="Filter seperti Excel">▾</button><button class="mvb" type="button" data-mv="${id}:${i}:1" title="Geser kolom ke kanan" aria-label="Geser ${esc(c.l)} ke kanan">▸</button></th>`; }).join('');
   const tree = opt.tree;   // { key(r), kids(r), open:Set, act, label } — baris induk yang bisa dibuka menjadi baris anak
   const rowH = (r, kid) => {
     const k = tree && !kid ? String(tree.key(r)) : '', op = tree && !kid && tree.open.has(k);
@@ -3546,7 +3550,7 @@ function table(id, cols, rows, opt) {
   const fRows = !fa ? [] : Array.isArray(fa[0]) ? fa.filter(Boolean) : [fa];   // foot boleh beberapa baris: [total, rata-rata, …]
   const foot = fRows.map((f, j) => `<tr class="tot${j ? ' avg' : ''}">${vis.map(i => `<td class="${cols[i].n ? 'n' : ''}${cols[i].fcls ? ' ' + cols[i].fcls : ''}" data-l="${esc(cols[i].l)}">${esc(f[i] == null ? '' : f[i])}</td>`).join('')}</tr>`).join('');
   const fk2 = 't:' + id;
-  const bar = `<div class="tbar">${UI.fs === fk2 && opt.title ? `<b class="fstitle">${esc(opt.title)}</b>` : ''}${opt.tools ? `<span class="ttools">${opt.tools}</span>` : ''}<button class="btn sm" type="button" data-colpick="${id}" data-opens-pop>Pilih kolom (${vis.length}/${cols.length}) ▾</button>${UI.ord[id] ? `<button class="btn sm" type="button" data-ordreset="${id}">Reset urutan kolom</button>` : ''}${nAct ? `<button class="btn sm" type="button" data-cfclear="${id}">Hapus filter kolom (${nAct})</button>` : ''}<span class="muted">${fr.length !== rows.length ? `${nf0.format(fr.length)} dari ${nf0.format(rows.length)} baris lolos filter kolom` : 'Klik ▾ di judul kolom untuk filter · tarik judul kolom (atau ◂ ▸) untuk mengubah urutan'}</span></div>`;
+  const bar = `<div class="tbar">${UI.fs === fk2 && opt.title ? `<b class="fstitle">${esc(opt.title)}</b>` : ''}${opt.tools ? `<span class="ttools">${opt.tools}</span>` : ''}<button class="btn sm" type="button" data-colpick="${id}" data-opens-pop>Pilih kolom (${vis.length}/${cols.length}) ▾</button>${UI.ord[id] ? `<button class="btn sm" type="button" data-ordreset="${id}">Reset urutan kolom</button>` : ''}${nAct ? `<button class="btn sm" type="button" data-cfclear="${id}">Hapus filter kolom (${nAct})</button>` : ''}<span class="muted">${fr.length !== rows.length ? `${nf0.format(fr.length)} dari ${nf0.format(rows.length)} baris lolos filter kolom` : 'Klik nama kolom (⇅) untuk mengurutkan · ▾ untuk filter · tarik judul kolom (atau ◂ ▸) untuk memindah kolom'}</span></div>`;
   const psel = opt.all ? '' : `<label class="psize">Baris per halaman <select data-psize="${id}">${PSIZES.map(n => `<option value="${n}" ${n === size ? 'selected' : ''}>${n >= 1e6 ? 'Semua' : nf0.format(n)}</option>`).join('')}</select></label>`;
   const pager = opt.all || pages <= 1 ? `<div class="pager"><span>${nf0.format(sorted.length)} baris</span>${psel}</div>` :
     `<div class="pager"><span>Baris ${nf0.format(pg * size + 1)}–${nf0.format(Math.min(sorted.length, pg * size + size))} dari ${nf0.format(sorted.length)}</span>${psel}<span class="pg">
