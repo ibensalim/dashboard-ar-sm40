@@ -1974,7 +1974,7 @@ table.rgt tr.rgsm td:first-child b{color:var(--a3)}
 @media (max-width:700px){.rgfrow .rgfl[style]{margin-left:0!important;width:100%}}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 09.05";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 09.21";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -2830,13 +2830,15 @@ table.rgt tr.rgsm td:first-child b{color:var(--a3)}
     return any && a <= b ? [a, b] : null;
   }
 
-  /* LP-CB per akun per hari — rumus yang benar:
-     FINAL = MAX(0, MUTASI hari itu − DP hari itu);  CB = LABA ÷ H.JUAL × FINAL */
-  const CB_COLS = ['TANGGAL', 'SUMBER', 'ID MITRA', 'NAMA MITRA', 'LEVEL', 'TIM BATCH', 'CLUSTER', 'JADWAL TAGIHAN', 'STATUS MITRA', 'ID UPLINE', 'NAMA UPLINE', 'ID UPLINE SALES', 'NAMA UPLINE SALES', 'TGL TRX', 'PRODUK', 'H.BELI', 'H.JUAL', 'LABA', 'DP', '% OMSET', '% MARKUP', 'DP HARI INI', 'MUTASI', 'FINAL', 'CB', 'JML MUTASI', 'TRX BARU', 'KATEGORI', 'KETERANGAN'];
+  /* LP-CB per akun per hari:
+     FINAL = MUTASI hari itu − DP hari itu (bila MUTASI ≥ DP; bila kurang, seluruhnya pembayaran) − DP akad berikutnya yang dibayar duluan;
+     CB = LABA ÷ H.JUAL × FINAL */
+  const CB_COLS = ['TANGGAL', 'SUMBER', 'ID MITRA', 'NAMA MITRA', 'LEVEL', 'TIM BATCH', 'CLUSTER', 'JADWAL TAGIHAN', 'STATUS MITRA', 'ID UPLINE', 'NAMA UPLINE', 'ID UPLINE SALES', 'NAMA UPLINE SALES', 'TGL TRX', 'PRODUK', 'H.BELI', 'H.JUAL', 'LABA', 'DP', '% OMSET', '% MARKUP', 'DP HARI INI', 'MUTASI', 'FINAL', 'CB', 'JML MUTASI', 'TRX BARU', 'KATEGORI', 'KETERANGAN', 'DP DIBAYAR DULUAN'];
   const CB = {}; CB_COLS.forEach((c, i) => { CB[c] = i; });
   const MUT_COLS = ['TANGGAL', 'WAKTU', 'SUMBER', 'ID MITRA', 'NAMA MITRA', 'LEVEL', 'JUMLAH', 'SISA SALDO', 'URAIAN', 'JENIS', 'DARI', 'TIM BATCH', 'CLUSTER', 'JADWAL TAGIHAN', 'STATUS MITRA', 'ID UPLINE', 'NAMA UPLINE', 'ID UPLINE SALES', 'NAMA UPLINE SALES', 'KATEGORI', 'KETERANGAN'];
   const MU = {}; MUT_COLS.forEach((c, i) => { MU[c] = i; });
   const NOT_AR = '(sudah lunas / tidak di AR)';
+  const DP_AWAL_HARI = 7;   // DP boleh dibayar paling lama 7 hari sebelum akad
   function computeCB(ctx, mi, arNow) {
     const { state, srcs, nameOf, levelOf, lookT } = ctx, out = [], mut = [];
     const cur = new Map(); for (const r of arNow || []) { const k = r[A.SUMBER] + '|' + key(r[0]); if (!cur.has(k)) cur.set(k, r); }
@@ -2863,11 +2865,21 @@ table.rgt tr.rgsm td:first-child b{color:var(--a3)}
         for (const a of ak) if (a.td !== null && a.td >= M.d0 && a.td <= M.d1 && !days.has(a.td)) days.set(a.td, [0, 0]);
         if (!days.size) continue;
         const I = info(list[0][0]), tr = I.tr;
-        const push = (dd, a, dpd, masuk, fin, n) => out.push([dd, s, a.raw[0], I.nm, I.lv, I.na.tim, I.na.cl, I.na.jd, I.na.st, tr ? tr[T['ID UPLINE']] : '', tr ? tr[T['NAMA UPLINE']] : '', tr ? tr[T['ID UPLINE SALES']] : '', tr ? tr[T['NAMA UPLINE SALES']] : '',
-          a.tt, a.raw[3], a.hb, a.hj, a.laba, a.dp, a.po, a.pm, dpd, masuk, fin, a.po * fin, n, dd === a.td ? 1 : 0, I.kat, I.ket]);
+        /* DP yang dibayar SEBELUM hari akad (pengguna 23 Des: "mutasi kebaca dia udah DP 2 hari yang lalu, DP harusnya muncul di hari akad dan
+           yang di mutasi gak dihitung"). Bila uang masuk di hari akad < DP hari itu, cari hari terdekat dalam DP_AWAL_HARI hari sebelumnya yang uang
+           masuknya (belum terpakai) >= DP → uang itu dianggap DP: tidak jadi pembayaran/CB di hari itu (kolom DP DIBAYAR DULUAN), DP tetap tercatat
+           di hari akad (DP HARI INI dari data TRX) dan seluruh uang masuk di hari akad menjadi pembayaran. */
+        const dpDay = new Map(); for (const a of ak) if (a.td !== null && a.dp > 0) dpDay.set(a.td, (dpDay.get(a.td) || 0) + a.dp);
+        const pre = new Map(), early = new Set(), own = t => { const e = days.get(t), d = dpDay.get(t) || 0; return e && d > 0 && !early.has(t) && e[0] >= d ? d : 0; };
+        for (const td of [...dpDay.keys()].sort((x, y) => x - y)) {
+          const dpd = dpDay.get(td), e0 = days.get(td); if (!e0 || e0[0] >= dpd) continue;   // akad di luar data mutasi / DP lunas di hari akad
+          for (let o = 1; o <= DP_AWAL_HARI; o++) { const t = td - o, e = days.get(t); if (!e) continue; if (e[0] - own(t) - (pre.get(t) || 0) >= dpd) { pre.set(t, (pre.get(t) || 0) + dpd); early.add(td); break; } }
+        }
+        const push = (dd, a, dpd, masuk, fin, n, dpPre) => out.push([dd, s, a.raw[0], I.nm, I.lv, I.na.tim, I.na.cl, I.na.jd, I.na.st, tr ? tr[T['ID UPLINE']] : '', tr ? tr[T['NAMA UPLINE']] : '', tr ? tr[T['ID UPLINE SALES']] : '', tr ? tr[T['NAMA UPLINE SALES']] : '',
+          a.tt, a.raw[3], a.hb, a.hj, a.laba, a.dp, a.po, a.pm, dpd, masuk, fin, a.po * fin, n, dd === a.td ? 1 : 0, I.kat, I.ket, dpPre || 0]);
         for (const [dd, e] of [...days.entries()].sort((x, y) => x[0] - y[0])) {
-          const start = ak.filter(a => a.td === dd), dpd = start.reduce((t, a) => t + a.dp, 0);
-          const fin = e[0] >= dpd ? e[0] - dpd : e[0], part = new Map();
+          const start = ak.filter(a => a.td === dd), dpd = start.reduce((t, a) => t + a.dp, 0), res = pre.get(dd) || 0, avail = e[0] - res;
+          const fin = early.has(dd) ? avail : avail >= dpd ? avail - dpd : avail, part = new Map();
           if (fin > 0) {
             let left = fin;
             for (const a of ak) { if (left <= 0) break; if (a.rest <= 0) continue; const tk = Math.min(left, a.rest); a.rest -= tk; left -= tk; part.set(a, (part.get(a) || 0) + tk); }
@@ -2878,7 +2890,7 @@ table.rgt tr.rgsm td:first-child b{color:var(--a3)}
           const rowsA = [...new Set([...start, ...part.keys()])].sort((x, y) => ak.indexOf(x) - ak.indexOf(y));
           if (!rowsA.length) rowsA.push(ak[0]);
           const prim = start[0] || rowsA[0];   // uang masuk & jumlah mutasi hari itu ditaruh di satu baris saja
-          for (const a of rowsA) push(dd, a, a.td === dd ? a.dp : 0, a === prim ? e[0] : 0, part.get(a) || 0, a === prim ? e[1] : 0);
+          for (const a of rowsA) push(dd, a, a.td === dd ? a.dp : 0, a === prim ? e[0] : 0, part.get(a) || 0, a === prim ? e[1] : 0, a === prim ? res : 0);
         }
       }
       // baris mutasi (hanya akun cicilan yang tersimpan)
@@ -2964,7 +2976,7 @@ const N = v => isNum(v) ? v : 0;
 const AR_FMT = { 'SALDO': 'm', 'TGL AKTIFITAS': 'dt', 'BULAN': 'i', 'TGL': 'i', 'TAHUN': 'y', 'TGL TRX': 'dt', 'UMUR AR': 'i', 'TEMPO HARIAN': 'i', 'TEMPO': 'i', 'JATUH TEMPO': 'dt', 'MINGGU': 'i', 'CICILAN BERJALAN': 'i', 'FINAL JUMLAH CICILAN SEHARUSNYA': 'd2', '3 HARI': 'i', 'SISA HARI': 'd1', 'DP': 'm', 'HARGA BELI': 'm', 'HARGA JUAL': 'm', 'LABA': 'm', 'CICILAN PERTAGIHAN': 'm', 'TOTAL UANG MASUK': 'm', 'UANG MASUK SEHARUSNYA': 'm', 'SELISIH': 'm', 'CICILAN TERLEWAT': 'd2' };
 const TRX_FMT = { 'TGL DAFTAR': 'dt', 'TGL AKTIVITAS': 'dt', 'H.BELI': 'm', 'H.JUAL': 'm', 'LABA': 'm', 'DP': 'm' };
 const XF = { m: 'n', i: 'n', dt: 'd', d1: 'f', d2: 'f', p: 'p' };
-const CB_FMT = { 'TANGGAL': 'dt', 'TGL TRX': 'dt', 'H.BELI': 'm', 'H.JUAL': 'm', 'LABA': 'm', 'DP': 'm', '% OMSET': 'p', '% MARKUP': 'p', 'DP HARI INI': 'm', 'MUTASI': 'm', 'FINAL': 'm', 'CB': 'm', 'JML MUTASI': 'i', 'TRX BARU': 'i' };
+const CB_FMT = { 'DP DIBAYAR DULUAN': 'm', 'TANGGAL': 'dt', 'TGL TRX': 'dt', 'H.BELI': 'm', 'H.JUAL': 'm', 'LABA': 'm', 'DP': 'm', '% OMSET': 'p', '% MARKUP': 'p', 'DP HARI INI': 'm', 'MUTASI': 'm', 'FINAL': 'm', 'CB': 'm', 'JML MUTASI': 'i', 'TRX BARU': 'i' };
 const MUT_FMT = { 'TANGGAL': 'dt', 'WAKTU': 'dt', 'JUMLAH': 'm', 'SISA SALDO': 'm' };
 
 /* ---------- state ---------- */
@@ -3995,14 +4007,14 @@ function rgModel(trx, cbRows) {
     const v = r[T['TGL DAFTAR']]; if (!isNum(v)) continue; const d = isoOf(Math.floor(v)); if (d < t0 || d > today) continue;
     const c = rgClK(r[T.CLUSTER]); CLN.set(c, (CLN.get(c) || 0) + 1); if (!clOk(c)) continue;
     const sm = smOf(d); if (sm) SMN.set(sm.no, (SMN.get(sm.no) || 0) + 1); if (!smOk(sm)) continue;
-    const x = g(d); x.n++; x.dp += N(r[T.DP]); x.hpp += N(r[T['H.BELI']]); x.om += N(r[T['H.JUAL']]); x.pr += N(r[T.LABA]);
+    const x = g(d), dp = N(r[T.DP]); x.n++; x.dp += dp; x.pay += dp; x.hpp += N(r[T['H.BELI']]); x.om += N(r[T['H.JUAL']]); x.pr += N(r[T.LABA]);
   }
   for (const r of cbRows) {
     if (srv && r[CBX.SUMBER] !== srv) continue;
     const v = r[CBX.TANGGAL]; if (!isNum(v)) continue; const d = isoOf(Math.floor(v)); if (d < t0 || d > today) continue;
     const c = rgClK(r[CBX.CLUSTER]); if (!CLN.has(c)) CLN.set(c, 0); if (!clOk(c)) continue;
     const sm = smOf(d); if (sm && !SMN.has(sm.no)) SMN.set(sm.no, 0); if (!smOk(sm)) continue;
-    const x = g(d); x.pay += N(r[CBX.MUTASI]); x.cb += N(r[CBX.CB]);
+    const x = g(d); x.pay += N(r[CBX.FINAL]); x.cb += N(r[CBX.CB]);
   }
   if (!CLN.size && !srv) return null;
   for (const x of D.values()) if (x.n) { x.rs = x.pr / x.n; x.rn = 1; }
@@ -4071,7 +4083,7 @@ function rgView(trx, cbRows) {
   return `<section class="card fsbox${fsCls('rg')}"><div class="cardhead"><div><h2>PENCAPAIAN REGIONAL <span class="h2per">— ${esc(srvLab)}${esc(smTxt)}${esc(clTxt)}${per}</span></h2><p class="cap" style="margin:2px 0 0">Pilih SERVER (gabungan / MR1 / MR2), SAMURAI dan CLUSTER di bawah ini, lalu klik ${by === 's' ? 'Samurai' : 'tahun'} → bulan → pekan → tanggal.</p></div>${btns}</div>
   ${flt}
   ${tbl}
-  <p class="cap" style="margin-top:10px">TRX, DP, HPP, omset &amp; laba akrual menurut tanggal transaksi; <b>pembayaran &amp; CB menurut tanggal uang masuk</b>, jadi hari tanpa transaksi baru tetap tercatat bila ada pembayaran. Pekan = per 7 hari (Kamis–Rabu) dinomori dari awal tiap Samurai, seperti sheet % SERVER MANAJER; sisa 1 hari di awal / akhir Samurai digabung ke pekan sebelahnya. RATA2 LABA AKRUAL = rata-rata dari (laba akrual ÷ TRX) tiap hari yang ada transaksinya, sama dengan "Average of RATA2 LABA AKRUAL" di pivot Excel. PERSENTASE = laba akrual ÷ HPP. Pembayaran &amp; CB tersedia untuk ${esc(cov)} (data mutasi M-Solution). Pilihan SERVER, SAMURAI &amp; CLUSTER di sini berlaku untuk tabel ini saja dan ikut filter di bar atas. ${nf0.format(R0.days.length)} tanggal · ${nf0.format(nW)} pekan.</p></section>`;
+  <p class="cap" style="margin-top:10px">TRX, DP, HPP, omset &amp; laba akrual menurut tanggal transaksi. <b>TOTAL PEMBAYARAN = DP (dari data transaksi, di hari akad) + cicilan (uang masuk di mutasi setelah dikurangi DP)</b>; cicilan &amp; CB menurut tanggal uang masuk, jadi hari tanpa transaksi baru tetap tercatat bila ada pembayaran. DP yang uangnya sudah masuk di mutasi sampai 7 hari sebelum akad tidak dihitung lagi sebagai cicilan. Pekan = per 7 hari (Kamis–Rabu) dinomori dari awal tiap Samurai, seperti sheet % SERVER MANAJER; sisa 1 hari di awal / akhir Samurai digabung ke pekan sebelahnya. RATA2 LABA AKRUAL = rata-rata dari (laba akrual ÷ TRX) tiap hari yang ada transaksinya, sama dengan "Average of RATA2 LABA AKRUAL" di pivot Excel. PERSENTASE = laba akrual ÷ HPP. Pembayaran &amp; CB tersedia untuk ${esc(cov)} (data mutasi M-Solution). Pilihan SERVER, SAMURAI &amp; CLUSTER di sini berlaku untuk tabel ini saja dan ikut filter di bar atas. ${nf0.format(R0.days.length)} tanggal · ${nf0.format(nW)} pekan.</p></section>`;
 }
 function openRgSmPop(btn) {
   const R0 = RG_LAST; if (!R0) return;
