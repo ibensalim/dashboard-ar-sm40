@@ -1963,9 +1963,11 @@ table.rgt tr.rgw:hover td{background:var(--hi)}
 table.rgt tr.rgd{cursor:default}
 table.rgt tr.rgd td.dd{padding-left:52px}
 @media (max-width:700px){table.rgt tr.rgw td.wk,table.rgt tr.rgd td.dd{padding-left:10px}}
+table.rgt tr.rgsm td{background:color-mix(in srgb,#2F6FDF 5%,var(--panel))}
+table.rgt tr.rgsm td:first-child b{color:var(--a3)}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 08.32";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 08.33";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -3964,7 +3966,7 @@ function rgModel(trx, cbRows) {
   for (const x of D.values()) if (x.n) { x.rs = x.pr / x.n; x.rn = 1; }
   const days = [...D.keys()].sort(); if (!days.length) return null;
   smdLoad();
-  const SM = pcmSamurai(days[0].slice(0, 7), today.slice(0, 7)), smOf = d => SM.find(s => d >= s.a + '-01' && d <= ymEnd(s.b)) || null;
+  const SM = pcmSamurai(days[0] < '2025-01-01' ? days[0].slice(0, 7) : '2025-01', today.slice(0, 7)), smOf = d => SM.find(s => d >= s.a + '-01' && d <= ymEnd(s.b)) || null;
   const Y = new Map();
   for (const d of days) {
     const x = D.get(d), y = d.slice(0, 4), m = d.slice(0, 7), sm = smOf(d), w0 = rgWk(d), no = sm ? Math.floor(isoDiff(rgWk(sm.a + '-01'), w0) / 7) + 1 : isoWeekNo(d);
@@ -3976,9 +3978,10 @@ function rgModel(trx, cbRows) {
   const sumR = (a, b) => { const o = rgZ(); for (const d of days) { if (d > b) break; if (d >= a) rgAdd(o, D.get(d)); } return o; };
   const wk = rgWk(today), cur = smOf(today);
   const S = [['PEKAN KEMARIN', oxAdd(wk, -7), oxAdd(wk, -1)], ['PEKAN INI', wk, today], ['BULAN INI', today.slice(0, 8) + '01', today]];
-  if (cur) S.push([`SAMURAI ${cur.no}`, cur.a + '-01', today]);
+  // semua Samurai dari yang berjalan mundur sampai awal 2025 (tiap 3 bulan; SAMURAI 40 = Okt–Des 2026)
+  for (const sm of SM.slice().reverse()) { const a = sm.a + '-01', e = ymEnd(sm.b); if (a > today) continue; S.push([`SAMURAI ${sm.no}`, a, e < today ? e : today, `${ymLab(sm.a)} – ${ymLab(sm.b)}${e >= today ? ' (berjalan)' : ''}`, 1]); }
   const grand = rgZ(); for (const yy of Y.values()) rgAdd(grand, yy.x);
-  return { D, days, today, Y, grand, sum: S.map(([l, a, b]) => ({ l, a, b, x: sumR(a, b) })), cur };
+  return { D, days, today, Y, grand, sum: S.map(([l, a, b, sub, sm]) => ({ l, a, b, sub, sm, x: sumR(a, b) })), cur };
 }
 function rgView(trx, cbRows) {
   const R0 = rgModel(trx, cbRows); RG_LAST = R0;
@@ -3987,7 +3990,7 @@ function rgView(trx, cbRows) {
   if (!RGP.open) { const wk = rgWk(today); RGP.open = new Set(['y:' + today.slice(0, 4), 'm:' + today.slice(0, 7), 'w:' + today.slice(0, 7) + '|' + wk]); }
   const vis = RG_COLS, cells = x => vis.map(c => `<td class="n${c[2] ? ' ' + c[2] : ''}">${c[1](x)}</td>`).join(''), op = k => RGP.open.has(k);
   const rng = (a, b) => a === b ? `${+a.slice(8)} ${MON[+a.slice(5, 7) - 1]}` : a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)}–${+b.slice(8)} ${MON[+b.slice(5, 7) - 1]}` : `${+a.slice(8)} ${MON[+a.slice(5, 7) - 1]} – ${+b.slice(8)} ${MON[+b.slice(5, 7) - 1]}`;
-  const sumRows = R0.sum.map(o => `<tr class="rgsum"><td><b>${esc(o.l)}</b> <small class="muted">${esc(rng(o.a, o.b))}${o.b === today ? ' (s/d hari ini)' : ''}</small></td>${cells(o.x)}</tr>`).join('');
+  const sumRows = R0.sum.map((o, i) => (o.sm && !(R0.sum[i - 1] || {}).sm ? `<tr class="rgsep"><td colspan="${vis.length + 1}"></td></tr>` : '') + `<tr class="rgsum${o.sm ? ' rgsm' : ''}"><td><b>${esc(o.l)}</b> <small class="muted">${esc(o.sub || rng(o.a, o.b) + (o.b === today ? ' (s/d hari ini)' : ''))}</small></td>${cells(o.x)}</tr>`).join('');
   let body = '';
   for (const [y, yy] of [...Y.entries()].sort()) {
     body += `<tr class="yr" data-act="rgtog" data-v="${yy.k}" title="Klik untuk membuka / menutup"><td>${op(yy.k) ? '▾' : '▸'} ${y}</td>${cells(yy.x)}</tr>`;
@@ -4013,7 +4016,7 @@ function rgExport() {
   const R0 = RG_LAST; if (!R0) return;
   const h = ['BARIS', 'TAHUN', 'BULAN', 'SAMURAI', 'PEKAN', 'TANGGAL'].concat(RG_COLS.map(c => c[0]));
   const v = x => [x.n, x.dp, x.hpp, x.om, x.pr, x.pay, x.cb, x.rn ? Math.round(x.rs / x.rn) : null, x.hpp ? x.pr / x.hpp : null];
-  const rows = R0.sum.map(o => [o.l, '', '', '', '', `${o.a} s/d ${o.b}`].concat(v(o.x)));
+  const rows = R0.sum.map(o => [o.l, '', '', o.sm ? +o.l.replace(/\D/g, '') : '', '', o.sub ? `${o.sub} (${o.a} s/d ${o.b})` : `${o.a} s/d ${o.b}`].concat(v(o.x)));
   rows.push([]);
   for (const [y, yy] of [...R0.Y.entries()].sort()) {
     rows.push(['TAHUN', +y, '', '', '', ''].concat(v(yy.x)));
