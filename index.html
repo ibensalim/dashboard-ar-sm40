@@ -1967,7 +1967,7 @@ table.rgt tr.rgsm td{background:color-mix(in srgb,#2F6FDF 5%,var(--panel))}
 table.rgt tr.rgsm td:first-child b{color:var(--a3)}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 08.33";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 08.45";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -3949,8 +3949,8 @@ function pcDayExport() {
 }
 /* ---- PENCAPAIAN REGIONAL (MR1 + MR2): tahun › bulan › pekan › tanggal sejak 2025, seperti pivot Excel pengguna ----
    TRX / DP / HPP / OMSET / LABA AKRUAL menurut TGL DAFTAR transaksi; PEMBAYARAN (uang masuk) & CB menurut tanggal mutasinya,
-   jadi hari tanpa transaksi baru tetap tampil bila ada pembayaran / CB. Pekan = Senin–Minggu, nomor pekan dihitung dari awal Samurai
-   (pekan yang terbelah dua bulan tampil di kedua bulan dengan nomor yang sama, seperti Excel). RATA2 LABA AKRUAL = rata-rata dari
+   jadi hari tanpa transaksi baru tetap tampil bila ada pembayaran / CB. Pekan = blok 7 hari mulai tanggal 1 Samurai, sisa hari di akhir
+   Samurai masuk pekan terakhir (pengguna 23 Des); pekan yang terbelah dua bulan tampil di kedua bulan dengan nomor yang sama, seperti Excel. RATA2 LABA AKRUAL = rata-rata dari
    (laba ÷ TRX) per hari yang ada transaksinya (sama dengan "Average of RATA2 LABA AKRUAL"); PERSENTASE = laba ÷ HPP. */
 const RGP = { open: null };
 const RG_COLS = [['TOTAL TRX', x => pcN0(x.n)], ['TOTAL DP', x => pcN0(x.dp)], ['TOTAL HPP', x => pcN0(x.hpp)], ['TOTAL OMSET', x => pcN0(x.om)], ['TOTAL LABA AKRUAL', x => pcN0(x.pr)],
@@ -3958,6 +3958,18 @@ const RG_COLS = [['TOTAL TRX', x => pcN0(x.n)], ['TOTAL DP', x => pcN0(x.dp)], [
 const rgZ = () => ({ n: 0, dp: 0, hpp: 0, om: 0, pr: 0, pay: 0, cb: 0, rs: 0, rn: 0 });
 const rgAdd = (a, b) => { for (const k in a) a[k] += b[k]; return a; };
 const rgWk = d => oxAdd(d, -((isoWd(d) + 6) % 7));   // Senin pekan itu
+/* pekan Samurai seperti sheet "% SERVER MANAJER": Kamis–Rabu, dinomori dari awal Samurai; potongan 1 hari di awal / akhir Samurai
+   digabung ke pekan sebelahnya (mis. SM39: 1–8 Jul = pekan 1; SM40: 24–31 Des = pekan 13). Cocok 100% dengan sheet SM37–SM40. */
+const RG_CH = new Map();
+function rgChunks(sm) {
+  const key = sm.no + '|' + sm.a + '|' + sm.b; if (RG_CH.has(key)) return RG_CH.get(key);
+  const a = sm.a + '-01', e = ymEnd(sm.b), thu = x => oxAdd(x, -((isoWd(x) + 3) % 7)), C = [];
+  for (let s0 = a, g = 0; s0 <= e && g < 60; g++) { const nx = oxAdd(thu(s0), 7), en = oxAdd(nx, -1); C.push([s0, en < e ? en : e]); s0 = nx; }
+  const len = c => isoDiff(c[0], c[1]) + 1;
+  if (C.length > 1 && len(C[0]) === 1) { C[1][0] = C[0][0]; C.shift(); }
+  if (C.length > 1 && len(C[C.length - 1]) === 1) { C[C.length - 2][1] = C[C.length - 1][1]; C.pop(); }
+  RG_CH.set(key, C); return C;
+}
 let RG_LAST = null;
 function rgModel(trx, cbRows) {
   const D = new Map(), g = d => { let x = D.get(d); if (!x) D.set(d, x = rgZ()); return x; }, t0 = '2025-01-01', today = isoOf(E.todaySerial());
@@ -3969,28 +3981,26 @@ function rgModel(trx, cbRows) {
   const SM = pcmSamurai(days[0] < '2025-01-01' ? days[0].slice(0, 7) : '2025-01', today.slice(0, 7)), smOf = d => SM.find(s => d >= s.a + '-01' && d <= ymEnd(s.b)) || null;
   const Y = new Map();
   for (const d of days) {
-    const x = D.get(d), y = d.slice(0, 4), m = d.slice(0, 7), sm = smOf(d), w0 = rgWk(d), no = sm ? Math.floor(isoDiff(rgWk(sm.a + '-01'), w0) / 7) + 1 : isoWeekNo(d);
+    const x = D.get(d), y = d.slice(0, 4), m = d.slice(0, 7), sm = smOf(d);
+    let no, w0, w1;
+    if (sm) { const C = rgChunks(sm), i = C.findIndex(c => d >= c[0] && d <= c[1]); no = i + 1; w0 = C[i][0]; w1 = C[i][1]; }
+    else { w0 = rgWk(d); w1 = oxAdd(w0, 6); no = isoWeekNo(d); }
     let yy = Y.get(y); if (!yy) Y.set(y, yy = { k: 'y:' + y, x: rgZ(), M: new Map() });
     let mm = yy.M.get(m); if (!mm) yy.M.set(m, mm = { k: 'm:' + m, ym: m, sm, x: rgZ(), W: new Map() });
-    let ww = mm.W.get(w0); if (!ww) mm.W.set(w0, ww = { k: 'w:' + m + '|' + w0, no, sm, a: d, b: d, x: rgZ(), days: [] });
+    let ww = mm.W.get(w0); if (!ww) mm.W.set(w0, ww = { k: 'w:' + m + '|' + w0, no, sm, w0, w1, a: d, b: d, x: rgZ(), days: [] });
     ww.b = d; ww.days.push(d); rgAdd(ww.x, x); rgAdd(mm.x, x); rgAdd(yy.x, x);
   }
-  const sumR = (a, b) => { const o = rgZ(); for (const d of days) { if (d > b) break; if (d >= a) rgAdd(o, D.get(d)); } return o; };
-  const wk = rgWk(today), cur = smOf(today);
-  const S = [['PEKAN KEMARIN', oxAdd(wk, -7), oxAdd(wk, -1)], ['PEKAN INI', wk, today], ['BULAN INI', today.slice(0, 8) + '01', today]];
-  // semua Samurai dari yang berjalan mundur sampai awal 2025 (tiap 3 bulan; SAMURAI 40 = Okt–Des 2026)
-  for (const sm of SM.slice().reverse()) { const a = sm.a + '-01', e = ymEnd(sm.b); if (a > today) continue; S.push([`SAMURAI ${sm.no}`, a, e < today ? e : today, `${ymLab(sm.a)} – ${ymLab(sm.b)}${e >= today ? ' (berjalan)' : ''}`, 1]); }
+  const cur = smOf(today);
   const grand = rgZ(); for (const yy of Y.values()) rgAdd(grand, yy.x);
-  return { D, days, today, Y, grand, sum: S.map(([l, a, b, sub, sm]) => ({ l, a, b, sub, sm, x: sumR(a, b) })), cur };
+  return { D, days, today, Y, grand, cur };
 }
 function rgView(trx, cbRows) {
   const R0 = rgModel(trx, cbRows); RG_LAST = R0;
   if (!R0) return '';
   const { Y, today } = R0;
-  if (!RGP.open) { const wk = rgWk(today); RGP.open = new Set(['y:' + today.slice(0, 4), 'm:' + today.slice(0, 7), 'w:' + today.slice(0, 7) + '|' + wk]); }
+  if (!RGP.open) { RGP.open = new Set(['y:' + today.slice(0, 4), 'm:' + today.slice(0, 7)]); const mm = (Y.get(today.slice(0, 4)) || { M: new Map() }).M.get(today.slice(0, 7)); if (mm) { const ws = [...mm.W.values()]; if (ws.length) RGP.open.add(ws[ws.length - 1].k); } }
   const vis = RG_COLS, cells = x => vis.map(c => `<td class="n${c[2] ? ' ' + c[2] : ''}">${c[1](x)}</td>`).join(''), op = k => RGP.open.has(k);
   const rng = (a, b) => a === b ? `${+a.slice(8)} ${MON[+a.slice(5, 7) - 1]}` : a.slice(0, 7) === b.slice(0, 7) ? `${+a.slice(8)}–${+b.slice(8)} ${MON[+b.slice(5, 7) - 1]}` : `${+a.slice(8)} ${MON[+a.slice(5, 7) - 1]} – ${+b.slice(8)} ${MON[+b.slice(5, 7) - 1]}`;
-  const sumRows = R0.sum.map((o, i) => (o.sm && !(R0.sum[i - 1] || {}).sm ? `<tr class="rgsep"><td colspan="${vis.length + 1}"></td></tr>` : '') + `<tr class="rgsum${o.sm ? ' rgsm' : ''}"><td><b>${esc(o.l)}</b> <small class="muted">${esc(o.sub || rng(o.a, o.b) + (o.b === today ? ' (s/d hari ini)' : ''))}</small></td>${cells(o.x)}</tr>`).join('');
   let body = '';
   for (const [y, yy] of [...Y.entries()].sort()) {
     body += `<tr class="yr" data-act="rgtog" data-v="${yy.k}" title="Klik untuk membuka / menutup"><td>${op(yy.k) ? '▾' : '▸'} ${y}</td>${cells(yy.x)}</tr>`;
@@ -3999,7 +4009,7 @@ function rgView(trx, cbRows) {
       body += `<tr class="pcm${op(mm.k) ? ' open' : ''}" data-act="rgtog" data-v="${mm.k}" title="Klik untuk melihat per pekan"><td class="mo">${op(mm.k) ? '▾' : '▸'} ${MON[+m.slice(5) - 1]} ${y}${mm.sm ? ` <small class="muted">· SAMURAI ${mm.sm.no}</small>` : ''}</td>${cells(mm.x)}</tr>`;
       if (!op(mm.k)) continue;
       for (const ww of mm.W.values()) {
-        body += `<tr class="rgw${op(ww.k) ? ' open' : ''}" data-act="rgtog" data-v="${esc(ww.k)}" title="Klik untuk melihat per tanggal"><td class="wk">${op(ww.k) ? '▾' : '▸'} Pekan ${ww.no} <small class="muted">· ${esc(rng(rgWk(ww.a) < m + '-01' ? m + '-01' : rgWk(ww.a), oxAdd(rgWk(ww.a), 6) > ymEnd(m) ? ymEnd(m) : oxAdd(rgWk(ww.a), 6)))}</small></td>${cells(ww.x)}</tr>`;
+        body += `<tr class="rgw${op(ww.k) ? ' open' : ''}" data-act="rgtog" data-v="${esc(ww.k)}" title="Klik untuk melihat per tanggal"><td class="wk">${op(ww.k) ? '▾' : '▸'} Pekan ${ww.no} <small class="muted">· ${esc(rng(ww.w0 < m + '-01' ? m + '-01' : ww.w0, ww.w1 > ymEnd(m) ? ymEnd(m) : ww.w1))}</small></td>${cells(ww.x)}</tr>`;
         if (op(ww.k)) body += ww.days.map(d => `<tr class="pcd rgd"><td class="dd">${esc(pcDayLab(d))}${d === today ? ' <small class="muted">(berjalan)</small>' : ''}</td>${cells(R0.D.get(d))}</tr>`).join('');
       }
     }
@@ -4008,21 +4018,20 @@ function rgView(trx, cbRows) {
   const allOpen = [...Y.values()].every(yy => op(yy.k) && [...yy.M.values()].every(mm => op(mm.k)));
   const tools = `<span class="tbr"><button class="btn sm" type="button" data-act="rg-open" data-v="${allOpen ? 0 : 1}">${allOpen ? 'Tutup semua' : 'Buka semua bulan'}</button><button class="btn sm" type="button" data-act="rg-x">Unduh Excel</button>${fsBtn('rg')}</span>`;
   const cov = RCUR.cov ? `${fLong(RCUR.cov[0])} – ${fLong(RCUR.cov[1])}` : 'belum ada';
-  return `<section class="card fsbox${fsCls('rg')}"><div class="cardhead"><div><h2>PENCAPAIAN REGIONAL <span class="h2per">— MR1 + MR2 · ${esc(fLong(serOfIso(R0.days[0])))} – ${esc(fLong(serOfIso(today)))}</span></h2><p class="cap" style="margin:2px 0 0">Klik tahun → bulan → pekan → tanggal. TRX, DP, HPP, omset &amp; laba akrual menurut tanggal transaksi; <b>pembayaran &amp; CB menurut tanggal uang masuk</b>, jadi hari tanpa transaksi baru tetap tercatat bila ada pembayaran. Pekan Senin–Minggu, nomornya dihitung dari awal Samurai. Mengikuti filter di bar atas.</p></div>${tools}</div>
-  <div class="tblwrap" style="max-height:none"><table class="pentbl pcdt rgt"><thead><tr><th>TAHUN / BULAN / PEKAN / TANGGAL</th>${vis.map(c => `<th class="n${c[2] ? ' ' + c[2] : ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${sumRows}<tr class="rgsep"><td colspan="${vis.length + 1}"></td></tr>${body}<tr class="tot"><td>Grand Total</td>${cells(R0.grand)}</tr></tbody></table></div>
+  return `<section class="card fsbox${fsCls('rg')}"><div class="cardhead"><div><h2>PENCAPAIAN REGIONAL <span class="h2per">— MR1 + MR2 · ${esc(fLong(serOfIso(R0.days[0])))} – ${esc(fLong(serOfIso(today)))}</span></h2><p class="cap" style="margin:2px 0 0">Klik tahun → bulan → pekan → tanggal. TRX, DP, HPP, omset &amp; laba akrual menurut tanggal transaksi; <b>pembayaran &amp; CB menurut tanggal uang masuk</b>, jadi hari tanpa transaksi baru tetap tercatat bila ada pembayaran. Pekan = per 7 hari (Kamis–Rabu) dinomori dari awal tiap Samurai, seperti sheet % SERVER MANAJER; sisa 1 hari di awal / akhir Samurai digabung ke pekan sebelahnya. Mengikuti filter di bar atas.</p></div>${tools}</div>
+  <div class="tblwrap" style="max-height:none"><table class="pentbl pcdt rgt"><thead><tr><th>TAHUN / BULAN / PEKAN / TANGGAL</th>${vis.map(c => `<th class="n${c[2] ? ' ' + c[2] : ''}">${c[0]}</th>`).join('')}</tr></thead><tbody>${body}<tr class="tot"><td>Grand Total</td>${cells(R0.grand)}</tr></tbody></table></div>
   <p class="cap" style="margin-top:10px">RATA2 LABA AKRUAL = rata-rata dari (laba akrual ÷ TRX) tiap hari yang ada transaksinya, sama dengan "Average of RATA2 LABA AKRUAL" di pivot Excel. PERSENTASE = laba akrual ÷ HPP. Pembayaran &amp; CB tersedia untuk ${esc(cov)} (data mutasi M-Solution). ${nf0.format(R0.days.length)} tanggal · ${nf0.format(nW)} pekan.</p></section>`;
 }
 function rgExport() {
   const R0 = RG_LAST; if (!R0) return;
   const h = ['BARIS', 'TAHUN', 'BULAN', 'SAMURAI', 'PEKAN', 'TANGGAL'].concat(RG_COLS.map(c => c[0]));
   const v = x => [x.n, x.dp, x.hpp, x.om, x.pr, x.pay, x.cb, x.rn ? Math.round(x.rs / x.rn) : null, x.hpp ? x.pr / x.hpp : null];
-  const rows = R0.sum.map(o => [o.l, '', '', o.sm ? +o.l.replace(/\D/g, '') : '', '', o.sub ? `${o.sub} (${o.a} s/d ${o.b})` : `${o.a} s/d ${o.b}`].concat(v(o.x)));
-  rows.push([]);
+  const rows = [];
   for (const [y, yy] of [...R0.Y.entries()].sort()) {
     rows.push(['TAHUN', +y, '', '', '', ''].concat(v(yy.x)));
     for (const [m, mm] of [...yy.M.entries()].sort()) {
       rows.push(['BULAN', +y, +m.slice(5), mm.sm ? mm.sm.no : '', '', ''].concat(v(mm.x)));
-      for (const ww of mm.W.values()) { rows.push(['PEKAN', +y, +m.slice(5), ww.sm ? ww.sm.no : '', ww.no, ''].concat(v(ww.x))); for (const d of ww.days) rows.push(['TANGGAL', +y, +m.slice(5), ww.sm ? ww.sm.no : '', ww.no, d].concat(v(R0.D.get(d)))); }
+      for (const ww of mm.W.values()) { rows.push(['PEKAN', +y, +m.slice(5), ww.sm ? ww.sm.no : '', ww.no, `${ww.w0} s/d ${ww.w1}`].concat(v(ww.x))); for (const d of ww.days) rows.push(['TANGGAL', +y, +m.slice(5), ww.sm ? ww.sm.no : '', ww.no, d].concat(v(R0.D.get(d)))); }
     }
   }
   rows.push(['GRAND TOTAL', '', '', '', '', ''].concat(v(R0.grand)));
