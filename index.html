@@ -2015,9 +2015,19 @@ thead th .sl:hover{text-decoration:underline}
 thead th .sl:hover .sa{opacity:.9}
 /* PEMBAYARAN MITRA HARIAN: penanda akun milik sales sendiri */
 .pbown{display:inline-block;margin-left:6px;padding:0 6px;border-radius:6px;font-size:11px;font-weight:600;line-height:17px;border:1px solid var(--line);background:var(--hi);color:var(--accInk);white-space:nowrap;vertical-align:1px}
+/* TRANSAKSI MITRA (INVOICE SALES › klik baris mitra) */
+table.ost tr.trxrow{cursor:pointer}
+table.ost tr.trxrow:hover td{background:var(--hi)}
+td.trxwait{color:var(--accInk);font-weight:600}
+td.trxjw{min-width:260px;max-width:460px;white-space:normal;word-break:break-word;font-size:12px;line-height:1.35}
+td.trxwrap{max-width:260px;white-space:normal;word-break:break-word}
+td.nw{white-space:nowrap}
+.trxst{display:flex;align-items:center;gap:8px}
+.trxst .spin{width:14px;height:14px;border-radius:50%;border:2px solid var(--line);border-top-color:var(--accInk);animation:trxsp .8s linear infinite;flex:none}
+@keyframes trxsp{to{transform:rotate(360deg)}}
 </style></head><body><div id="app"><div class="loader">Memuat…</div></div><script id="seed" type="text/plain"></script>
 <script id="snaps" type="text/plain"></script>
-<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="23 Des 2026 \u00b7 18.58";</script>
+<script>window.CLOUD={"url": "https://lrlmchsehzsvdveutazg.supabase.co", "key": "sb_publishable_sqCaTV6oMGMD5LkKvLRjEQ_xMmi2Lir"};window.APP_VER="24 Des 2026 \u00b7 15.41";</script>
 <script class="app">/* XIO: pembaca & penulis .xlsx / .csv tanpa library luar (zip + XML stream) */
 (function (G) {
   'use strict';
@@ -3397,7 +3407,7 @@ function renderFilters() {
 }
 function render() {
   if (!tabOk(UI.tab)) UI.tab = firstTab();
-  if (UI.tab === 'masukan' && render.prev !== 'masukan') MSK.enter = true; if (render.prev !== UI.tab) SEC.open = false; render.prev = UI.tab;
+  if (UI.tab === 'masukan' && render.prev !== 'masukan') MSK.enter = true; if (render.prev !== UI.tab) { SEC.open = false; if (TRXM.on && TRXM.tab !== UI.tab) TRXM.on = false; } render.prev = UI.tab;
   document.querySelectorAll('.tab').forEach(b => b.setAttribute('aria-selected', b.dataset.tab === UI.tab));
   { const pt = $('#ptitle'); if (pt) pt.textContent = UI.tab === '__none' ? 'Belum ada menu' : (TABS.find(t => t[0] === UI.tab) || [, ''])[1]; const sd = $('#side'); if (sd) sd.classList.remove('open'); }
   renderFilters();
@@ -3405,7 +3415,7 @@ function render() {
   document.body.classList.toggle('noscroll', (UI.tab === 'pivot' && !!UI.pv.full) || !!UI.fs);
   renderStatus();
   const banner = R.hist ? `<div class="histbar"><span>Menampilkan <b>data riwayat per ${fLong(R.refSerial)}</b> — hanya baca.${R.virt ? ` Direkonstruksi dari DATA MUTASI: saldo pasti sesuai sisa saldo${R.est ? `, umur ${nf0.format(R.est)} akun perkiraan (aktivitas terakhirnya sebelum data mutasi)` : ''}.` : ''}${UI.tab === 'trx' || UI.tab === 'db' ? ' Data TRX & Database selalu versi terkini.' : ''}${UI.tab === 'harian' || UI.tab === 'lpcb' || UI.tab === 'mut' ? ' Laporan harian, LP-CB & mutasi berakhir di tanggal ini.' : ''}</span><button class="btn sm pri" type="button" data-act="asof-now">Kembali ke data terkini</button></div>` : '';
-  try { v.innerHTML = (AKS_ADM.includes(UI.tab) || UI.tab === '__none' ? '' : banner) + (TENOR_WARN_TABS.includes(UI.tab) ? tenorWarn() : '') + VIEWS[UI.tab](); if (UI.tab === 'hist') showStoreInfo(); v.querySelectorAll('input[data-ind]').forEach(x => { x.indeterminate = true; }); try { hpCards(v); } catch (e) { } try { secApply(v); } catch (e) { console.error(e); } try { topH(); } catch (e) { } } catch (e) { console.error(e); v.innerHTML = `<div class="card empty">Terjadi kesalahan saat menampilkan: ${esc(e.message)}</div>`; }
+  try { v.innerHTML = (AKS_ADM.includes(UI.tab) || UI.tab === '__none' ? '' : banner) + (TENOR_WARN_TABS.includes(UI.tab) ? tenorWarn() : '') + (TRXM.on && TRXM.tab === UI.tab ? trxView() : VIEWS[UI.tab]()); if (UI.tab === 'hist') showStoreInfo(); v.querySelectorAll('input[data-ind]').forEach(x => { x.indeterminate = true; }); try { hpCards(v); } catch (e) { } try { secApply(v); } catch (e) { console.error(e); } try { topH(); } catch (e) { } } catch (e) { console.error(e); v.innerHTML = `<div class="card empty">Terjadi kesalahan saat menampilkan: ${esc(e.message)}</div>`; }
 }
 
 /* HP: setelah memilih halaman dari ☰ Menu, menu ditutup lagi supaya langsung tampil halamannya (bukan daftar menu di atasnya) */
@@ -4331,6 +4341,16 @@ function pbSalesName(m) {   // sama seperti kolom NAMA UPLINE SALES di data cici
   const up = D.db.upline[i], j = up == null || up === '' ? undefined : mp.get(E.key(up));
   return j === undefined ? 'DL MASTER' : (txt(D.db.name[j]) || N0);
 }
+/* pengguna 23 Des: "nurdiansyah masih belum muncul" — nama sales di Database impor "09 SC NURDIANSYAH \u00a0CJR" (spasi khusus) tidak sama persis
+   dengan nama di OtomaX, sehingga 500-an mitranya dibuang. Nama sales kini dicocokkan tanpa beda spasi/huruf, dan bila tetap tidak cocok
+   (mis. nama sales diganti di OtomaX) dicocokkan lewat ID akun sales. */
+const pbNk = v => txt(v).replace(/[\s\u00a0]+/g, ' ').trim().toUpperCase();
+function pbSalesId(m) {   // ID akun sales, jalurnya sama dengan pbSalesName
+  const N0 = String(m.sales || ''); if (!m.salesId) return '';
+  if (!PB_CLS[N0.substr(3, 3).toUpperCase()]) return txt(m.salesId);
+  pbSalesName(m); const D = S.data[m.src], mp = PB._ix && PB._ix[m.src]; if (!D || !D.db || !mp) return '';
+  const i = mp.get(E.key(m.salesId)); return i === undefined ? '' : txt(D.db.upline[i]);
+}
 function pbModel() {
   const d = PB.d || isoOf(E.todaySerial()), jd = PB.jd || new Set(pbDef(d)), cut = PB.t || '23:59', dser = serOfIso(d);
   const pay = new Map();
@@ -4357,7 +4377,7 @@ function pbModel() {
      (FIELD-COLLECTION)) langsung di bawah ID admin cluster, jadi "sales"-nya terbaca 09 ADMIN BANDUNG dan akunnya dulu dibuang. Padahal akun
      sales punya limit saldo & saldo tagihan sendiri → kini akun sales masuk ke kelompoknya sendiri. Nama sales juga dicocokkan tanpa beda
      spasi (nama di Database impor bisa berisi spasi khusus, mis. "NURDIANSYAH \u00a0CJR"). */
-  const pbNk = v => txt(v).replace(/[\s\u00a0]+/g, ' ').trim().toUpperCase(), smN = new Map();
+  const smN = new Map();
   for (const v of sm.values()) { const q = v.src + '|' + pbNk(v.nama); if (!smN.has(q)) smN.set(q, v); }
   // nama, jadwal & level mitra diambil dari OtomaX terbaru (nama di Database impor bisa sudah lama, mis. "05 SN …" yang di OtomaX sudah "05 SL …")
   const lvFull = new Map(); for (const m of sdList()) { const c = oxn(String(m.lvl || '').split(' - ')[0]); if (c && !lvFull.has(c)) lvFull.set(c, m.lvl); }
@@ -4372,6 +4392,7 @@ function pbModel() {
     if (PB.lv === '__all' || lmOpt) { } else if (PB.lv === '__no') { if (/LIMIT/i.test(lvl)) continue; } else if (PB.lv ? lvl !== PB.lv : !/LIMIT/i.test(lvl)) continue;
     if (lmOpt) { const lv0 = PB.data && PB.data[src] && PB.data[src].lm ? PB.data[src].lm.get(oxn(id)) : undefined; if (!(lv0 != null && Number(lv0) !== 0)) continue; if (PB.lv === '__lmneg' && !((rs ? N(rs.s) : (arM.get(k) ? N(arM.get(k)[A.SALDO]) : 0)) < 0)) continue; }
     let nmS = pbSalesName(m), sq = sm.get(src + '|' + nmS) || smN.get(src + '|' + pbNk(nmS)), own = false;
+    if (!sq) { const sid = pbSalesId(m); if (sid) sq = sm.byId.get(src + '|' + oxn(sid)) || null; }
     if (!sq) { const w = sm.get(src + '|' + txt(nama)) || smN.get(src + '|' + pbNk(nama)); if (w && oxn(w.id) === oxn(id)) { sq = w; own = true; } }
     if (!sq) continue; nmS = sq.nama; seen.add(k);
     const r = arM.get(k), tk = /(?:^|[\s(\-_.\/])(SN|SL|RB|SH)(?=$|[\s)\-_.\/])/.exec(String(nama || '').toUpperCase()) || /^\s*\d+\s*(SN|SL|RB|SH)(?=TOKO|WR|WARUNG|CT|KIOS|CELL|CEL)/.exec(String(nama || '').toUpperCase()), kj = tk ? tk[1] : String((r && r[A['KODE JADWAL']]) || '').trim().toUpperCase(), tt = r ? r[A['TGL TRX']] : null;
@@ -5304,6 +5325,7 @@ const osSortLab = (st, cols, first) => {
   const w = c.sw || (c.n ? ['terkecil dulu', 'terbesar dulu'] : ['A–Z', 'Z–A']);
   return `${c.g ? c.g + ' ' : ''}${c.l} ${so.d > 0 ? '▲' : '▼'} ${so.d > 0 ? w[0] : w[1]}`;
 };
+const OSIT = new Map();   // baris mitra di pohon (osTree) → data mitra, untuk membuka TRANSAKSI MITRA
 function osTree(id, st, first, cols, nodes, tot) {
   const one = nodes.length === 1, isOpen = nd => nd.lvl === 0 ? (one || st.copen.has(nd.key)) : st.open.has(nd.key);
   let body = '';
@@ -5312,7 +5334,8 @@ function osTree(id, st, first, cols, nodes, tot) {
   let mcN = 0;
   const walk = nd => {
     const has = nd.kids && nd.kids.length, op = has && isOpen(nd);
-    body += `<tr class="osl${nd.lvl}${op ? ' open' : ''}${nd.rc ? ' ' + nd.rc : ''}${nd.lvl === 2 ? ' mc' + (mcN++ % 6) : ''}"${has ? ` data-act="os-tog" data-v="${id}|${esc(nd.key)}" title="Klik untuk ${op ? 'menutup' : 'membuka'} rincian"` : ''}><td class="arcl osn"><span class="osin osin${nd.lvl}"></span><span class="oscar">${has ? (op ? '▾' : '▸') : ''}</span>${nd.label}</td>${cols.map(c => cell(c, nd)).join('')}</tr>`;
+    const trxOk = !has && nd.lvl === 2 && nd.it && nd.it.id && nd.it.src; if (trxOk) OSIT.set(id + '|' + nd.key, nd.it);
+    body += `<tr class="osl${nd.lvl}${op ? ' open' : ''}${nd.rc ? ' ' + nd.rc : ''}${nd.lvl === 2 ? ' mc' + (mcN++ % 6) : ''}${trxOk ? ' trxrow' : ''}"${has ? ` data-act="os-tog" data-v="${id}|${esc(nd.key)}" title="Klik untuk ${op ? 'menutup' : 'membuka'} rincian"` : trxOk ? ` data-act="trx-open" data-v="${id}|${esc(nd.key)}" title="Klik untuk melihat semua transaksi ${esc(nd.it.id)} di OtomaX"` : ''}><td class="arcl osn"><span class="osin osin${nd.lvl}"></span><span class="oscar">${has ? (op ? '▾' : '▸') : ''}</span>${nd.label}</td>${cols.map(c => cell(c, nd)).join('')}</tr>`;
     if (op) osSortKids(nd.kids, st, cols).forEach(walk);
   };
   osSortKids(nodes, st, cols).forEach(walk);
@@ -6675,7 +6698,7 @@ const PCL_CL = [['01', 'JAKTIM'], ['02', 'BEKASI'], ['03', 'TANGSEL'], ['04', 'T
 function pclModel() {
   const agg = new Map();
   for (const m of sdList()) {
-    const nm = pbSalesName(m), k = m.src + '|' + nm; let a = agg.get(k); if (!a) agg.set(k, a = { n: 0, lm: 0, sal: 0, lmt: 0 });
+    const nm = pbSalesName(m), k = m.src + '|' + pbNk(nm); let a = agg.get(k); if (!a) agg.set(k, a = { n: 0, lm: 0, sal: 0, lmt: 0 });
     a.n++; if (/LIMIT/i.test(m.lvl)) a.lm++;
     const d = PB.data && PB.data[m.src], rs = d ? d.rs.get(oxn(m.id)) : null, sv = rs ? N(rs.s) : 0; if (sv < 0) a.sal += sv;
     const lv = d && d.lm ? d.lm.get(oxn(m.id)) : null; if (lv != null) a.lmt += -Math.abs(lv);
@@ -6694,7 +6717,7 @@ function pclModel() {
     }
     cand.sort((a, b) => (PCL_ID.test(b.id) - PCL_ID.test(a.id)) || a.hops - b.hops);   // nama sama: utamakan ID biasa (MR/MT + angka), lalu yang paling dekat ke admin
     for (const { id, r, nama, adm, cl, hops, via } of cand) {
-      const lv = d.lm ? d.lm.get(id) : null, lim = lv == null ? null : -Math.abs(lv), a = agg.get(src + '|' + nama) || { n: 0, lm: 0, sal: 0, lmt: 0 };
+      const lv = d.lm ? d.lm.get(id) : null, lim = lv == null ? null : -Math.abs(lv), a = agg.get(src + '|' + pbNk(nama)) || { n: 0, lm: 0, sal: 0, lmt: 0 };
       rows.push({ src, id: txt(r.k), nama, adm, cl, hops, via, lim, big: lim != null && -lim >= PCL_MIN, n: a.n, lm: a.lm, sal: a.sal, lmt: a.lmt, saldo: N(r.s) });
     }
   }
@@ -6702,7 +6725,8 @@ function pclModel() {
 }
 function pclSalesMap() {   // sales yang sah: nama ada SC dan di bawah ID admin cluster. Limit saldo (biasanya >= Rp 10 jt) hanya info, BUKAN syarat:
   const m = new Map();      // dulu dipakai sebagai syarat begitu data limit tersinkron, akibatnya cluster yang limit sales-nya di bawah 10 jt (JAKTIM, JAKBAR) hilang
-  for (const x of pclModel()) if (!m.has(x.src + '|' + x.nama)) m.set(x.src + '|' + x.nama, x);   // nama sama: yang paling dekat ke admin
+  const L = pclModel(); for (const x of L) if (!m.has(x.src + '|' + x.nama)) m.set(x.src + '|' + x.nama, x);   // nama sama: yang paling dekat ke admin
+  m.byId = new Map(); for (const x of L) m.byId.set(x.src + '|' + oxn(x.id), m.get(x.src + '|' + x.nama));   // ID akun sales → entri sales (nama sama = satu sales)
   return m;
 }
 
@@ -9379,6 +9403,11 @@ function bind() {
       case 'colw-reset': delete COLW[v]; colwSave(); render(); break;
       case 'btk-set': btkDlg(); break;
       case 'btk-load': BTK.data = null; BTK.err = ''; btkLoad(); break;
+      case 'trx-open': { const it = OSIT.get(v); if (it) trxOpen(it.src, it.id, it); break; }
+      case 'trx-back': trxBack(); break;
+      case 'trx-req': trxRequest(); break;
+      case 'trx-rg': { const y = new Date().getFullYear(); if (v === 'tahun') { TRXM.dari = y + '-01-01'; TRXM.sampai = trxToday(); } else if (v === '30') { TRXM.dari = trxToday(-29); TRXM.sampai = trxToday(); } else if (v === 'bulan') { TRXM.dari = trxToday().slice(0, 8) + '01'; TRXM.sampai = trxToday(); } render(); break; }
+      case 'trx-freset': TRXM.f = { bln: '', st: '', p: '' }; if (UI.tq) UI.tq.trxq = ''; UI.page.trxdet = 0; render(); break;
       case 'btk-kat': BTK.kat = v; UI.page.btk = 0; render(); break;
       case 'btk-reset': BTK.kat = ''; BTK.cl = ''; BTK.lok = ''; if (UI.tq) UI.tq.btkq = ''; UI.page.btk = 0; render(); break;
       case 'cs-per': CSV.per = v; UI.page.csd = 0; csViewSave(); render(); break;
@@ -9533,6 +9562,7 @@ function bind() {
     if (t.dataset.pcm) { PCM[t.dataset.pcm] = t.value; UI.page.pcm = 0; pcmSave(); render(); return; }
     if (t.dataset.cs === 'f' || t.dataset.cs === 't') { const M = csModel(CSV.src && CSD.data && CSD.data[CSV.src] ? CSV.src : ''), [a0, b0] = csRange(M); CSV.f = t.dataset.cs === 'f' ? t.value : (CSV.per === 'c' ? CSV.f : a0); CSV.t = t.dataset.cs === 't' ? t.value : (CSV.per === 'c' ? CSV.t : b0); CSV.per = 'c'; UI.page.csd = 0; render(); return; }
     if (t.dataset.btk) { BTK[t.dataset.btk] = t.value; UI.page.btk = 0; render(); return; }
+    if (t.dataset.trx) { const k = t.dataset.trx; if (k === 'dari' || k === 'sampai') TRXM[k] = t.value; else { TRXM.f[k] = t.value; UI.page.trxdet = 0; } render(); return; }
     if (t.dataset.ppc) { PPC[t.dataset.ppc] = t.value; UI.page.ppc = 0; UI.page.ppck = 0; ppcSave(); render(); return; }
     if (t.dataset.plo) { PLO[t.dataset.plo] = t.value; UI.page.plo = 0; render(); return; }
     if (t.dataset.ivs) { if (t.value) { IVS[t.dataset.ivs] = t.value; IVS.jd = null; } render(); return; }
@@ -11653,6 +11683,142 @@ async function btkSaveDlg() {
   if (v && !csSheetId(v)) { msg.innerHTML = '<span class="neg">Link Google Sheet tidak dikenali.</span>'; return; }
   msg.textContent = 'Menyimpan…';
   try { await btkCfgSave(v); $('#dlg').close(); render(); } catch (e) { msg.innerHTML = `<span class="neg">${esc(e.message)}</span>`; }
+}
+
+/* ---------- TRANSAKSI MITRA (INVOICE SALES › klik baris mitra) ----------
+   Pengguna 24 Des 2026: "saya mau munculin transaksi permitranya apa aja dan lengkap selama 1 tahun ini … contohnya ada di gambar otomax ini".
+   Data transaksi setahun terlalu besar untuk disinkron semua, jadi diminta per mitra: dashboard menulis otomax_req[_mr2].json
+   {t, trx:{id, dari, sampai}} → otomax_watch.ps1 (tiap 1 menit) menjalankan otomax_sync.ps1 -TrxId → hasil otomax_trx[_mr2]_<ID>.json.gz
+   + status otomax_trxstat[_mr2].json. Hasil terakhir tiap mitra tersimpan di cloud, jadi dibuka lagi langsung tampil. */
+const TRXM = { on: false, tab: '', src: '', id: '', nama: '', it: null, dari: '', sampai: '', data: null, err: '', busy: false, req: null, sy: 0, f: { bln: '', st: '', p: '' } };
+function trxCloud() { return !!CLD; }
+const trxToday = (o = 0) => { const d = new Date(); d.setDate(d.getDate() + o); return d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDate()); };
+const trxFile = (src, id) => oxFor(String(src).toLowerCase(), 'otomax_trx', '_' + String(id).toUpperCase().replace(/[^A-Z0-9._-]/g, '') + '.json.gz');
+function trxOpen(src, id, it) {
+  const y = new Date().getFullYear();
+  Object.assign(TRXM, { on: true, tab: UI.tab, src: String(src).toUpperCase(), id: String(id).toUpperCase(), nama: (it && it.nama) || '', it: it || null, data: null, err: '', busy: false, req: null, sy: window.scrollY,
+    dari: y + '-01-01', sampai: trxToday(), f: { bln: '', st: '', p: '' } });
+  if (UI.tq) UI.tq.trxq = ''; UI.page = {};
+  csCfgLoad();
+  render(); scrollTo({ top: 0 });
+  trxLoad(true);
+}
+function trxBack() { TRXM.on = false; render(); const y = TRXM.sy; requestAnimationFrame(() => scrollTo({ top: y })); }
+async function trxLoad(auto) {
+  if (!trxCloud()) return;
+  const want = TRXM.src + '|' + TRXM.id; TRXM.busy = true; TRXM.err = ''; if (TRXM.on) render();
+  try {
+    const u8 = await cDownload(trxFile(TRXM.src, TRXM.id));
+    if (TRXM.src + '|' + TRXM.id !== want) return;
+    if (!u8) { TRXM.data = null; if (auto) { TRXM.busy = false; trxRequest(); return; } }
+    else TRXM.data = trxParse(JSON.parse(await gunzipText(u8)));
+  } catch (e) { TRXM.err = e.message || String(e); }
+  TRXM.busy = false; if (TRXM.on) render();
+}
+function trxParse(j) {
+  const meta = j.meta || {}, K = meta.kolom || {}, jw = new Map(), mod = new Map();
+  for (const r of oxObj(j.jawaban)) if (r.jw != null && String(r.jw).trim()) jw.set(String(r.id), String(r.jw));
+  for (const r of oxObj(j.modul)) mod.set(String(r.k), (r.tp ? r.tp + ': ' : '') + (r.n || r.k));
+  const rows = oxObj(j.trx).map(r => {
+    const s = r.s == null ? null : Math.round(+r.s), hb = r.hb == null ? null : +r.hb, hj = r.hj == null ? null : +r.hj;
+    return { id: r.id == null ? '' : String(r.id), te: r.te || '', ts: r.ts || '', p: r.p || '', tj: r.tj || '', sn: r.sn || '', s, m: r.m == null ? '' : String(r.m),
+      ml: r.m == null || r.m === '' ? '' : (mod.get(String(r.m)) || String(r.m)), hb, hj, laba: hb != null && hj != null ? hj - hb : null, km: r.km == null ? null : +r.km, po: r.po == null ? null : +r.po,
+      ket: r.ket || '', ss: r.ss == null ? null : +r.ss, jw: r.jw != null && String(r.jw).trim() ? String(r.jw) : (jw.get(String(r.id)) || ''), ym: String(r.te || '').slice(0, 7) };
+  });
+  return { meta, K, rows, hasJw: !!meta.jwSumber || jw.size > 0, hasMod: mod.size > 0 };
+}
+async function trxRequest() {
+  if (!trxCloud()) { toast('Transaksi mitra hanya tersedia di versi online (setelah login).'); return; }
+  const M = TRXM; if (M.req && M.req.on) return;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(M.dari) || !/^\d{4}-\d{2}-\d{2}$/.test(M.sampai)) { toast('Isi tanggal dari dan sampai.'); return; }
+  if (M.dari > M.sampai) { toast('Tanggal dari harus sebelum tanggal sampai.'); return; }
+  const src = M.src.toLowerCase(), t = Date.now(), key = M.src + '|' + M.id;
+  try { await cUpload(oxFor(src, 'otomax_req', '.json'), new TextEncoder().encode(JSON.stringify({ t, trx: { id: M.id, dari: M.dari, sampai: M.sampai } }))); }
+  catch (e) { M.err = e.message || 'Gagal mengirim permintaan ke server.'; if (M.on) render(); return; }
+  M.req = { on: true, t, t0: Date.now(), key }; M.err = ''; if (M.on) render();
+  const tick = async () => {
+    const q = TRXM.req; if (!q || !q.on || q.t !== t) return;
+    try {
+      const u8 = await cDownload(oxFor(src, 'otomax_trxstat', '.json'));
+      if (u8) { const j = JSON.parse(new TextDecoder().decode(u8));
+        if (String(j.req) === String(t)) { q.on = false;
+          if (j.ok) { if (TRXM.src + '|' + TRXM.id === key) { await trxLoad(false); toast(`Transaksi ${M.id} sudah diambil dari OtomaX (${nf0.format(+j.n || 0)} transaksi).`, 5000); } }
+          else { TRXM.err = 'Server OtomaX gagal mengambil transaksi: ' + (j.err || 'tanpa keterangan') + '.'; if (TRXM.on) render(); }
+          return; } }
+    } catch (e) { /* coba lagi */ }
+    if (Date.now() - q.t0 > 20 * 60000) { q.on = false; TRXM.err = 'Server belum merespons dalam 20 menit. Pastikan tugas "OtomaX Watch" (tiap 1 menit) aktif di server ' + M.src + ' dan memakai otomax_watch.ps1 & otomax_sync.ps1 terbaru.'; if (TRXM.on) render(); return; }
+    if (TRXM.on && TRXM.tab === UI.tab) { const el = document.getElementById('trxwait'); if (el) el.textContent = trxWaitTxt(); }
+    setTimeout(tick, 6000);
+  };
+  setTimeout(tick, 5000);
+}
+function trxWaitTxt() { const q = TRXM.req; if (!q) return ''; const s = Math.round((Date.now() - q.t0) / 1000); return `Menunggu server ${TRXM.src} mengambil transaksi dari OtomaX… ${s < 60 ? s + ' detik' : Math.floor(s / 60) + ' menit ' + (s % 60) + ' detik'}. Biasanya ±1 menit; bila server sedang sinkron per jam bisa beberapa menit. Halaman memuat sendiri hasilnya.`; }
+const trxTgl = v => { const m = /^(\d{4})-(\d{2})-(\d{2}) (\d{2}:\d{2}:\d{2})/.exec(String(v || '')); return m ? `${m[3]}/${m[2]}/${m[1].slice(2)} ${m[4]}` : String(v || ''); };
+const trxDLong = v => { const s = serOfIso(v); return s == null ? String(v || '') : fLong(s); };
+const trxStCls = s => s == null ? '' : s === 20 ? 'pos' : s < 20 ? 'trxwait' : 'neg';
+function trxStLab(s) { return s == null ? '' : csLab(s) + (s === 20 ? '' : ` (${s})`); }
+function trxView() {
+  const M = TRXM, D = M.data, f0 = nf0.format, it = M.it || {};
+  const backLab = (TABS.find(t => t[0] === M.tab) || [, 'menu sebelumnya'])[1];
+  const info = [M.src, it.lv ? 'level ' + it.lv : (D && D.meta.level ? 'level ' + D.meta.level : ''), it.snm ? 'sales ' + it.snm : '', it.cl ? 'cluster ' + it.cl : ''].filter(Boolean).map(esc).join(' · ');
+  const nama = M.nama || (D && D.meta.nama) || '';
+  const waiting = M.req && M.req.on;
+  const ctl = `<div class="hrctl" style="margin-top:10px"><label>Dari <input type="date" data-trx="dari" value="${esc(M.dari)}"></label><label>Sampai <input type="date" data-trx="sampai" value="${esc(M.sampai)}"></label>
+    <button class="chip" type="button" data-act="trx-rg" data-v="tahun">Tahun ${new Date().getFullYear()}</button><button class="chip" type="button" data-act="trx-rg" data-v="30">30 hari</button><button class="chip" type="button" data-act="trx-rg" data-v="bulan">Bulan ini</button>
+    <button class="btn pri" type="button" data-act="trx-req"${waiting ? ' disabled' : ''}>${D ? 'Perbarui dari OtomaX' : 'Ambil dari OtomaX'}</button></div>`;
+  let st = '';
+  if (!trxCloud()) st = '<p class="cap">Transaksi mitra memakai data OtomaX dan hanya tersedia di versi online (setelah login).</p>';
+  else if (waiting) st = `<p class="cap trxst"><span class="spin" aria-hidden="true"></span> <span id="trxwait">${esc(trxWaitTxt())}</span></p>`;
+  else if (M.busy) st = '<p class="cap trxst">Memuat transaksi dari cloud…</p>';
+  if (M.err) st += `<p class="cap neg">${esc(M.err)}</p>`;
+  if (D && !waiting) { const mt = D.meta; st += `<p class="cap">Data OtomaX ${esc(M.src)} diambil ${esc(String(mt.dibuat || '').slice(0, 16))} · rentang ${esc(trxDLong(mt.dari))} s/d ${esc(trxDLong(mt.sampai))} · ${f0(D.rows.length)} transaksi${+mt.n >= +mt.maks ? ` <b class="neg">(dibatasi ${f0(mt.maks)} transaksi terbaru; persempit rentang tanggal)</b>` : ''}. Untuk data paling baru klik <b>Perbarui dari OtomaX</b>.</p>`; }
+  const head = `<section class="card"><div class="cardhead"><div><h2>TRANSAKSI MITRA · ${esc(M.id)} ${esc(nama)}</h2><p class="cap">${info ? info + ' · ' : ''}semua transaksi ID ini di OtomaX (sukses, gagal, menunggu), kolomnya mengikuti layar Transaksi OtomaX.</p></div>
+    <button class="btn" type="button" data-act="trx-back">← Kembali ke ${esc(backLab)}</button></div>${ctl}${st}</section>`;
+  if (!D) return head;
+  // ---- filter ----
+  const F = M.f, T = String((UI.tq && UI.tq.trxq) || '').split(/[,;\n]+/).map(x => x.trim().toLowerCase()).filter(Boolean);
+  const yms = [...new Set(D.rows.map(r => r.ym).filter(Boolean))].sort().reverse(), sts = [...new Set(D.rows.map(r => r.s).filter(s => s != null))].sort((a, b) => a - b);
+  const prods = [...new Set(D.rows.map(r => r.p).filter(Boolean))].sort();
+  const rows = D.rows.filter(r => (!F.bln || r.ym === F.bln) && (!F.p || r.p === F.p) && (!F.st || (F.st === 'ok' ? r.s === 20 : F.st === 'no' ? r.s !== 20 : String(r.s) === F.st))
+    && (!T.length || T.some(q => [r.id, r.p, r.tj, r.sn, r.ket, r.jw, r.ml].some(v => String(v || '').toLowerCase().includes(q)))));
+  const ok = rows.filter(r => r.s === 20), sum = (L, k) => L.reduce((t, r) => t + (+r[k] || 0), 0);
+  const nNo = rows.length - ok.length, nWait = rows.filter(r => r.s != null && r.s < 20).length;
+  const kp = kgrid([kcard('Jumlah transaksi', f0(rows.length), `${f0(ok.length)} sukses · ${f0(nNo - nWait)} tidak sukses${nWait ? ` · ${f0(nWait)} belum selesai` : ''}`),
+    kcard('Sukses', rows.length ? nf1.format(ok.length / rows.length * 100) + '%' : '–', `${f0(ok.length)} dari ${f0(rows.length)} transaksi`, ok.length ? 'pos' : ''),
+    kcard('Omzet sukses (harga jual)', fShort(sum(ok, 'hj')), `harga beli ${fShort(sum(ok, 'hb'))}`),
+    kcard('Laba sukses', fShort(sum(ok, 'laba')), `harga jual − harga beli${D.K.km ? ` · komisi ${fShort(sum(ok, 'km'))}` : ''}`, sum(ok, 'laba') >= 0 ? 'pos' : 'neg'),
+    kcard('Hari bertransaksi', f0(new Set(ok.map(r => r.te.slice(0, 10))).size), ok.length ? `terakhir ${esc(trxTgl(ok[0].te))}` : 'belum ada transaksi sukses')]);
+  const sel = (k, lab, opts) => `<label>${lab} <select data-trx="${k}">${opts.map(([v, t]) => `<option value="${esc(v)}"${String(F[k]) === String(v) ? ' selected' : ''}>${esc(t)}</option>`).join('')}</select></label>`;
+  const fbar = `<div class="hrctl" style="margin:10px 0 4px">${sel('bln', 'Bulan', [['', 'Semua bulan']].concat(yms.map(y => [y, ymLong(y)])))}${sel('st', 'Status', [['', 'Semua status'], ['ok', 'Sukses'], ['no', 'Tidak sukses (semua)']].concat(sts.filter(s => s !== 20).map(s => [String(s), trxStLab(s)])))}${sel('p', 'Produk', [['', 'Semua produk']].concat(prods.map(p => [p, p])))}
+    <input class="search" type="search" data-tq="trxq" placeholder="Cari tujuan, SN, produk, keterangan… (beberapa: pisahkan koma)" value="${esc((UI.tq && UI.tq.trxq) || '')}" autocomplete="off">${F.bln || F.st || F.p || T.length ? '<button class="btn sm ghost" type="button" data-act="trx-freset">Hapus filter</button>' : ''}</div>`;
+  // ---- per bulan ----
+  const byM = new Map(); for (const r of D.rows) { if (!r.ym) continue; let x = byM.get(r.ym); if (!x) byM.set(r.ym, x = { ym: r.ym, n: 0, ok: 0, hj: 0, laba: 0, km: 0 }); x.n++; if (r.s === 20) { x.ok++; x.hj += +r.hj || 0; x.laba += +r.laba || 0; x.km += +r.km || 0; } }
+  const mRows = [...byM.values()].sort((a, b) => a.ym < b.ym ? 1 : -1);
+    const mCols = [{ l: 'BULAN', get: x => x.ym, html: v => esc(ymLong(v)) }, { l: 'TRANSAKSI', get: x => x.n, f: 'i', n: 1 }, { l: 'SUKSES', get: x => x.ok, f: 'i', n: 1 },
+    { l: 'TIDAK SUKSES', get: x => x.n - x.ok, f: 'i', n: 1 }, { l: '% SUKSES', get: x => x.n ? x.ok / x.n * 100 : null, html: v => v == null ? '' : nf1.format(v) + '%', n: 1 },
+    { l: 'OMZET SUKSES', get: x => x.hj, f: 'm', n: 1 }, { l: 'LABA SUKSES', get: x => x.laba, f: 'm', n: 1 }].concat(D.K.km ? [{ l: 'KOMISI', get: x => x.km, f: 'm', n: 1 }] : []);
+  const perBln = `<section class="card"><div class="cardhead"><div><h2>Per bulan</h2><p class="cap">Semua transaksi pada rentang data (tanpa filter di atas). Pilih bulan di kotak Bulan untuk melihat rinciannya.</p></div><span class="tbr">${dlBtns('trxbln', 'Transaksi per bulan ' + M.id)}</span></div>
+    ${table('trxbln', mCols, mRows, { pageSize: 24, foot: fr => { const n = sum(fr, 'n'), o = sum(fr, 'ok'); return ['Total', f0(n), f0(o), f0(n - o), n ? nf1.format(o / n * 100) + '%' : '', f0(sum(fr, 'hj')), f0(sum(fr, 'laba'))].concat(D.K.km ? [f0(sum(fr, 'km'))] : []); } })}</section>`;
+  // ---- rincian (kolom seperti layar Transaksi OtomaX) ----
+  const K = D.K, has = k => !!K[k];
+  const tc = [{ l: 'TGL. ENTRI', get: r => r.te, html: v => esc(trxTgl(v)), cls: () => 'nw' }];
+  if (has('ts')) tc.push({ l: 'TGL. STATUS', get: r => r.ts, html: v => esc(trxTgl(v)), cls: () => 'nw' });
+  tc.push({ l: 'PRODUK', get: r => r.p }, { l: 'TUJUAN', get: r => r.tj }, { l: 'KODE RESELLER', get: () => M.id });
+  if (has('sn')) tc.push({ l: 'SN', get: r => r.sn, cls: () => 'trxwrap' });
+  tc.push({ l: 'NAMA RESELLER', get: () => nama }, { l: 'STATUS', get: r => trxStLab(r.s), cls: (v, r) => trxStCls(r && r.s) });
+  if (has('m')) tc.push({ l: 'MODUL', get: r => r.ml });
+  if (has('hb')) tc.push({ l: 'HRG. BELI', get: r => r.hb, f: 'm', n: 1 });
+  if (has('hj')) tc.push({ l: 'HRG. JUAL', get: r => r.hj, f: 'm', n: 1 });
+  if (has('hb') && has('hj')) tc.push({ l: 'LABA', get: r => r.laba, f: 'm', n: 1 });
+  if (D.hasJw) tc.push({ l: 'JAWABAN PROVIDER', get: r => r.jw, cls: () => 'trxjw' });
+  if (has('km')) tc.push({ l: 'KOMISI', get: r => r.km, f: 'm', n: 1 });
+  if (has('ket')) tc.push({ l: 'KETERANGAN', get: r => r.ket, cls: () => 'trxwrap' });
+  if (has('ss')) tc.push({ l: 'SALDO SUPPLIER', get: r => r.ss, f: 'm', n: 1 });
+  tc.push({ l: 'KODE TRX', get: r => r.id });
+  const FK = { 'HRG. BELI': 'hb', 'HRG. JUAL': 'hj', 'LABA': 'laba', 'KOMISI': 'km' };
+  const det = `<section class="card"><div class="cardhead"><div><h2>Rincian transaksi (${f0(rows.length)}${rows.length !== D.rows.length ? ' dari ' + f0(D.rows.length) : ''})</h2><p class="cap">Terbaru di atas. Klik judul kolom untuk mengurutkan, ▾ untuk filter, tarik batas judul kolom untuk melebarkan.${D.hasJw ? '' : ' Kolom JAWABAN PROVIDER tidak ditemukan di database OtomaX ini.'}</p></div><span class="tbr">${dlBtns('trxdet', 'Transaksi ' + M.id + ' ' + nama)}</span></div>
+    ${fbar}${table('trxdet', tc, rows, { pageSize: 100, foot: fr => { const fo = fr.filter(r => r.s === 20); return tc.map((c, i) => i === 0 ? `Total ${f0(fr.length)} trx (nominal: ${f0(fo.length)} sukses)` : FK[c.l] ? f0(sum(fo, FK[c.l])) : ''); } })}</section>`;
+  return head + `<section class="card">${kp}</section>` + perBln + det;
 }
 
 /* ---------- ekspor Excel slide 2 & 3 (bentuk blok pivot seperti sheet aslinya) ---------- */
